@@ -53,7 +53,7 @@ class GameSessionJoinFlow(
 
     private val accountManager = client.accountManager
     private val platform = client.platform
-    private val coroutineScope = CoroutineScope(Dispatchers.IO)
+    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val requests = ClientRequestHandler(transport)
     private val sessionPackets = SessionPacketReceiver(transport)
 
@@ -232,7 +232,7 @@ class GameSessionJoinFlow(
 
     private val job = coroutineScope.launch {
         var sessionTicket: SessionTicket? = null
-        try {
+        val loading = coroutineScope.async {
             setupNetwork()
             val account = observableAsync { authorize() }
             val server = handshake()
@@ -287,6 +287,9 @@ class GameSessionJoinFlow(
                 SERVERBOUND_JOIN_CONFIRMATION_ENDPOINT.sendC2SPacket(ConfirmationPacket)
                 state = State.DONE
             }
+        }
+        try {
+            loading.await()
         } catch (exception: Exception) {
             if (exception is CancellationException) {
                 LOGGER.info("Отменен вход на сервер")
@@ -308,6 +311,9 @@ class GameSessionJoinFlow(
                 client.platform.disconnect(reason)
             }
         } finally {
+            withContext(NonCancellable) {
+                loading.cancelAndJoin()
+            }
             requests.close()
             if (state != State.DONE) {
                 sessionPackets.close()
@@ -325,6 +331,8 @@ class GameSessionJoinFlow(
                 }
             }
         }
+    }.also { job ->
+        job.invokeOnCompletion { coroutineScope.cancel() }
     }
 
     fun createLuaContext(namespacedStorage: NamespacedStorageAccess): ClientLuaScriptEngine {

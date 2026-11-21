@@ -146,6 +146,7 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 kotlin {
+    target.compilations.getByName("test").associateWith(target.compilations.getByName("client"))
     compilerOptions {
         jvmTarget = JvmTarget.JVM_21
         freeCompilerArgs.add("-Xcontext-parameters")
