@@ -18,6 +18,7 @@ import org.lain.engine.client.render.player.extractPlayerRenderState
 import org.lain.engine.client.render.player.snapshotCharacterRenderState
 import org.lain.engine.client.render.scene.RenderScene
 import org.lain.engine.client.render.ui.TransformationEdit
+import org.lain.engine.client.render.world.extractEntityGizmos
 import org.lain.engine.client.script.ClientLuaScriptEngine
 import org.lain.engine.client.script.EntityInspection
 import org.lain.engine.client.script.compileScriptsOrThrow
@@ -266,6 +267,7 @@ class GameSession(
         endTickTaskExecutor.flush()
 
         world.extractPlayerRenderState(renderScene, client.lookTextureManager)
+        if (client.developerMode) world.extractEntityGizmos(renderScene)
     }
 
     fun loadChunk(pos: EngineChunkPos, chunk: EngineChunk) {

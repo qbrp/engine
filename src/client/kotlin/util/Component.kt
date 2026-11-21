@@ -9,6 +9,7 @@ import org.lain.engine.client.render.player.PlayerRenderNode
 import org.lain.engine.client.render.scene.LightSample
 import org.lain.engine.client.render.scene.PropModel
 import org.lain.engine.client.render.scene.TransformationEditorTarget
+import org.lain.engine.client.render.world.EntityGizmo
 import org.lain.engine.util.ecs.ComponentTypeRegistry
 
 fun ComponentTypeRegistry.registerComponentsClient() {
@@ -26,4 +27,6 @@ fun ComponentTypeRegistry.registerSceneComponents() {
     registerComponent<LightSample>(id = "core/client/render/light_sample", isSavable = true)
     registerComponent<PropModel>(id = "core/client/render/prop_model", isSavable = true)
     registerComponent<TransformationEditorTarget>(id = "core/client/render/transformation_editor_target")
+
+    registerComponent<EntityGizmo>(id = "core/client/render/entity_gizmo")
 }
