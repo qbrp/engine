@@ -1,14 +1,19 @@
 package org.lain.engine.client.render.world
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper
+import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener
 import net.minecraft.client.Minecraft
+import net.minecraft.server.packs.PackType
+import net.minecraft.server.packs.resources.ResourceManager
 import org.lain.engine.client.EngineClient
 import org.lain.engine.client.MinecraftEngineClientPlatform
 import org.lain.engine.client.mc.ImmediateVertexConsumers
 import org.lain.engine.client.mc.MinecraftClient
-import org.lain.engine.client.render.player.extractPlayerRenderState
 import org.lain.engine.mc.square
+import org.lain.engine.mc.engineId
 import org.lain.engine.mc.voxelPos
 import org.lain.engine.world.EngineChunkPos
 import org.lain.engine.world.pos
@@ -23,6 +28,16 @@ fun registerWorldRenderEvents(
 ) {
     val labels = WorldLabelRenderPass()
     ClientLifecycleEvents.CLIENT_STOPPING.register { labels.close() }
+    ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> labels.clearAcousticDebugCache() }
+    ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(
+        object : SimpleSynchronousResourceReloadListener {
+            override fun getFabricId() = engineId("acoustic_debug_labels")
+
+            override fun onResourceManagerReload(resourceManager: ResourceManager) {
+                labels.clearAcousticDebugCache()
+            }
+        }
+    )
 
     WorldRenderEvents.AFTER_ENTITIES.register { renderContext ->
         val gameSession = engineClient.gameSession ?: return@register
@@ -40,6 +55,16 @@ fun registerWorldRenderEvents(
             renderBlockDecals(image.gameTexture, pos, matrices, vertexConsumers)
         }
         matrices.popPose()
+    }
+
+    WorldRenderEvents.BEFORE_DEBUG_RENDER.register { renderContext ->
+        val gameSession = engineClient.gameSession ?: return@register
+        val matrices = renderContext.matrixStack() ?: return@register
+        val bufferSource = renderContext.consumers() ?: return@register
+        val camera = renderContext.camera() ?: return@register
+        if (gameSession.client.developerMode) {
+            gameSession.renderScene.renderEntityGizmos(matrices, bufferSource, camera)
+        }
     }
 
     WorldRenderEvents.LAST.register { renderContext ->
@@ -61,7 +86,7 @@ fun registerWorldRenderEvents(
                 if (engineClient.developerMode && engineClient.acousticDebug && acousticDebugVolumes.isNotEmpty()) {
                     renderAcousticDebugLabels(
                         eventBus.acousticDebugVolumesBlockPosCache,
-                        listOf(playerBlockPos, playerBlockPos.offset(0, 1, 0)),
+                        playerBlockPos,
                         gameSession.vocalRegulator.volume.base,
                         gameSession.vocalRegulator.volume.max,
                         camera

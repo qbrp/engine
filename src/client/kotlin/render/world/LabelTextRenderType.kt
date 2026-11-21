@@ -84,6 +84,7 @@ object LabelTextRenderTypes {
     private val intensityRenderTypes = ConcurrentHashMap<ResourceLocation, RenderType>()
 
     fun registerShaders() {
+        AcousticDebugShaders.register()
         CoreShaderRegistrationCallback.EVENT.register { context ->
             context.register(LABEL_TEXT_SHADER_ID, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP) {
                 colorShader = it
@@ -111,6 +112,8 @@ object LabelTextRenderTypes {
     fun replace(renderType: RenderType): RenderType {
         return replacements[renderType] ?: renderType
     }
+
+    internal fun isIntensity(renderType: RenderType): Boolean = intensityRenderTypes.containsValue(renderType)
 
     private fun createRenderType(
         name: String,
