@@ -16,7 +16,7 @@ import org.lain.engine.player.ArmStatus
 import org.lain.engine.player.CustomPlayerAttributes
 import org.lain.engine.player.MovementStatus
 import org.lain.engine.player.PlayerAttributes
-import org.lain.engine.script.NamespacedStorageAccess
+import org.lain.engine.script.CompiledContentsAccess
 import org.lain.engine.script.ScriptComponent
 import org.lain.engine.script.ScriptComponentId
 import org.lain.engine.script.ScriptComponentType
@@ -82,7 +82,7 @@ fun Component.snapshot(): ComponentSnapshot = when (this) {
 }
 
 data class ComponentReviveSettings(
-    val namespacedStorage: NamespacedStorageAccess,
+    val namespacedStorage: CompiledContentsAccess,
     val scriptEngine: ScriptEngine,
 )
 

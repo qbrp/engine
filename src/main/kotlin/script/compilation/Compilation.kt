@@ -31,21 +31,8 @@ class CompilationFailedException(
 fun <T : Component> ComponentType(engineId: EngineId): ComponentType<T> =
     ComponentType(engineId.full)
 
-fun NamespacedStorageAccess.loadBuild(result: Build) {
-    val namespaces = result.namespaces + BuiltinNamespaces.all
-    update(
-        NamespacedStorage(
-            namespaces,
-            namespaces.collect { it.sounds },
-            namespaces.collect { it.items },
-            namespaces.collect { it.progressionAnimations },
-            namespaces.collect { it.scripts },
-            namespaces.collect { it.components },
-            namespaces.collect { it.operations },
-            namespaces.collect { it.systems },
-            namespaces.collect { it.equipmentSlots }
-        )
-    )
+fun CompiledContentsAccess.loadBuild(build: Build) {
+    update(build.namespaces.with(BuiltinNamespaces.all))
 }
 
 fun EngineServer.loadBuild(result: Build) {

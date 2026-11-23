@@ -6,7 +6,7 @@ import org.lain.engine.client.render.scene.RenderEntityIdSerializer
 import org.lain.engine.client.render.scene.RenderSceneSnapshot
 import org.lain.engine.client.render.scene.snapshot
 import org.lain.engine.player.get
-import org.lain.engine.script.NamespacedStorageAccess
+import org.lain.engine.script.CompiledContentsAccess
 import org.lain.cyberia.ecs.EntityId
 
 @Serializable
@@ -15,7 +15,7 @@ data class CharacterSceneSnapshot(
     val character: EntityId,
     val scene: RenderSceneSnapshot,
 ) {
-    fun revive(storage: NamespacedStorageAccess): PlayerRenderNodeReference {
+    fun revive(storage: CompiledContentsAccess): PlayerRenderNodeReference {
         require(character in scene.entities) { "Character render entity $character is missing from the snapshot" }
         val restored = scene.restore(storage)
         return PlayerRenderNodeReference(restored.entities.getValue(character), restored.scene)

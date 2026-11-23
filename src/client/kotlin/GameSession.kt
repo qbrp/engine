@@ -36,8 +36,8 @@ import org.lain.engine.player.character.SelectedLook
 import org.lain.engine.player.exists
 import org.lain.engine.player.interaction.PlayerInput
 import org.lain.engine.script.InventoryTab
-import org.lain.engine.script.NamespacedStorage
-import org.lain.engine.script.ThreadSafeNamespaceStorageAccessImpl
+import org.lain.engine.script.CompiledNamespaces
+import org.lain.engine.script.ThreadSafeCompiledContents
 import org.lain.engine.script.compilation.Build
 import org.lain.engine.script.compilation.CompilationFailedException
 import org.lain.engine.server.ServerId
@@ -64,7 +64,7 @@ class GameSession(
     val hintState: ClientHintState = ClientHintState(),
 ) : EngineSimulation.SimulationTickExtension, EngineSimulation.Settings {
     private val systems: ClientPlatform.TickExtension = client.platform.tickExtension
-    val namespacedStorage = ThreadSafeNamespaceStorageAccessImpl(NamespacedStorage())
+    val namespacedStorage = ThreadSafeCompiledContents(CompiledNamespaces())
     val playerStorage = PlayerStorage()
     val handler = ClientHandler(this, transport)
     var inventoryTab: InventoryTab = build.inventoryTab

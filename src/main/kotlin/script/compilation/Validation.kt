@@ -1,9 +1,15 @@
 package org.lain.engine.script.compilation
 
+import org.lain.engine.script.ContentType
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.NamespaceId
 
-fun CompilationReportBuilder.reportInvalidNamespace(namespaceId: NamespaceId, id: EngineId, kind: SymbolKind) {
+fun CompilationReportBuilder.reportInvalidNamespace(
+    namespaceId: NamespaceId,
+    id: EngineId,
+    kind: ContentType<*, *>?,
+    kindName: String = kind?.alias ?: "other",
+) {
     val invalidNamespace = id.namespace
     report(
         CompilationDiagnostic(
@@ -12,7 +18,8 @@ fun CompilationReportBuilder.reportInvalidNamespace(namespaceId: NamespaceId, id
             CompilationPhase.VALIDATION,
             target = CompilationDiagnosticTarget(
                 kind,
-                id.local
+                id.local,
+                kindName,
             ),
             namespace = namespaceId
         )
@@ -21,14 +28,13 @@ fun CompilationReportBuilder.reportInvalidNamespace(namespaceId: NamespaceId, id
 
 context(context: CompilationContext)
 fun BuildDraft.validateNamespaces() {
-    val invalidIds = namespaces.flatMap { (namespaceId, namespace) ->
-        namespace.holders.flatMap { holder ->
-            holder.keys
-                .filterNot { it.engineId.namespace == namespaceId.value }
-                .map { namespaceId to it }
+    namespaces.forEach { (namespaceId, namespace) ->
+        namespace.holders.forEach { holder ->
+            holder.entries.keys
+                .filterNot { it.engineId.namespace == namespaceId.value || it.engineId.namespace == "core" }
+                .forEach { id ->
+                    context.exceptions.reportInvalidNamespace(namespaceId, id.engineId, holder.type)
+                }
         }
-    }
-    invalidIds.forEach { (namespaceId, id) ->
-        context.exceptions.reportInvalidNamespace(namespaceId, id.engineId, id.contentKind)
     }
 }

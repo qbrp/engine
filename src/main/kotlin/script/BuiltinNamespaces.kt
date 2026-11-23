@@ -7,9 +7,10 @@ import org.lain.engine.item.ItemPrefab
 import org.lain.engine.item.ItemTooltip
 
 object BuiltinNamespaces {
+    const val CORE_MODULE = "core"
     val ERROR = Namespace(
-        NamespaceId("core/error"),
-        ContentHolder(
+        NamespaceId("$CORE_MODULE/error"),
+        contents(
             mapOf(Items.INVALID_ID to Items.INVALID)
         )
     )
@@ -18,8 +19,14 @@ object BuiltinNamespaces {
         ERROR.id to ERROR
     )
 
+    fun contents(items: Map<ItemId, ItemPrefab>): FrozenContentRegistry {
+        return MutableContentRegistry()
+            .apply { replace(ContentType.ITEM_PREFABS, items) }
+            .freeze()
+    }
+
     object Items {
-        val INVALID_ID = ItemId(EngineId("core/error/item"))
+        val INVALID_ID = ItemId(EngineId("$CORE_MODULE/error/item"))
         val INVALID_TOOLTIPS = listOf(
             "Помните, обилие багов - симптом активной разработки<newline>(C) lain1wakura",
             "i'm psyho",
@@ -31,12 +38,9 @@ object BuiltinNamespaces {
             64,
             "Недействительный предмет",
             ItemAssets.withDefaultAsset(INVALID_ID.value),
-            null,
-            { world, item ->
-                with(world) {
-                    item.setComponent(ItemTooltip(INVALID_TOOLTIPS.random()))
-                }
-            }
-        )
+            null
+        ) { item ->
+            item.setComponent(ItemTooltip(INVALID_TOOLTIPS.random()))
+        }
     }
 }

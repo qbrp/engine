@@ -8,7 +8,7 @@ import org.lain.engine.player.EnginePlayer
 import org.lain.engine.script.CallbackType
 import org.lain.engine.script.Callbacks
 import org.lain.engine.script.CoreScriptComponents
-import org.lain.engine.script.NamespacedStorageAccess
+import org.lain.engine.script.CompiledContentsAccess
 import org.lain.engine.script.ScriptContext
 import org.lain.engine.server.EngineServer
 import org.lain.engine.data.ComponentReviveSettings
@@ -96,7 +96,7 @@ class World(
         }
     }
 
-    fun registerComponentTypes(namespacesStorage: NamespacedStorageAccess) {
+    fun registerComponentTypes(namespacesStorage: CompiledContentsAccess) {
         val kotlinTypeEntries = getKotlinComponentTypeEntries()
         val builtinLuaTypes = CoreScriptComponents.getAll()
         val namespaceLuaTypes = namespacesStorage.components.values.toList()

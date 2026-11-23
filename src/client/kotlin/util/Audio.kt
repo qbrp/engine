@@ -1,8 +1,8 @@
 package org.lain.engine.client.util
 
 import org.lain.cyberia.ecs.iterate
-import org.lain.engine.client.chat.VoiceProperties
-import org.lain.engine.script.NamespacedStorageAccess
+import org.lain.engine.player.VoiceProperties
+import org.lain.engine.script.CompiledContentsAccess
 import org.lain.engine.util.math.Pos
 import org.lain.engine.world.*
 
@@ -36,7 +36,7 @@ interface EngineAudioManager {
 }
 
 fun World.processWorldSounds(
-    storage: NamespacedStorageAccess,
+    storage: CompiledContentsAccess,
     audioManager: EngineAudioManager
 ) {
     iterate<SoundEmission>() { _, emission ->

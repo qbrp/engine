@@ -7,7 +7,6 @@ import org.lain.engine.script.compilation.CompilationDiagnosticSeverity
 import org.lain.engine.script.compilation.CompilationDiagnosticTarget
 import org.lain.engine.script.compilation.CompilationPhase
 import org.lain.engine.script.compilation.PhaseStepDraft
-import org.lain.engine.script.compilation.SymbolKind
 import org.lain.engine.script.compilation.SystemPhaseDraft
 import org.lain.engine.script.compilation.TickPhasesDraft
 import org.lain.engine.script.compilation.toDiagnostic
@@ -30,7 +29,7 @@ fun compileTickPhasesDraft(buildL: LuaTable): TickPhasesDraft {
             e.toDiagnostic(
                 CompilationPhase.COMPILATION,
                 severity = CompilationDiagnosticSeverity.FATAL,
-                target = CompilationDiagnosticTarget(SymbolKind.PHASE, "phases")
+                target = CompilationDiagnosticTarget(null, "phases", "phase")
             )
         )
     }

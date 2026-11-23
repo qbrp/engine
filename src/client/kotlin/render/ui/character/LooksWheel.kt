@@ -16,7 +16,7 @@ import org.lain.engine.mc.literalText
 import org.lain.engine.player.character.CharacterProfile
 import org.lain.engine.player.character.Look
 import org.lain.engine.player.scale
-import org.lain.engine.script.NamespacedStorageAccess
+import org.lain.engine.script.CompiledContentsAccess
 import org.lain.engine.util.math.lerp
 import java.util.*
 import kotlin.math.abs
@@ -24,7 +24,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 class LooksWheel<T>(
-    private val namespacedStorageAccess: NamespacedStorageAccess,
+    private val compiledContentsAccess: CompiledContentsAccess,
     private val lookTextureManager: LookTextureManager,
     looks: List<Entry<T>>,
     val onSelectLook: (Entry<T>?) -> Unit,
@@ -85,7 +85,7 @@ class LooksWheel<T>(
                 }
 
                 it.renderScene?.let { renderSceneSnapshot ->
-                    val renderNode = renderSceneSnapshot.revive(namespacedStorageAccess)
+                    val renderNode = renderSceneSnapshot.revive(compiledContentsAccess)
                     renderNode.resolve()?.scale = profile.height.scale
                     previewPlayer.setRenderNode(renderNode)
                 }

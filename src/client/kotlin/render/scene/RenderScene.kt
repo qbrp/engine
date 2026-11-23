@@ -17,15 +17,15 @@ import org.lain.engine.client.render.item.TransformationRenderInstance
 import org.lain.engine.client.render.item.minecraft
 import org.lain.engine.item.ItemStorage
 import org.lain.engine.mc.ecs.ITEM_STACK_MATERIAL
-import org.lain.engine.script.NamespacedStorage
-import org.lain.engine.script.NamespacedStorageAccess
-import org.lain.engine.script.ThreadSafeNamespaceStorageAccessImpl
+import org.lain.engine.script.CompiledNamespaces
+import org.lain.engine.script.CompiledContentsAccess
+import org.lain.engine.script.ThreadSafeCompiledContents
 import org.lain.engine.util.ecs.ComponentWorld
 import org.lain.cyberia.ecs.EntityId
 import java.util.concurrent.ConcurrentHashMap
 
 class RenderScene(
-    val namespacedStorage: NamespacedStorageAccess,
+    val namespacedStorage: CompiledContentsAccess,
     val componentWorld: ComponentWorld = ComponentWorld(
         Thread.currentThread(),
         ConcurrentHashMap(),
@@ -34,7 +34,7 @@ class RenderScene(
 ) : MutableComponentAccess by componentWorld, IterationComponentAccess by componentWorld {
 
     companion object {
-        val EMPTY = RenderScene(ThreadSafeNamespaceStorageAccessImpl(NamespacedStorage()))
+        val EMPTY = RenderScene(ThreadSafeCompiledContents(CompiledNamespaces()))
     }
 }
 

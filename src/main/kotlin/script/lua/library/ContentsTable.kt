@@ -2,7 +2,7 @@ package org.lain.engine.script.lua.library
 
 import org.lain.engine.player.EquipmentSlot
 import org.lain.engine.player.EquipmentSlotId
-import org.lain.engine.script.Contents
+import org.lain.engine.script.CompiledContents
 import org.lain.engine.script.Identifiable
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.luaStr
@@ -22,7 +22,7 @@ fun <K : Identifiable, V : Any> Map<K, V>.toLuaIdTable(
 }
 
 context(lua: LuaScriptEngine)
-fun ContentsTable(contents: Contents) = luaTable {
+fun ContentsTable(contents: CompiledContents) = luaTable {
     "equipment_slots"(
         contents.equipmentSlots.toLuaIdTable { id, slot -> slot.toLuaTable(id) }
     )

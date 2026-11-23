@@ -3,12 +3,12 @@ package org.lain.engine.script
 import kotlinx.serialization.Serializable
 import org.lain.cyberia.ecs.Component
 import org.lain.cyberia.ecs.EntityId
-import org.lain.cyberia.ecs.WriteComponentAccess
+import org.lain.engine.chat.ChatPipeline
 import org.lain.engine.data.EntityPersistenceData
 import org.lain.engine.data.PersistentId
-import org.lain.engine.item.EngineItem
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.player.interaction.PlayerInput
+import org.lain.engine.util.text.TextNode
 import org.lain.engine.world.VoxelMeta
 import org.lain.engine.world.VoxelPos
 import org.lain.engine.world.World as EngineWorld
@@ -54,12 +54,14 @@ interface ScriptContext {
         val entity: EntityId
     }
     data class ComponentMigration(val component: ScriptValue) : ScriptContext
+    data class ChatInput(val player: EnginePlayer, val text: TextNode, val pipeline: ChatPipeline) : ScriptContext
 }
 
 val EnginePlayer.scriptContext: ScriptContext.Player
     get() = ScriptContext.Player(this)
 
 sealed class ExecutionResult<R> {
+    fun getOrNull(): R? = (this as? Success<R>)?.value
     data class Success<R>(val value: R) : ExecutionResult<R>()
     data class Failure<R>(val error: Throwable) : ExecutionResult<R>()
 }
@@ -80,10 +82,10 @@ value class ScriptId(val value: EngineId) : Identifiable {
 fun EngineId.toScriptId(): ScriptId = ScriptId(this)
 
 @Suppress("UNCHECKED_CAST")
-fun <C : ScriptContext, R : Any> NamespacedStorageAccess.getScript(id: ScriptId): Script<C, R>? {
+fun <C : ScriptContext, R : Any> CompiledContentsAccess.getScript(id: ScriptId): Script<C, R>? {
     return scripts[id] as? Script<C, R>
 }
 
-fun <C : ScriptContext> NamespacedStorageAccess.getVoidScript(id: ScriptId): Script<C, Unit>? {
+fun <C : ScriptContext> CompiledContentsAccess.getVoidScript(id: ScriptId): Script<C, Unit>? {
     return getScript(id)
 }

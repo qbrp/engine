@@ -430,7 +430,7 @@ fun ServerCommandDispatcher.registerEngineCommands(isDedicated: Boolean) {
             .then(
                 argument("id", StringArgumentType.string())
                     .suggests(
-                        NamespacedIdProvider { it.items.stringIds }
+                        NamespacedIdProvider { it.items.keys }
                     )
                     .executeCatching { ctx ->
                         val argument = ctx.command.getString("id")
@@ -508,7 +508,7 @@ fun ServerCommandDispatcher.registerEngineCommands(isDedicated: Boolean) {
             .then(
                 argument("id", StringArgumentType.string())
                     .suggests(
-                        NamespacedIdProvider { it.sounds.stringIds }
+                        NamespacedIdProvider { it.sounds.keys }
                     )
                     .executeCatching { ctx ->
                         val argument = ctx.command.getString("id")
@@ -574,7 +574,7 @@ fun ServerCommandDispatcher.registerEngineCommands(isDedicated: Boolean) {
 
 class NamespacedIdProvider(
     val additional: List<String> = listOf(),
-    val provider: (NamespacedStorageAccess) -> List<String>,
+    val provider: (CompiledContentsAccess) -> Collection<Identifiable>,
 ) : SuggestionProvider<CommandSourceStack> {
     override fun getSuggestions(
         context: CommandContext<CommandSourceStack>,
@@ -584,6 +584,7 @@ class NamespacedIdProvider(
         val input = builder.remainingLowerCase.replace(""""""", "")
         val identifiers = provider(namespacedStorage)
         (identifiers
+            .map { it.engineId.full }
             .filter {
                 it.startsWith(input) || it.split("/").any { it.startsWith(input) }
             } + additional)

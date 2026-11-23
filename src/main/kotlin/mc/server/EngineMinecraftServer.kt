@@ -32,8 +32,8 @@ import org.lain.engine.mc.compat.tickGenderSystem
 import org.lain.engine.mc.ecs.*
 import org.lain.engine.player.*
 import org.lain.engine.script.ModuleManager
-import org.lain.engine.script.NamespacedStorage
-import org.lain.engine.script.NamespacedStorageAccess
+import org.lain.engine.script.CompiledNamespaces
+import org.lain.engine.script.CompiledContentsAccess
 import org.lain.engine.script.compilation.Build
 import org.lain.engine.script.compilation.loadBuild
 import org.lain.engine.script.lua.LuaScriptEngine
@@ -219,7 +219,7 @@ abstract class EngineMinecraftServer(val dependencies: Dependencies) : ServerPla
         entity.inventory.load(tag.getList("Inventory", Tag.TAG_COMPOUND.toInt()))
     }
 
-    override fun onCompiled(contents: NamespacedStorage) {
+    override fun onCompiled(contents: CompiledNamespaces) {
         val commandManager = minecraftServer.commands
         commandManager.dispatcher.registerOperationCommands(
             engine.namespacedStorage.operations.values,
@@ -267,7 +267,7 @@ abstract class EngineMinecraftServer(val dependencies: Dependencies) : ServerPla
         val moduleManager: ModuleManager,
         val build: Build,
         val config: ServerConfig = loadOrCreateServerConfig(),
-        val namespacedStorage: NamespacedStorageAccess,
+        val namespacedStorage: CompiledContentsAccess,
         val playerStorage: PlayerStorage = PlayerStorage(),
         val worldTable: ServerWorldTable = ServerWorldTable(),
         val acousticSceneBank: ConcurrentAcousticSceneBank = ConcurrentAcousticSceneBank(),

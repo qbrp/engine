@@ -7,12 +7,12 @@ import org.lain.engine.client.render.ui.character.CharacterSelectionScreen
 import org.lain.engine.client.render.ui.character.LookSelectionScreen
 import org.lain.engine.player.account.AccountResponse
 import org.lain.engine.player.character.*
-import org.lain.engine.script.NamespacedStorageAccess
+import org.lain.engine.script.CompiledContentsAccess
 import org.lain.engine.util.file.FileSystem
 
 class CharacterSelection(
     val client: EngineClient,
-    val namespacedStorageAccess: NamespacedStorageAccess,
+    val compiledContentsAccess: CompiledContentsAccess,
     val playState: ServerPlayState?
 ) {
     private val confirmation = CompletableDeferred<Unit>()

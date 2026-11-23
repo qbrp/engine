@@ -3,15 +3,16 @@ package org.lain.engine.server
 import kotlinx.coroutines.asCoroutineDispatcher
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.lain.engine.EngineSimulation
-import org.lain.engine.chat.EngineChat
+import org.lain.engine.chat.ServiceChat
 import org.lain.engine.chat.acoustic.AcousticSimulator
+import org.lain.engine.chat.tickChatInputSystem
 import org.lain.engine.chat.trySendJoinMessage
 import org.lain.engine.data.*
 import org.lain.engine.player.*
 import org.lain.engine.player.character.CharacterManager
 import org.lain.engine.player.interaction.tickTestAction
 import org.lain.engine.script.ModuleManager
-import org.lain.engine.script.NamespacedStorageAccess
+import org.lain.engine.script.CompiledContentsAccess
 import org.lain.engine.script.compilation.CompilationFailedException
 import org.lain.engine.script.compilation.loadBuild
 import org.lain.engine.script.lua.LuaScriptEngine
@@ -30,7 +31,7 @@ class EngineServer(
     val playerStorage: PlayerStorage,
     val acousticSimulator: AcousticSimulator,
     val platform: ServerPlatform,
-    val namespacedStorage: NamespacedStorageAccess,
+    val namespacedStorage: CompiledContentsAccess,
     val moduleManager: ModuleManager,
     val thread: Thread,
     val isReplay: Boolean,
@@ -50,7 +51,7 @@ class EngineServer(
 
     var stopped = false
     val tickTimes = FixedSizeList<Int>(20)
-    val chat: EngineChat = EngineChat(acousticSimulator, this)
+    val chat: ServiceChat = ServiceChat(this)
     val itemLoader = ItemLoader(this, database)
     val playerPersistence = PlayerPersistence(this)
     val characterManager = CharacterManager(this, platform.backend)
@@ -67,6 +68,7 @@ class EngineServer(
         thread,
         globals.useAdventureMode
     )
+    val callbacks = simulation.callbacks
 
     fun run() {
         handler.run()
@@ -75,7 +77,6 @@ class EngineServer(
     fun stop() {
         stopped = true
         handler.invalidate()
-        chat.close()
     }
 
     fun recompileEngineContents(player: EnginePlayer?) {
@@ -102,18 +103,15 @@ class EngineServer(
 
     override fun World.afterInteractions() {
         tickTestAction(chat)
-        val vocalSettings = globals.vocalSettings
         tickEntityInspection(handler) // Отсылаем слепок данных игроку
-        tickPlayerSpeakSystem(chat, vocalSettings)
-        tickPlayerVoiceSystem(vocalSettings)
         //updateHearing(player)
-        tickAcousticHearingSystem(handler, globals.chatSettings)
     }
 
     override fun World.afterOperations() = with(platform) {
         // Обработка взаимодействий с вокселями
         tickDataApply()
         updateVoxelEvents(handler)
+        tickChatInputSystem(this@EngineServer)
     }
 
     override fun World.beforeEventCleanup() = with(platform) {

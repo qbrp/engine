@@ -30,7 +30,7 @@ class LookSelectionScreen(
     override val looksWheel: LooksWheel<Result> = run {
         val entries = entries(character, look, looks)
         LooksWheel(
-            characterSelection.namespacedStorageAccess,
+            characterSelection.compiledContentsAccess,
             lookTextureManager,
             entries,
             onSelectLook = ::selectEntry

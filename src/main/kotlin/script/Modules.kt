@@ -21,6 +21,10 @@ data class Module(
     val depends: List<ModuleDependency> = listOf(),
     val imports: Map<String, NamespaceId> = mapOf()
 ) {
+    init {
+        require(namespace.value != BuiltinNamespaces.CORE_MODULE) { "Имя модуля $namespace является встроенным" }
+    }
+
     val allNamespaces
         get() = (namespaces + namespace).distinct()
 }

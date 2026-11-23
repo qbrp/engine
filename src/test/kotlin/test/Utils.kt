@@ -14,10 +14,10 @@ import org.lain.engine.player.PlayerStorage
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.FileScriptSource
 import org.lain.engine.script.ModuleManager
-import org.lain.engine.script.NamespacedStorage
-import org.lain.engine.script.NamespacedStorageAccess
+import org.lain.engine.script.CompiledNamespaces
+import org.lain.engine.script.CompiledContentsAccess
 import org.lain.engine.script.ScriptEngine
-import org.lain.engine.script.ThreadSafeNamespaceStorageAccessImpl
+import org.lain.engine.script.ThreadSafeCompiledContents
 import org.lain.engine.script.lua.LuaDataStorage
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.server.EngineServer
@@ -36,7 +36,7 @@ fun TestEngineSimulation(
     isClient: Boolean = false,
     tickExtension: EngineSimulation.SimulationTickExtension = EngineSimulation.SimulationTickExtension.DUMMY,
     settings: EngineSimulation.Settings = EngineSimulation.Settings.DUMMY,
-    namespacedStorage: NamespacedStorageAccess = ThreadSafeNamespaceStorageAccessImpl(NamespacedStorage())
+    namespacedStorage: CompiledContentsAccess = ThreadSafeCompiledContents(CompiledNamespaces())
 ) = EngineSimulation(
     isClient,
     tickExtension,
@@ -72,7 +72,7 @@ fun setupTestEngineServer(
     tempDir: Path,
     platform: ServerPlatform = ServerPlatform.DUMMY,
 ): EngineServer {
-    val namespacedStorage = ThreadSafeNamespaceStorageAccessImpl(NamespacedStorage())
+    val namespacedStorage = ThreadSafeCompiledContents(CompiledNamespaces())
     val scriptsPath = tempDir.resolve("scripts").toFile()
     scriptsPath.mkdirs()
     val entrypoint = scriptsPath.resolve("entrypoint.lua")
@@ -121,7 +121,7 @@ fun DummyWorld() = World(
         EngineSimulation.SimulationTickExtension.DUMMY,
         EngineSimulation.Settings.DUMMY,
         PlayerStorage(),
-        ThreadSafeNamespaceStorageAccessImpl(NamespacedStorage()),
+        ThreadSafeCompiledContents(CompiledNamespaces()),
         ScriptEngine.Dummy,
         Thread.currentThread(),
         false

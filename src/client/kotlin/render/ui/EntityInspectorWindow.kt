@@ -8,7 +8,7 @@ import org.lain.engine.client.render.ui.property.PropertyEditor
 import org.lain.engine.client.script.EntityInspection
 import org.lain.engine.script.ComponentInspectionResult
 import org.lain.engine.script.EntityInspectionSnapshotDto
-import org.lain.engine.script.NamespacedStorageAccess
+import org.lain.engine.script.CompiledContentsAccess
 import org.lain.engine.script.ScriptComponentType
 import org.lain.engine.util.ecs.EngineComponentType
 import org.lain.engine.util.ecs.lookupComponentType
@@ -17,7 +17,7 @@ import org.lain.engine.util.math.Vec2
 class EntityInspectorWindow(
     val inspection: EntityInspection,
     val entityName: String,
-    val namespacedStorage: NamespacedStorageAccess,
+    val namespacedStorage: CompiledContentsAccess,
 ) : ImGuiWindow {
     private var abortReason: String? = null
     private val expandAll: ImBoolean = ImBoolean(false)
@@ -108,7 +108,7 @@ class EntityInspectorWindow(
             val flags = ImGuiTableFlags.Resizable or ImGuiTableFlags.RowBg or ImGuiTableFlags.BordersInnerV or ImGuiTableFlags.SizingStretchProp
             val columnsCount = if (showTypes.get()) 3 else 2
 
-            if (ImGui.beginTable("properties", columnsCount, flags)) {
+            if (ImGui.beginTable("voice", columnsCount, flags)) {
                 ImGui.tableSetupColumn("Свойство", ImGuiTableColumnFlags.WidthStretch, 0.25f)
                 if (showTypes.get()) ImGui.tableSetupColumn("Тип", ImGuiTableColumnFlags.WidthStretch, 0.15f)
                 ImGui.tableSetupColumn("Значение", ImGuiTableColumnFlags.WidthStretch, 0.55f)

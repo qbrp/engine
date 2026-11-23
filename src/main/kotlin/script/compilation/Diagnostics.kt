@@ -1,12 +1,7 @@
 package org.lain.engine.script.compilation
 
-import org.lain.engine.item.ItemId
-import org.lain.engine.script.Identifiable
+import org.lain.engine.script.ContentType
 import org.lain.engine.script.NamespaceId
-import org.lain.engine.script.ScriptComponentId
-import org.lain.engine.script.ScriptSystemId
-import org.lain.engine.script.OperationId
-import org.lain.engine.world.SoundEventId
 import org.slf4j.Logger
 
 internal class CompilationAbortException : RuntimeException(null, null, false, false)
@@ -95,33 +90,10 @@ data class CompilationDiagnosticLocation(
     }
 }
 
-@JvmInline
-value class SymbolKind(val name: String) {
-    companion object {
-        val ITEM = SymbolKind("item")
-        val SOUND = SymbolKind("sound")
-        val SCRIPT = SymbolKind("script")
-        val COMPONENT = SymbolKind("component")
-        val OPERATION = SymbolKind("operation")
-        val SYSTEM = SymbolKind("system")
-        val PHASE = SymbolKind("phase")
-        val OTHER = SymbolKind("other")
-        val EQUIPMENT_SLOT = SymbolKind("equipment_slot")
-    }
-}
-val Identifiable.contentKind
-    get() = when (this) {
-        is ScriptComponentId -> SymbolKind.COMPONENT
-        is ItemId -> SymbolKind.ITEM
-        is SoundEventId -> SymbolKind.SOUND
-        is OperationId -> SymbolKind.OPERATION
-        is ScriptSystemId -> SymbolKind.SYSTEM
-        else -> SymbolKind.OTHER
-    }
-
 data class CompilationDiagnosticTarget(
-    val kind: SymbolKind,
-    val localId: String
+    val kind: ContentType<*, *>?,
+    val localId: String,
+    val kindName: String = kind?.alias ?: "other",
 )
 
 data class CompilationDiagnostic(
@@ -148,7 +120,7 @@ data class CompilationDiagnostic(
         }
         target?.let {
             append('[')
-            append(it.kind.name.lowercase())
+            append(it.kindName.lowercase())
             append(":")
             append(it.localId)
             append("]")

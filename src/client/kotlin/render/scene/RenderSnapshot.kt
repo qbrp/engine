@@ -5,7 +5,7 @@ import org.lain.cyberia.ecs.Component
 import org.lain.cyberia.ecs.ComponentType
 import org.lain.cyberia.ecs.componentTypeOf
 import org.lain.cyberia.ecs.setComponent
-import org.lain.engine.script.NamespacedStorageAccess
+import org.lain.engine.script.CompiledContentsAccess
 import org.lain.cyberia.ecs.EntityId
 import kotlin.collections.component1
 import kotlin.collections.component2
@@ -19,9 +19,9 @@ data class MutableRenderStateSnapshot(val components: MutableList<Component> = m
 
 @Serializable
 data class RenderSceneSnapshot(val entities: Map<EntityId, RenderStateSnapshot>) {
-    fun revive(storage: NamespacedStorageAccess): RenderScene = restore(storage).scene
+    fun revive(storage: CompiledContentsAccess): RenderScene = restore(storage).scene
 
-    internal fun restore(storage: NamespacedStorageAccess): RestoredRenderScene {
+    internal fun restore(storage: CompiledContentsAccess): RestoredRenderScene {
         val scene = RenderScene(storage)
         val restoredIds = entities.keys.associateWith { scene.addEntity() }
         try {

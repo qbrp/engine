@@ -106,17 +106,14 @@ fun compilationManifestOf(
     buildDraft: BuildDraft?,
     modules: Modules,
     linkedNamespaces: Map<NamespaceId, Namespace> =
-        (outcome as? CompilationOutcome.Success)?.build?.namespaces ?: emptyMap(),
+        (outcome as? CompilationOutcome.Success)?.build?.namespaces?.namespaces ?: emptyMap(),
 ): CompilationManifest {
     val draftNamespaces = buildDraft?.namespaces.orEmpty()
-    val scriptIds = draftNamespaces.values
-        .flatMap { it.scripts.keys }
-        .toSet()
     val componentIds = draftNamespaces.values
-        .flatMap { it.components.keys }
+        .flatMap { it[ContentType.COMPONENTS].keys }
         .toSet()
     val linkedSystemIds = linkedNamespaces.values
-        .flatMap { it.systems.keys }
+        .flatMap { it[ContentType.SYSTEMS].keys }
         .toSet()
 
     return CompilationManifest(
@@ -143,13 +140,14 @@ fun compilationManifestOf(
             .map { (namespaceId, namespace) ->
                 CompilationManifestNamespace(
                     id = namespaceId.value,
-                    items = namespace.items.keys.sortedEngineIds(),
-                    sounds = namespace.sounds.keys.sortedEngineIds(),
-                    progressionAnimations = namespace.progressionAnimations.keys.sortedEngineIds(),
-                    scripts = namespace.scripts.keys.sortedEngineIds(),
-                    components = namespace.components.keys.sortedEngineIds(),
-                    operations = namespace.operations.keys.sortedEngineIds(),
-                    systems = namespace.systems.entries
+                    items = namespace[ContentType.ITEM_PREFABS].keys.sortedEngineIds(),
+                    sounds = namespace[ContentType.SOUND_EVENTS].keys.sortedEngineIds(),
+                    progressionAnimations = namespace[ContentType.PROGRESSION_ANIMATIONS].keys.sortedEngineIds(),
+                    scripts = namespace[ContentType.SCRIPTS].keys.sortedEngineIds(),
+                    components = namespace[ContentType.COMPONENTS].keys.sortedEngineIds(),
+                    operations = namespace[ContentType.OPERATIONS].keys.sortedEngineIds(),
+                    chatPipelines = namespace[ContentType.CHAT_PIPELINES].keys.sortedEngineIds(),
+                    systems = namespace[ScriptSystemDraft.CONTENT_TYPE].entries
                         .sortedBy { it.key.engineId.full }
                         .map { (id, system) ->
                             CompilationManifestSystem(
@@ -189,7 +187,7 @@ fun compilationManifestOf(
                 namespace = diagnostic.namespace?.value,
                 target = diagnostic.target?.let { target ->
                     CompilationManifestDiagnosticTarget(
-                        kind = target.kind.name.lowercase(),
+                        kind = target.kindName.lowercase(),
                         id = target.localId,
                     )
                 },

@@ -1,7 +1,7 @@
 package org.lain.engine.script.lua.library
 
 import org.lain.engine.script.CoreScriptComponents
-import org.lain.engine.script.NamespacedStorageAccess
+import org.lain.engine.script.CompiledContentsAccess
 import org.lain.engine.script.ScriptComponentId
 import org.lain.engine.script.ScriptComponentType
 import org.lain.engine.script.lua.*
@@ -11,7 +11,7 @@ import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
 
 class ComponentLibrary(
-    private val namespacedStorageAccess: NamespacedStorageAccess,
+    private val compiledContentsAccess: CompiledContentsAccess,
     private var ready: Boolean = false,
     private val lua: LuaScriptEngine
 ) {
@@ -77,6 +77,6 @@ class ComponentLibrary(
     }
 
     private fun resolveComponentType(id: ScriptComponentId): ScriptComponentType {
-        return CoreScriptComponents.get(id) ?: namespacedStorageAccess.components[id] ?: error("unknown component type: $id")
+        return CoreScriptComponents.get(id) ?: compiledContentsAccess.components[id] ?: error("unknown component type: $id")
     }
 }

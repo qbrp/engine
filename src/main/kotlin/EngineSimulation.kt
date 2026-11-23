@@ -27,7 +27,7 @@ class EngineSimulation(
     val extension: SimulationTickExtension,
     val settings: Settings,
     val players: PlayerStorage,
-    val namespacedStorage: NamespacedStorageAccess,
+    val namespacedStorage: CompiledContentsAccess,
     val scriptEngine: ScriptEngine,
     val thread: Thread,
     var useAdventureMode: Boolean,

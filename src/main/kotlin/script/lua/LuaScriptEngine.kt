@@ -131,7 +131,7 @@ open class LuaScriptEngine(
         componentLibrary.setupSimulation()
     }
 
-    override fun onCompiled(contents: Contents) {
+    override fun onCompiled(contents: CompiledContents) {
         engineTable["contents"] = ContentsTable(contents)
     }
 
@@ -176,10 +176,14 @@ open class LuaScriptEngine(
 
         val outcome = try {
             val buildDraft = compileBuildDraft(runEntrypoint().checktable())
-            manifestBuildDraft = buildDraft
-            buildDraft.validateNamespaces()
+                .also {
+                    manifestBuildDraft = it
+                    it.validateNamespaces()
+                }
+
             val linkedNamespaces = buildDraft.linkedNamespaces()
-            manifestLinkedNamespaces = linkedNamespaces
+                .also { manifestLinkedNamespaces = it }
+
             val phases = buildDraft.phases.link(linkedNamespaces)
 
             val report = exceptions.build()
@@ -188,7 +192,7 @@ open class LuaScriptEngine(
             } else {
                 CompilationOutcome.Success(
                     Build(
-                        namespaces = linkedNamespaces,
+                        namespaces = CompiledNamespaces(linkedNamespaces),
                         callbacks = Callbacks(buildDraft.callbacks),
                         phases = phases,
                         inventoryTab = buildDraft.inventoryTab,
@@ -241,7 +245,7 @@ open class LuaScriptEngine(
 
     data class Dependencies(
         val globals: Globals,
-        val namespacesStorage: NamespacedStorageAccess,
+        val namespacesStorage: CompiledContentsAccess,
         val dataStorage: LuaDataStorage,
         val moduleManager: ModuleManager,
         val scriptsPath: String = FileSystem.scripts.path,

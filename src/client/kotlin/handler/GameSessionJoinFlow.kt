@@ -213,7 +213,7 @@ class GameSessionJoinFlow(
 
     private suspend fun compileScripts(verificationNamespaceHashMap: NamespaceHashMap?): ScriptCompilationResult =
         withContext(Dispatchers.Default) {
-            val namespacedStorage = ThreadSafeNamespaceStorageAccessImpl(NamespacedStorage())
+            val namespacedStorage = ThreadSafeCompiledContents(CompiledNamespaces())
             val luaContext = createLuaContext(namespacedStorage)
 
             val compilationResult = luaContext.compileScriptsOrThrow()
@@ -242,7 +242,6 @@ class GameSessionJoinFlow(
             val resourceLoad = ResourceLoad(
                 scripts = observableAsync { compileScripts(server.verificationNamespaceHashMap) },
                 playState = observableAsync { ServerPlayState.open(server.id) },
-                parallelTask = observableAsync { client.resourceManager.reload(server.id) },
             )
             val selectedCharacter = computePlayCharacter(account, resourceLoad, server)
             sessionTicket = selectedCharacter?.request?.sessionTicket?.map()
@@ -335,7 +334,7 @@ class GameSessionJoinFlow(
         job.invokeOnCompletion { coroutineScope.cancel() }
     }
 
-    fun createLuaContext(namespacedStorage: NamespacedStorageAccess): ClientLuaScriptEngine {
+    fun createLuaContext(namespacedStorage: CompiledContentsAccess): ClientLuaScriptEngine {
         client.moduleManager.composeModules()
         return ClientLuaScriptEngine(
             client,
@@ -389,7 +388,6 @@ class GameSessionJoinFlow(
     data class ResourceLoad(
         val scripts: Deferred<ScriptCompilationResult>,
         val playState: Deferred<ServerPlayState?>,
-        val parallelTask: Job
     )
 
     data class ScriptCompilationResult(

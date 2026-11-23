@@ -6,7 +6,7 @@ import org.lain.cyberia.ecs.ComponentTypeProvider
 import org.lain.cyberia.ecs.KClassComponentTypeProvider
 import org.lain.engine.script.CoreScriptComponents
 import org.lain.engine.script.EngineId
-import org.lain.engine.script.NamespacedStorage
+import org.lain.engine.script.CompiledNamespaces
 import org.lain.engine.script.ScriptComponent
 import org.lain.engine.script.ScriptComponentId
 import kotlin.reflect.KClass
@@ -130,7 +130,7 @@ object ComponentTypeRegistry : KClassComponentTypeProvider {
 
 fun getKotlinComponentTypeEntries() = ComponentTypeRegistry.listTypeEntries().map { it.type to it.meta }
 
-fun lookupComponentType(id: String, namespacedStorage: NamespacedStorage): ComponentType<*>? {
+fun lookupComponentType(id: String, namespacedStorage: CompiledNamespaces): ComponentType<*>? {
     return ComponentTypeRegistry.get(id)?.type
         ?: ScriptComponentId(EngineId(id)).let { scriptComponentId ->
             namespacedStorage.components[scriptComponentId]

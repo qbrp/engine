@@ -21,9 +21,10 @@ private fun LinkingSymbols.resolveComponentAccess(id: EngineId): LuaComponentAcc
 
 internal fun CompilationReportBuilder.reportLinkingError(
     message: String,
-    kind: SymbolKind,
+    kind: ContentType<*, *>?,
     id: String,
-    namespaceId: NamespaceId? = null
+    namespaceId: NamespaceId? = null,
+    kindName: String = kind?.alias ?: "other",
 ) {
     report(
         CompilationDiagnostic(
@@ -31,7 +32,7 @@ internal fun CompilationReportBuilder.reportLinkingError(
             message,
             CompilationPhase.LINKING,
             namespace = namespaceId,
-            target = CompilationDiagnosticTarget(kind, id)
+            target = CompilationDiagnosticTarget(kind, id, kindName)
         )
     )
 }
@@ -39,57 +40,51 @@ internal fun CompilationReportBuilder.reportLinkingError(
 context(namespaceId: NamespaceId)
 internal fun CompilationReportBuilder.reportLinkingError(
     message: String,
-    kind: SymbolKind,
+    kind: ContentType<*, *>?,
     id: String,
-) = reportLinkingError(message, kind, id, namespaceId)
+    kindName: String = kind?.alias ?: "other",
+) = reportLinkingError(message, kind, id, namespaceId, kindName)
 
 context(context: CompilationContext)
 internal fun NamespaceDraft.linkedNamespace(
     symbols: LinkingSymbols,
     id: NamespaceId,
-): Namespace = with(id) {
-    val systems = systems.mapNotNull { (systemId, system) ->
-        val query = system.queryComponents.mapNotNull { componentId ->
-            symbols.resolveComponentAccess(componentId)
-                ?: run {
-                    context.exceptions.reportLinkingError(
-                        "Используемый системой компонент $componentId не найден",
-                        SymbolKind.SYSTEM,
-                        systemId.toString()
-                    )
-                    null
-                }
-        }
+): Namespace {
+    replace(
+        ContentType.SYSTEMS,
+        get(ScriptSystemDraft.CONTENT_TYPE).mapNotNull { (systemId, system) ->
+            val query = system.queryComponents.mapNotNull { componentId ->
+                symbols.resolveComponentAccess(componentId)
+                    ?: run {
+                        context.exceptions.reportLinkingError(
+                            "Используемый системой компонент $componentId не найден",
+                            ContentType.SYSTEMS,
+                            systemId.toString()
+                        )
+                        null
+                    }
+            }
 
-        if (query.size != system.queryComponents.size) {
-            return@mapNotNull null
-        }
+            if (query.size != system.queryComponents.size) {
+                return@mapNotNull null
+            }
 
-        systemId to ScriptSystem(
-            systemId,
-            query,
-            system.side,
-            system.entityHandleScript
-        )
-    }.toMap()
-
-    Namespace(
-        id = id,
-        items = ContentHolder(items),
-        sounds = ContentHolder(sounds),
-        progressionAnimations = ContentHolder(progressionAnimations),
-        scripts = ContentHolder(scripts),
-        components = ContentHolder(components),
-        operations = ContentHolder(operations),
-        systems = ContentHolder(systems),
-        equipmentSlots = ContentHolder(equipmentSlots)
+            systemId to ScriptSystem(
+                systemId,
+                query,
+                system.side,
+                system.entityHandleScript
+            )
+        }.toMap()
     )
+
+    return Namespace(id, freeze())
 }
 
 context(context: CompilationContext)
 internal fun BuildDraft.linkedNamespaces(): Map<NamespaceId, Namespace> {
-    val scripts = namespaces.collect { it.scripts }
-    val components = namespaces.collect { it.components }
+    val scripts = namespaces.collect(ContentType.SCRIPTS)
+    val components = namespaces.collect(ContentType.COMPONENTS)
     val symbols = LinkingSymbols(scripts, components)
 
     return namespaces.mapValues { (namespaceId, draft) ->
@@ -99,21 +94,23 @@ internal fun BuildDraft.linkedNamespaces(): Map<NamespaceId, Namespace> {
 
 context(context: CompilationContext)
 fun TickPhasesDraft.link(linkedNamespaces: Map<NamespaceId, Namespace>): TickPhases {
-    val systems = linkedNamespaces.collect { it.systems }
+    val systems = linkedNamespaces.collect(ContentType.SYSTEMS)
 
     fun SystemPhaseDraft.toPhase(): SystemPhase {
         return SystemPhase(
             name,
             steps.mapNotNull {
-                when(val draft = it) {
+                when (val draft = it) {
                     is PhaseStepDraft.System -> systems[draft.system]?.let { PhaseStep.System(it) } ?: run {
                         context.exceptions.reportLinkingError(
                             "Составляющая фазу система $it не найдена",
-                            SymbolKind.PHASE,
-                            it.toString()
+                            null,
+                            it.toString(),
+                            kindName = "phase"
                         )
                         null
                     }
+
                     is PhaseStepDraft.Phase -> PhaseStep.Phase(draft.phase.toPhase())
                 }
             },

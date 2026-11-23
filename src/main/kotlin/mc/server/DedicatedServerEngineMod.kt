@@ -5,11 +5,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.minecraft.CrashReport
 import net.minecraft.ReportedException
 import org.lain.engine.script.*
-import org.lain.engine.script.compilation.CompilationReport
 import org.lain.engine.script.compilation.Build
 import org.lain.engine.script.compilation.CompilationFailedException
-import org.lain.engine.script.compilation.CompilationOutcome
-import org.lain.engine.script.compilation.logTo
 import org.lain.engine.script.lua.*
 import org.lain.engine.util.file.FileSystem
 import org.lain.engine.util.file.loadOrCreateServerConfig
@@ -20,7 +17,7 @@ import java.util.*
 class DedicatedServerEngineMod : DedicatedServerModInitializer {
     private lateinit var luaScriptEngine: LuaScriptEngine
     private val moduleManager = ModuleManager()
-    private var namespacedStorage = ThreadSafeNamespaceStorageAccessImpl(NamespacedStorage())
+    private var namespacedStorage = ThreadSafeCompiledContents(CompiledNamespaces())
 
     private fun createLuaContext(
         entrypointScript: File,

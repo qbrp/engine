@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import org.lain.cyberia.ecs.Component
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.Identifiable
-import org.lain.engine.script.NamespacedStorageAccess
+import org.lain.engine.script.CompiledContentsAccess
 import org.lain.engine.util.math.ImmutableEVec3
 
 enum class EngineSoundCategory {
@@ -56,7 +56,7 @@ value class SoundId(val value: String) {
     override fun toString(): String = value
 }
 
-fun NamespacedStorageAccess.getEventOrSound(id: SoundEventId) = this.sounds[id] ?: SoundEvent(
+fun CompiledContentsAccess.getEventOrSound(id: SoundEventId) = this.sounds[id] ?: SoundEvent(
     id,
     listOf(
         ESoundSource(

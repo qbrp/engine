@@ -1,14 +1,6 @@
 package org.lain.engine.script
 
 import kotlinx.serialization.Serializable
-import org.lain.engine.item.ItemId
-import org.lain.engine.item.ItemPrefab
-import org.lain.engine.player.EquipmentSlot
-import org.lain.engine.player.EquipmentSlotId
-import org.lain.engine.player.interaction.ProgressionAnimation
-import org.lain.engine.player.interaction.ProgressionAnimationId
-import org.lain.engine.world.SoundEvent
-import org.lain.engine.world.SoundEventId
 
 @JvmInline
 @Serializable
@@ -29,60 +21,44 @@ value class NamespaceId(val value: String) {
  */
 data class Namespace(
     val id: NamespaceId,
-    val items: ContentHolder<ItemId, ItemPrefab> = ContentHolder(),
-    val sounds: ContentHolder<SoundEventId, SoundEvent> = ContentHolder(),
-    val progressionAnimations: ContentHolder<ProgressionAnimationId, ProgressionAnimation> = ContentHolder(),
-    val scripts: ContentHolder<ScriptId, Script<*, *>> = ContentHolder(),
-    val components: ContentHolder<ScriptComponentId, ScriptComponentType> = ContentHolder(),
-    val operations: ContentHolder<OperationId, Operation> = ContentHolder(),
-    val systems: ContentHolder<ScriptSystemId, ScriptSystem> = ContentHolder(),
-    val equipmentSlots: ContentHolder<EquipmentSlotId, EquipmentSlot> = ContentHolder()
-) {
-    val holders = listOf(items, sounds, scripts, progressionAnimations, components, operations, systems, equipmentSlots)
-    val hash by lazy { holders.hashCode() }
+    val registry: FrozenContentRegistry
+) : ContentRegistry by registry {
+    val contentHash by lazy {
+        holders.asSequence()
+            .filter { it.entries.isNotEmpty() }
+            .associate { it.type.id to it.entries.keys }
+            .hashCode()
+    }
 }
 typealias NamespaceHashMap = Map<NamespaceId, Int>
 
-interface NamespacedStorageAccess : Contents {
-    fun get(): NamespacedStorage
-    fun update(storage: NamespacedStorage)
+interface CompiledContentsAccess : CompiledContents {
+    fun get(): CompiledNamespaces
+    fun update(storage: CompiledNamespaces)
 }
 
-class ThreadSafeNamespaceStorageAccessImpl(
-    @Volatile var namespacedStorage: NamespacedStorage
-) : NamespacedStorageAccess {
-    override val operations: ContentHolder<OperationId, Operation>
-        get() = namespacedStorage.operations
-    override val components: ContentHolder<ScriptComponentId, ScriptComponentType>
-        get() = namespacedStorage.components
-    override val sounds: ContentHolder<SoundEventId, SoundEvent>
-        get() = namespacedStorage.sounds
-    override val progressionAnimations: ContentHolder<ProgressionAnimationId, ProgressionAnimation>
-        get() = namespacedStorage.progressionAnimations
-    override val scripts: ContentHolder<ScriptId, Script<*, *>>
-        get() = namespacedStorage.scripts
-    override val items: ContentHolder<ItemId, ItemPrefab>
-        get() = namespacedStorage.items
-    override val systems: ContentHolder<ScriptSystemId, ScriptSystem>
-        get() = namespacedStorage.systems
-    override val equipmentSlots
-        get() = namespacedStorage.equipmentSlots
+class ThreadSafeCompiledContents(
+    @Volatile var namespacedStorage: CompiledNamespaces,
+) : CompiledContentsAccess {
+    override val holders: Collection<ContentHolder<out Identifiable, out Any>>
+        get() = namespacedStorage.holders
 
-    override fun get(): NamespacedStorage = namespacedStorage
-    override fun update(storage: NamespacedStorage) {
+    override fun <K : Identifiable, V : Any> get(type: ContentType<K, V>): Map<K, V> =
+        namespacedStorage[type]
+
+    override fun get(): CompiledNamespaces = namespacedStorage
+
+    override fun update(storage: CompiledNamespaces) {
         namespacedStorage = storage
     }
 }
-class NamespacedStorage(
-    val namespaces: Map<NamespaceId, Namespace> = mapOf(),
-    override val sounds: ContentHolder<SoundEventId, SoundEvent> = ContentHolder(),
-    override val items: ContentHolder<ItemId, ItemPrefab> = ContentHolder(),
-    override val progressionAnimations: ContentHolder<ProgressionAnimationId, ProgressionAnimation> = ContentHolder(),
-    override val scripts: ContentHolder<ScriptId, Script<*, *>> = ContentHolder(),
-    override val components: ContentHolder<ScriptComponentId, ScriptComponentType> = ContentHolder(),
-    override val operations: ContentHolder<OperationId, Operation> = ContentHolder(),
-    override val systems: ContentHolder<ScriptSystemId, ScriptSystem> = ContentHolder(),
-    override val equipmentSlots: ContentHolder<EquipmentSlotId, EquipmentSlot> = ContentHolder()
-) : Contents {
-    val namespaceHashMap: NamespaceHashMap = namespaces.map { (id, namespace) -> id to namespace.hash }.toMap()
+
+class CompiledNamespaces(
+    val namespaces: Map<NamespaceId, Namespace> = emptyMap(),
+    val registry: FrozenContentRegistry = FrozenContentRegistry.namespaced(namespaces)
+) : CompiledContents, ContentRegistry by registry {
+    val namespaceHashMap: NamespaceHashMap = namespaces.map { (id, namespace) -> id to namespace.contentHash }.toMap()
+
+    fun with(namespaces: Map<NamespaceId, Namespace>) =
+        CompiledNamespaces(this.namespaces + namespaces)
 }

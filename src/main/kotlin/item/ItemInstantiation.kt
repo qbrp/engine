@@ -19,7 +19,7 @@ data class ItemPrefab(
     val name: String,
     val assets: ItemAssets?,
     val progressionAnimations: ItemProgressionAnimations?,
-    val create: (World, EngineItem) -> Unit,
+    val create: World.(EngineItem) -> Unit,
 )
 
 context(write: WriteComponentAccess)

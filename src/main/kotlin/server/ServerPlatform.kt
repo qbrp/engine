@@ -1,7 +1,7 @@
 package org.lain.engine.server
 
 import org.lain.engine.player.EnginePlayer
-import org.lain.engine.script.NamespacedStorage
+import org.lain.engine.script.CompiledNamespaces
 import org.lain.engine.data.SerializedInventory
 import org.lain.engine.player.character.CharacterData
 import org.lain.engine.player.character.ServerboundSelectedCharacter
@@ -12,7 +12,7 @@ interface ServerPlatform {
     val backend: EngineBackend
 
     fun beforePlayerInstantiation(player: EnginePlayer) {}
-    fun onCompiled(contents: NamespacedStorage) {}
+    fun onCompiled(contents: CompiledNamespaces) {}
     fun serializeInventory(player: EnginePlayer): SerializedInventory = SerializedInventory()
     fun clearInventory(player: EnginePlayer) {}
     fun openInventory(player: EnginePlayer, inventory: SerializedInventory) {}

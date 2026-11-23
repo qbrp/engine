@@ -1,5 +1,7 @@
 package org.lain.engine.script.lua.compilation
 
+import org.lain.engine.chat.ChatPipeline
+import org.lain.engine.chat.ChatPipelineId
 import org.lain.engine.item.toItemPrefabId
 import org.lain.engine.player.EquipmentSlot
 import org.lain.engine.player.EquipmentSlotId
@@ -10,6 +12,7 @@ import org.lain.engine.script.*
 import org.lain.engine.script.compilation.*
 import org.lain.engine.script.lua.*
 import org.lain.engine.script.lua.library.resolveIdReference
+import org.lain.engine.script.lua.library.asColor
 import org.lain.engine.script.Operation
 import org.lain.engine.util.ecs.ComponentMeta
 import org.lain.engine.script.toOperationId
@@ -30,7 +33,7 @@ data class LuaCompilationContext(
 context(context: LuaCompilationContext)
 private inline fun <T> compileEntry(
     namespaceId: NamespaceId,
-    kind: SymbolKind,
+    kind: ContentType<*, *>,
     table: LuaTable,
     compile: () -> T
 ): T? {
@@ -43,7 +46,7 @@ private inline fun <T> compileEntry(
         context.exceptions.report(
             CompilationDiagnostic(
                 severity = CompilationDiagnosticSeverity.ERROR,
-                message = e.message ?: "Ошибка компиляции $kind",
+                message = e.message ?: "Ошибка компиляции ${kind.alias}",
                 phase = CompilationPhase.COMPILATION,
                 namespace = namespaceId,
                 target = CompilationDiagnosticTarget(kind, localId),
@@ -58,12 +61,10 @@ context(
     context: LuaCompilationContext,
     luaScriptEngine: LuaScriptEngine
 )
-private fun compiledNamespacesList(
-    namespace: LuaTable
-): Pair<NamespaceId, NamespaceDraft>? {
+private fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDraft>? {
     val namespaceId = try {
         NamespaceId(
-            namespace.get("id").nullable()?.tojstring()
+            namespaceL.get("id").nullable()?.tojstring()
                 ?: error("Значение id не указано или равно nil")
         )
     } catch (e: RuntimeException) {
@@ -78,189 +79,212 @@ private fun compiledNamespacesList(
     }
 
     return try {
-        val itemsArray = namespace.get("item_prefabs").nullable()?.checktable()
-        val scriptsArray = namespace.get("scripts").nullable()?.checktable()
-        val componentsArray = namespace.get("components").nullable()?.checktable()
-        val operationsArray = namespace.get("operations").nullable()?.checktable()
-        val systemsArray = namespace.get("systems").nullable()?.checktable()
-        val soundEventsArray = namespace.get("sound_events").nullable()?.checktable()
-        val progressionAnimationsArray = namespace.get("progression_animations").nullable()?.checktable()
-        val equipmentSlotsArray = namespace.get("equipment_slots").nullable()?.checktable()
+        val itemsL = namespaceL.get("item_prefabs").nullable()?.checktable()
+        val scriptsL = namespaceL.get("scripts").nullable()?.checktable()
+        val componentsL = namespaceL.get("components").nullable()?.checktable()
+        val operationsL = namespaceL.get("operations").nullable()?.checktable()
+        val systemsL = namespaceL.get("systems").nullable()?.checktable()
+        val soundEventsL = namespaceL.get("sound_events").nullable()?.checktable()
+        val progressionAnimationsL = namespaceL.get("progression_animations").nullable()?.checktable()
+        val equipmentSlotsL = namespaceL.get("equipment_slots").nullable()?.checktable()
+        val chatPipelinesL = namespaceL.get("chat_pipelines").nullable()?.checktable()
+
+        val namespace = NamespaceDraft()
 
         val items =
             compileItemPrefabsLua(
                 namespaceId,
-                itemsArray?.toList { it.checktable() } ?: emptyList())
-        val scripts = scriptsArray?.toList { it.checktable() }
-            ?.mapNotNull { script ->
-                compileEntry(
-                    namespaceId,
-                    SymbolKind.SCRIPT,
-                    script
-                ) {
-                    val id = script.get("id")
-                    val function = script.get("execute").checkfunction()
-                    id.resolveIdReference().toScriptId() to LuaScript<ScriptContext, ScriptValue>(
-                        luaScriptEngine,
-                        function
-                    )
-                }
-            }
-            ?.toMap()
-            ?: emptyMap()
+                itemsL
+                    ?.toList { it.checktable() } ?: emptyList()
+            )
+                .associateBy { it.id }
+        )
 
-        val components = componentsArray?.toList { it.checktable() }
-            ?.mapNotNull { componentType ->
-                compileEntry(
-                    namespaceId,
-                    SymbolKind.COMPONENT,
-                    componentType
-                ) {
-                    val componentId =
-                        componentType.get("id").resolveIdReference().toScriptComponentId()
-                    val isSavable = componentType.get("persistent").nullable()?.toboolean() ?: false
-                    val isNetworking =
-                        componentType.get("replicating").nullable()?.toboolean() ?: false
-                    val version = componentType["version"].nullable()?.toint() ?: 0
-                    val migrations = componentType["migrations"].nullable()?.checktable()
-                        ?.toList { it.checkfunction() }
-                        ?.map { LuaScript<ScriptContext.ComponentMigration, ScriptValue>(luaScriptEngine, it) }
-                        ?: emptyList()
-                    componentId to ScriptComponentType(
-                        componentId,
-                        ComponentType(componentId.id),
-                        ComponentMeta(isSavable, isNetworking),
-                        version,
-                        migrations
-                    )
-                }
-            }
-            ?.toMap()
-            ?: emptyMap()
-
-        val operations = operationsArray
-            ?.toList { it.checktable() }
-            ?.mapNotNull { operation ->
-                compileEntry(
-                    namespaceId,
-                    SymbolKind.OPERATION,
-                    operation
-                ) {
-                    val id = operation.get("id").resolveIdReference().toOperationId()
-                    val script = LuaScript<ScriptContext.OperationExecution, SNil>(luaScriptEngine, operation.get("execute").checkfunction())
-                    val name = operation.get("name")?.nullable()?.tojstring() ?: id.toString()
-                    val inputs = operation.get("inputs")?.nullable()?.checktable()
-                        ?.toList { it.checktable() }
-                        ?.map { it.toOperationInput() } ?: emptyList()
-                    val permission =
-                        if (operation.get("permission")?.nullable()?.toboolean() == true) {
-                            "operation.${id.toString().replace("/", ".")}"
-                        } else {
-                            null
-                        }
-                    id to Operation(id, name, script, inputs, permission = permission)
-                }
-            }
-            ?.toMap()
-            ?: emptyMap()
-
-        val systems = systemsArray?.toList { it.checktable() }
-            ?.mapNotNull { systemL ->
-                compileEntry(
-                    namespaceId,
-                    SymbolKind.SYSTEM,
-                    systemL
-                ) {
-                    val id = systemL["id"].resolveIdReference().toScriptSystemId()
-                    val script = LuaScript<ScriptContext.SystemEntityHandle, ScriptValue>(
-                        luaScriptEngine,
-                        systemL["tick"].checkfunction()
-                    )
-                    val side = SystemSide.valueOf(systemL["side"].checkjstring().uppercase())
-                    val query = systemL["query"].checktable()
-                        .toList { it.resolveIdReference() }
-                    id to NamespaceDraft.ScriptSystem(query, side, script)
-                }
-            }
-            ?.toMap()
-            ?: emptyMap()
-
-        val soundEvents = soundEventsArray?.toList { it.checktable() }
-            ?.mapNotNull { soundEventL ->
-                compileEntry(
-                    namespaceId,
-                    SymbolKind.SOUND,
-                    soundEventL
-                ) {
-                    val id = soundEventL.get("id").resolveIdReference().toSoundEventId()
-                    val sources = soundEventL.get("sources").checktable().toList {
-                        val table = it.checktable()
-                        ESoundSource(
-                            table["id"].tojstring().toSoundId(),
-                            table["volume"].nullable()?.tofloat() ?: 1f,
-                            table["pitch"].nullable()?.tofloat() ?: 1f,
-                            table["weight"].nullable()?.toint() ?: 1,
-                            table["distance"].nullable()?.toint() ?: 16,
-                            table["pitch_random"].nullable()?.tofloat() ?: 0f
+        namespace.replace(
+            ContentType.SCRIPTS,
+            scriptsL?.toList { it.checktable() }
+                ?.mapNotNull { script ->
+                    compileEntry(
+                        namespaceId,
+                        ContentType.SCRIPTS,
+                        script
+                    ) {
+                        val id = script.get("id")
+                        val function = script.get("execute").checkfunction()
+                        id.resolveIdReference().toScriptId() to LuaScript<ScriptContext, ScriptValue>(
+                            luaScriptEngine,
+                            function
                         )
                     }
-                    id to SoundEvent(id, sources)
                 }
-            }
-            ?.toMap()
-            ?: emptyMap()
-
-        val progressionAnimations = progressionAnimationsArray?.toList { it.checktable() }
-            ?.mapNotNull { animation ->
-                compileEntry(
-                    namespaceId,
-                    SymbolKind.OTHER,
-                    animation
-                ) {
-                    val id = ProgressionAnimationId(animation["id"].resolveIdReference())
-                    val framesTable = animation["frames"].checktable()
-                    val frameName = framesTable["name"].nullable()?.tojstring()
-                    val frames = if (frameName == null) {
-                        framesTable.toList { it.checkjstring() }
-                    } else {
-                        val count = framesTable["count"].checkint()
-                        List(count) { index -> "$frameName${index + 1}" }
-                    }
-                    val text = animation["text"].checkjstring()
-                    val success = animation["success"].nullable()?.tojstring() ?: text
-                    id to ProgressionAnimation(frames, text, success)
-                }
-            }
-            ?.toMap()
-            ?: emptyMap()
-
-        val equipmentSlots = equipmentSlotsArray?.toList { it.checktable() }
-            ?.mapNotNull { equipmentSlot ->
-                compileEntry(
-                    namespaceId,
-                    SymbolKind.EQUIPMENT_SLOT,
-                    equipmentSlot
-                ) {
-                    val id = EquipmentSlotId(equipmentSlot["id"].resolveIdReference())
-                    val name = equipmentSlot["name"].tojstring()
-                    val part = PlayerPart.valueOf(equipmentSlot["part"].tojstring().uppercase())
-                    val followsEyeHeight = equipmentSlot["follow_eye_height"].toboolean()
-                    id to EquipmentSlot(id, name, followsEyeHeight, part)
-                }
-            }
-            ?.toMap()
-            ?: emptyMap()
-
-        namespaceId to NamespaceDraft(
-            items = items.associateBy { it.id },
-            sounds = soundEvents,
-            progressionAnimations = progressionAnimations,
-            scripts = scripts,
-            components = components,
-            operations = operations,
-            systems = systems,
-            equipmentSlots = equipmentSlots
+                ?.toMap()
+                ?: emptyMap()
         )
+
+        namespace.replace(
+            ContentType.COMPONENTS,
+            componentsL?.toList { it.checktable() }
+                ?.mapNotNull { componentType ->
+                    compileEntry(
+                        namespaceId,
+                        ContentType.COMPONENTS,
+                        componentType
+                    ) {
+                        val componentId =
+                            componentType.get("id").resolveIdReference().toScriptComponentId()
+                        val isSavable = componentType.get("persistent").nullable()?.toboolean() ?: false
+                        val isNetworking =
+                            componentType.get("replicating").nullable()?.toboolean() ?: false
+                        val version = componentType["version"].nullable()?.toint() ?: 0
+                        val migrations = componentType["migrations"].nullable()?.checktable()
+                            ?.toList { it.checkfunction() }
+                            ?.map { LuaScript<ScriptContext.ComponentMigration, ScriptValue>(luaScriptEngine, it) }
+                            ?: emptyList()
+                        componentId to ScriptComponentType(
+                            componentId,
+                            ComponentType(componentId.id),
+                            ComponentMeta(isSavable, isNetworking),
+                            version,
+                            migrations
+                        )
+                    }
+                }
+                ?.toMap()
+                ?: emptyMap()
+        )
+
+        namespace.replace(
+            ContentType.OPERATIONS,
+            operationsL
+                ?.toList { it.checktable() }
+                ?.mapNotNull { operation ->
+                    compileEntry(
+                        namespaceId,
+                        ContentType.OPERATIONS,
+                        operation
+                    ) {
+                        val id = operation.get("id").resolveIdReference().toOperationId()
+                        val script = LuaScript<ScriptContext.OperationExecution, SNil>(
+                            luaScriptEngine,
+                            operation.get("execute").checkfunction()
+                        )
+                        val name = operation.get("name")?.nullable()?.tojstring() ?: id.toString()
+                        val inputs = operation.get("inputs")?.nullable()?.checktable()
+                            ?.toList { it.checktable() }
+                            ?.map { it.toOperationInput() } ?: emptyList()
+                        val permission =
+                            if (operation.get("permission")?.nullable()?.toboolean() == true) {
+                                "operation.${id.toString().replace("/", ".")}"
+                            } else {
+                                null
+                            }
+                        id to Operation(id, name, script, inputs, permission = permission)
+                    }
+                }
+                ?.toMap()
+                ?: emptyMap()
+        )
+
+        namespace.replace(
+            ScriptSystemDraft.CONTENT_TYPE,
+            systemsL?.toList { it.checktable() }
+                ?.mapNotNull { systemL ->
+                    compileEntry(
+                        namespaceId,
+                        ContentType.SYSTEMS,
+                        systemL
+                    ) {
+                        val id = systemL["id"].resolveIdReference().toScriptSystemId()
+                        val script = LuaScript<ScriptContext.SystemEntityHandle, ScriptValue>(
+                            luaScriptEngine,
+                            systemL["tick"].checkfunction()
+                        )
+                        val side = SystemSide.valueOf(systemL["side"].checkjstring().uppercase())
+                        val query = systemL["query"].checktable()
+                            .toList { it.resolveIdReference() }
+                        id to ScriptSystemDraft(query, side, script)
+                    }
+                }
+                ?.toMap()
+                ?: emptyMap()
+        )
+
+        namespace.replace(
+            ContentType.SOUND_EVENTS,
+            soundEventsL?.toList { it.checktable() }
+                ?.mapNotNull { soundEventL ->
+                    compileEntry(
+                        namespaceId,
+                        ContentType.SOUND_EVENTS,
+                        soundEventL
+                    ) {
+                        val id = soundEventL.get("id").resolveIdReference().toSoundEventId()
+                        val sources = soundEventL.get("sources").checktable().toList {
+                            val table = it.checktable()
+                            ESoundSource(
+                                table["id"].tojstring().toSoundId(),
+                                table["volume"].nullable()?.tofloat() ?: 1f,
+                                table["pitch"].nullable()?.tofloat() ?: 1f,
+                                table["weight"].nullable()?.toint() ?: 1,
+                                table["distance"].nullable()?.toint() ?: 16,
+                                table["pitch_random"].nullable()?.tofloat() ?: 0f
+                            )
+                        }
+                        id to SoundEvent(id, sources)
+                    }
+                }
+                ?.toMap()
+                ?: emptyMap()
+        )
+
+        namespace.replace(
+            ContentType.PROGRESSION_ANIMATIONS,
+            progressionAnimationsL?.toList { it.checktable() }
+                ?.mapNotNull { animation ->
+                    compileEntry(
+                        namespaceId,
+                        ContentType.PROGRESSION_ANIMATIONS,
+                        animation
+                    ) {
+                        val id = ProgressionAnimationId(animation["id"].resolveIdReference())
+                        val framesTable = animation["frames"].checktable()
+                        val frameName = framesTable["name"].nullable()?.tojstring()
+                        val frames = if (frameName == null) {
+                            framesTable.toList { it.checkjstring() }
+                        } else {
+                            val count = framesTable["count"].checkint()
+                            List(count) { index -> "$frameName${index + 1}" }
+                        }
+                        val text = animation["text"].checkjstring()
+                        val success = animation["success"].nullable()?.tojstring() ?: text
+                        id to ProgressionAnimation(frames, text, success)
+                    }
+                }
+                ?.toMap()
+                ?: emptyMap()
+        )
+
+        namespace.replace(
+            ContentType.EQUIPMENT_SLOTS,
+            equipmentSlotsL?.toList { it.checktable() }
+                ?.mapNotNull { equipmentSlot ->
+                    compileEntry(
+                        namespaceId,
+                        ContentType.EQUIPMENT_SLOTS,
+                        equipmentSlot
+                    ) {
+                        val id = EquipmentSlotId(equipmentSlot["id"].resolveIdReference())
+                        val name = equipmentSlot["name"].tojstring()
+                        val part = PlayerPart.valueOf(equipmentSlot["part"].tojstring().uppercase())
+                        val followsEyeHeight = equipmentSlot["follow_eye_height"].toboolean()
+                        id to EquipmentSlot(id, name, followsEyeHeight, part)
+                    }
+                }
+                ?.toMap()
+                ?: emptyMap()
+        )
+
+        namespaceId to namespace
     } catch (e: DiagnosticException) {
         context.exceptions.report(
             e.toDiagnostic(
@@ -313,7 +337,7 @@ fun LuaCompilationContext.compileBuildDraft(buildL: LuaTable): BuildDraft {
         callbacks = callbacks,
         namespaces = namespaces,
         phases = phases,
-        inventoryTab = InventoryTab(inventoryTabEntries)
+        inventoryTab = InventoryTab(inventoryTabEntries),
     )
 }
 
