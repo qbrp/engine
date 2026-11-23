@@ -22,6 +22,7 @@ import org.lain.engine.script.lua.library.ecs.LocationBinding
 import org.lain.engine.script.lua.library.ecs.MovementStatusBinding
 import org.lain.engine.script.lua.library.ecs.PlayerAttributesBinding
 import org.lain.engine.script.lua.library.ecs.PlayerCustomAttributesBinding
+import org.lain.engine.script.lua.library.ecs.VoiceImageBinding
 import org.lain.engine.script.lua.luaNum
 import org.lain.engine.util.ecs.ComponentMeta
 import org.lain.engine.util.ecs.ComponentTypeRegistry
@@ -89,6 +90,7 @@ object LuaComponentBindingRegistry {
         register(MassBinding())
         register(AppliedCharacterBinding())
         register(AppliedLookBinding())
+        register(VoiceImageBinding())
     }
 
     fun get(id: LuaComponentBindingId): ComponentBinding<*> {
