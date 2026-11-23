@@ -1,0 +1,77 @@
+package org.lain.engine.mc
+
+import net.kyori.adventure.platform.fabric.impl.NonWrappingComponentSerializer
+import net.minecraft.locale.Language
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.ComponentContents
+import net.minecraft.network.chat.Style
+import net.minecraft.network.chat.TextColor
+import net.minecraft.network.chat.contents.PlainTextContents
+import net.minecraft.util.FormattedCharSequence
+import org.lain.engine.mixin.StyleAccessor
+import org.lain.engine.util.text.*
+import org.lain.engine.util.text.TextNode
+import net.minecraft.network.chat.ClickEvent as MinecraftClickEvent
+import net.minecraft.network.chat.HoverEvent as MinecraftHoverEvent
+
+private fun TextStyle.minecraft(): Style {
+    if (this == TextStyle.EMPTY) return Style.EMPTY
+
+    val minecraftClickEvent = clickEvent?.let { event ->
+        val action = when (event) {
+            is ClickEvent.OpenUrl -> MinecraftClickEvent.Action.OPEN_URL
+            is ClickEvent.RunCommand -> MinecraftClickEvent.Action.RUN_COMMAND
+            is ClickEvent.SuggestCommand -> MinecraftClickEvent.Action.SUGGEST_COMMAND
+            is ClickEvent.Copy -> MinecraftClickEvent.Action.COPY_TO_CLIPBOARD
+        }
+        MinecraftClickEvent(action, event.value)
+    }
+    val minecraftHoverEvent = hoverEvent?.let { event ->
+        when (event) {
+            is HoverEvent.ShowText -> MinecraftHoverEvent(MinecraftHoverEvent.Action.SHOW_TEXT, Component.literal(event.value))
+        }
+    }
+
+    return StyleAccessor.`engine$create`(
+        color?.let { TextColor.fromRgb(it.rgb) },
+        bold,
+        italic,
+        underlined,
+        strikethrough,
+        obfuscated,
+        minecraftClickEvent,
+        minecraftHoverEvent,
+        insertion,
+        null,
+    )
+}
+
+class TextNodeWrapper(val node: TextNode) : Text {
+    private val fragment get() = node as? Fragment
+    private val literal get() = node as? Literal
+    private val coercedStyle = fragment?.style?.minecraft() ?: Style.EMPTY
+    private val contents = literal?.text?.let { PlainTextContents.create(it) } ?: PlainTextContents.EMPTY
+    private val siblings = fragment?.children?.map { it.minecraft() } ?: emptyList()
+    private val kyoriWrapped by lazy { NonWrappingComponentSerializer.INSTANCE.deserialize(this) }
+
+    private var visualOrderText: FormattedCharSequence = FormattedCharSequence.EMPTY
+    private var decomposedWith: Language? = null
+
+    override fun getStyle(): Style = coercedStyle
+    override fun getContents(): ComponentContents = contents
+    override fun getSiblings(): List<Component> = siblings
+
+    /** @see net.minecraft.network.chat.MutableComponent.getVisualOrderText */
+    override fun getVisualOrderText(): FormattedCharSequence {
+        val language = Language.getInstance()
+        if (this.decomposedWith !== language) {
+            this.visualOrderText = language.getVisualOrder(this)
+            this.decomposedWith = language
+        }
+        return this.visualOrderText
+    }
+
+    override fun asComponent(): net.kyori.adventure.text.Component = kyoriWrapped
+}
+
+fun TextNode.minecraft() = TextNodeWrapper(this)
