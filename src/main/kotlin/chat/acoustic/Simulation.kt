@@ -30,7 +30,7 @@ interface AcousticSimulator {
 interface AcousticSimulationResult {
     fun debug(player: EnginePlayer, handler: ServerHandler, radius: Float)
     fun getVolume(pos: Pos): Float?
-    fun finish()
+    fun dispose()
 
     companion object {
         val DUMMY = object : AcousticSimulationResult {
@@ -42,7 +42,7 @@ interface AcousticSimulationResult {
 
             override fun getVolume(pos: Pos): Float? = null
 
-            override fun finish() {}
+            override fun dispose() {}
         }
     }
 }

@@ -25,6 +25,7 @@ import org.lain.engine.util.math.isPowerOfTwo
 import org.lain.engine.util.then
 import org.lain.engine.world.location
 import org.lain.engine.world.ImmutableVoxelPos
+import org.lain.engine.world.World
 import org.lain.engine.world.WorldId
 import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
@@ -521,7 +522,7 @@ class MinecraftAcousticManager(
         attenuation: Float,
     ): AcousticSimulationResult {
         val timestamp = Timestamp()
-        val mcWorld = entityTable.getMcWorld(world) ?: throw IllegalArgumentException("World $world")
+        val mcWorld = entityTable.getMcWorld(world) ?: throw IllegalArgumentException("World $world not found")
         val acousticBlockData = acousticBlockData.get()
 
         val blockPos = pos.toBlockPos()
@@ -656,7 +657,7 @@ class MinecraftAcousticManager(
                 return generation.volume[x - scene.minX, y - scene.minY, z - scene.minZ]
             }
 
-            override fun finish() {
+            override fun dispose() {
                 lifetime.finish()
             }
         }

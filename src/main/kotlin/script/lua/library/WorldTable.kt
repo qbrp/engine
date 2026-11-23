@@ -1,5 +1,8 @@
 package org.lain.engine.script.lua.library
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.lain.cyberia.ecs.Component
 import org.lain.engine.script.ScriptComponent
 import org.lain.engine.script.lua.LuaScriptComponent
@@ -16,6 +19,7 @@ import org.lain.engine.script.lua.toVoxelPos
 import org.lain.cyberia.ecs.EntityId
 import org.lain.cyberia.ecs.getComponent
 import org.lain.cyberia.ecs.setComponent
+import org.lain.engine.util.math.snapshot
 import org.lain.engine.world.World
 import org.lain.engine.world.invokeCommand
 import org.lain.engine.world.setDynamicVoxel
@@ -79,9 +83,10 @@ fun WorldMetaTable() = luaUserdataTable<World> {
 
     functionSelf4("emit") { world, accessL, event, networkedL ->
         val access = accessL.fetchComponentAccess()
-        val component = when(access) {
+        val component = when (access) {
             is LuaComponentAccess.Native -> access.asGeneric().fromLua(world.state, event)
                 ?: error("could not create component ${access.componentType} for event as binding")
+
             is LuaComponentAccess.Script -> LuaScriptComponent(event, access.type, lua)
         }
         val networked = networkedL.toboolean()
@@ -92,6 +97,34 @@ fun WorldMetaTable() = luaUserdataTable<World> {
                 networked
             ).luaEntity()
         }
+    }
+
+    val coroutineScope = CoroutineScope(Dispatchers.Default)
+    functionSelfV("simulate_acoustic") { world, args ->
+        val server = world.server ?: error("Симуляция акустики возможна только на стороне сервера")
+        val pos = args.arg(0).checktable().asEngineVec3()
+        val volume = args.arg(1).tofloat()
+        val maxVolume = args.arg(2).tofloat()
+        val attenuation = args.arg(3).tofloat()
+        val onResult = args.arg(4).checkfunction()
+        coroutineScope.launch {
+            val result = runCatching {
+                server.acousticSimulator.simulateSingleSource(
+                    world.id,
+                    pos.snapshot(),
+                    volume,
+                    maxVolume,
+                    attenuation
+                )
+            }
+            onResult.invoke(
+                arrayOf(
+                    result.getOrNull()?.let { lua.acousticResultType.newInstance(it) } ?: NIL,
+                    result.exceptionOrNull()?.message?.luaStr(),
+                )
+            )
+        }
+        NIL
     }
 
     function3("iterate") { self, types, func ->
@@ -119,6 +152,7 @@ fun WorldMetaTable() = luaUserdataTable<World> {
                                 }
                             }
                 }
+
                 is LuaComponentAccess.Script -> (this@luaPresentation as ScriptComponent).castedLuaValue
             }
         }
@@ -234,7 +268,7 @@ fun WorldMetaTable() = luaUserdataTable<World> {
     }
 
     indexSelf { self, key ->
-        when(key.tojstring()) {
+        when (key.tojstring()) {
             "id" -> self.id.value.luaStr()
             "is_client" -> self.isClient.luaBool()
             "players" -> self.players.toLuaList { it.coerceToLua() }

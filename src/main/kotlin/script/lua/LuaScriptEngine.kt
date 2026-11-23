@@ -66,6 +66,7 @@ open class LuaScriptEngine(
     val zonedDateTimeUserdataType = ZonedDateTimeUserdataType()
     val zoneUserdataType = ZoneUserdataType()
     val timeLibrary = TimeLibraryTable()
+    val acousticResultType = AcousticResultType()
     val colorUserdataType = ColorUserdataType()
     val colorLibrary = ColorLibrary()
 
