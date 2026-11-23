@@ -1,6 +1,5 @@
 package org.lain.engine.script.lua
 
-import org.lain.cyberia.ecs.ComponentType
 import org.lain.engine.EngineSimulation
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.script.*
@@ -67,6 +66,8 @@ open class LuaScriptEngine(
     val zonedDateTimeUserdataType = ZonedDateTimeUserdataType()
     val zoneUserdataType = ZoneUserdataType()
     val timeLibrary = TimeLibraryTable()
+    val colorUserdataType = ColorUserdataType()
+    val colorLibrary = ColorLibrary()
 
     val engineTable = luaTable {
         "SCRIPTS_PATH"(scriptsPath)
@@ -81,6 +82,7 @@ open class LuaScriptEngine(
         "modules"(ModulesTable(dependencies.moduleManager))
         "reports_collector"(reportsCollectorUserdataType.metaTable)
         "time"(timeLibrary)
+        "color"(colorLibrary)
     }
 
     override fun loadWorld(world: World) {

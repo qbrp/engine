@@ -16,10 +16,12 @@ import org.lain.engine.script.STable
 import org.lain.engine.script.ScriptValue
 import org.lain.engine.script.lua.library.luaId
 import org.lain.engine.script.lua.library.luaEntityRef
+import org.lain.engine.script.lua.library.luaColor
 import org.lain.engine.script.lua.library.toLuaInstant
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
+import java.awt.Color
 import java.time.Instant
 
 context(lua: LuaScriptEngine)
@@ -98,5 +100,8 @@ fun ScriptValue.toLuaValue(): LuaValue = when (this) {
     is SEntityRef -> id.luaEntityRef()
     is SInstant -> instant.toLuaInstant()
     is SList -> values.toLuaList { it.toLuaValue() }
-    is SJvm -> LuaUserdata(value)
+    is SJvm -> when (value) {
+        is Color -> value.luaColor()
+        else -> LuaUserdata(value)
+    }
 }
