@@ -5,22 +5,18 @@ import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.network.chat.Component
 import net.minecraft.util.CommonColors
 import org.lain.engine.client.chat.ClientMessage
-import org.lain.engine.client.chat.SpeechContent
-import org.lain.engine.client.chat.VoiceBlip
 import org.lain.engine.client.chat.shouldDisplayMessage
 import org.lain.engine.client.render.ui.ColorMc
-
+import org.lain.engine.client.script.LookTextureReference
 
 class ChatFieldMessage(
     val message: ClientMessage,
     private val addedTick: Long,
     private val context: ChatContext,
-    voiceBlip: VoiceBlip? = null
 ) {
     private val gameSession = context.hud.gameSession
     private val chatBar = context.state.chatBar
     private val font = context.font
-    private val content = message.content
     private val lineHeight = font.lineHeight.toFloat()
 
     private val textLeft = CHAT_HEAD_SIZE.toFloat() + 2f + AFTER_HEAD_INDENT
@@ -39,22 +35,15 @@ class ChatFieldMessage(
         return width.coerceAtLeast(1f).toInt()
     }
 
-    private val text = content.resolve(context.state)
-    private val lines = text.lines(availableTextWidth)
+    private val lines = message.text.lines(availableTextWidth)
+
+    private val typewriterEffect = message.typewriterEffect
 
     val height get() = lines.size * lineHeight + indent
     val visible
         get() = chatBar == null || shouldDisplayMessage(message, context.state.spy, chatBar)
 
-    val voiceBlip: VoiceBlip? = voiceBlip ?: if (content is SpeechContent && visible) {
-        gameSession.chatManager.voiceBlipManager.getOrCreate(message.id) {
-            VoiceBlip.create(lines, content, message.source.author.player?.id!!)
-        }
-    } else {
-        null
-    }
-
-    fun copy() = ChatFieldMessage(message, addedTick, context, voiceBlip).also {
+    fun copy() = ChatFieldMessage(message, addedTick, context).also {
         it.fade = fade.copy()
     }
 
@@ -62,31 +51,20 @@ class ChatFieldMessage(
         val textAlpha = context.options.chatTextOpacity * alpha
         val textColor = ColorMc.color(textAlpha, CommonColors.WHITE)
 
-        if (message.showHead) {
-            drawHead(guiGraphics, textColor, textAlpha)
-        }
+        message.head?.let { head -> drawHead(head, guiGraphics, textColor, textAlpha) }
 
-        val speechShake = if (voiceBlip != null) {
-            (content as? SpeechContent)?.let {
-                it.randomScreamTextTranslation(context.hud.gameSession) *
-                        (1f - (ticks - LIFETIME).coerceAtLeast(0f) / 40f)
-            } ?: 1f
-        } else {
-            0f
-        }
-
-        if (voiceBlip != null && (voiceBlip.active || speechShake > 1f)) {
+        typewriterEffect?.takeIf { it.voiceBlip.active || it.shake > 0 }?.let {
             guiGraphics.drawTypewriterString(
                 font,
                 lines,
-                voiceBlip.node.chars,
-                voiceBlip.visibleSymbols(),
+                it.voiceBlip.properties.chars,
+                it.voiceBlip.visibleSymbols(),
                 textLeft,
                 textTop,
                 textColor,
-                speechShake,
+                it.shake,
             )
-        } else {
+        } ?: run {
             lines.forEachIndexed { index, line ->
                 guiGraphics.drawChatString(font, line, textLeft, textTop + (lineHeight * index), textColor)
             }
@@ -118,20 +96,16 @@ class ChatFieldMessage(
 
     fun calculateAlpha(): Float = fade.alpha(context.state.tick, LIFETIME, context.hud.fadeMessages)
 
-    fun blocksFade() = voiceBlip != null && voiceBlip.active
+    fun blocksFade() = typewriterEffect != null && typewriterEffect.voiceBlip.active
 
-    private fun drawHead(guiGraphics: GuiGraphics, textColor: Int, textAlpha: Float) {
+    private fun drawHead(head: LookTextureReference, guiGraphics: GuiGraphics, textColor: Int, textAlpha: Float) {
         val shadowColor = ColorMc.color(textAlpha, 0xFF505050.toInt())
-        val skin = resolvePlayerSkin()
+        val skin = head.texture
         skin?.let {
             drawChatFace(guiGraphics, skin, 1f, 0f, shadowColor)
             drawChatFace(guiGraphics, skin, 2f, 1f, textColor)
         }
     }
-
-    private fun resolvePlayerSkin() =
-        message.source.player
-            ?.let { gameSession.skinSystem.get(it.id.value) }
 
     companion object {
         const val LIFETIME = 200f

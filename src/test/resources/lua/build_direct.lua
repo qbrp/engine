@@ -28,6 +28,11 @@ return {
             query = { component },
             tick = function() end,
         }},
+        chat_pipelines = {
+            { id = "lua_test/speech", name = "Speech", color = engine.color.rgb(12, 34, 56), indicator_range = 32 },
+            { id = engine.id.new(namespace, "quiet"), name = "Quiet", color = engine.color.rgb(90, 80, 70, 128) },
+            { id = engine.id.new(namespace, "emote"), name = "Emote", color = engine.color.gold },
+        },
     }},
     listeners = {
         world_tick = function() end,

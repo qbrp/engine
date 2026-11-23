@@ -53,7 +53,7 @@ class IntegratedEngineMinecraftServer(
                             .getOrThrow()
                     }
                     val namespacedStorage =
-                        ThreadSafeNamespaceStorageAccessImpl(NamespacedStorage())
+                        ThreadSafeCompiledContents(CompiledNamespaces())
                     val context = LuaScriptEngine(
                         LuaScriptEngine.Dependencies(
                             LuaScriptEngine.globals(),

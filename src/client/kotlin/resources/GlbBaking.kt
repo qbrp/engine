@@ -22,7 +22,7 @@ fun buildGltf(
     }
     renderer.materialFinder().find()
 
-    //gltf.model.nodeModels.forEach { node -> node.bake(gltf, textureGetter) }
+    //gltf.model.nodeModels.forEach { properties -> properties.bake(gltf, textureGetter) }
 }
 
 private fun NodeModel.bake(

@@ -58,6 +58,7 @@ function reports:report_invalid_namespace(namespace, id, kind) end
 ---@field entity_materialization fun(context: EntityMaterializationContext)?
 ---@field show_item_tooltip (fun(context: ItemTooltipContext): string[]?)?
 ---@field player_input_tick fun(context: PlayerInputTickContext)?
+---@field typing_indicator_entry_resolve TypingIndicatorEntryResolveEvent?
 
 ---@class InventoryTab
 ---@field entries InventoryTabEntry[]
@@ -71,6 +72,12 @@ function reports:report_invalid_namespace(namespace, id, kind) end
 ---@field listeners EventListeners?
 ---@field inventory_tab InventoryTab?
 ---@field phases TickPhasesDraft
+
+---@class ChatPipelineDraft
+---@field id IdReference
+---@field name string
+---@field color Color
+---@field indicator_range integer?
 
 ---@class NamespaceDraft : ContentsDraft
 ---@field id string

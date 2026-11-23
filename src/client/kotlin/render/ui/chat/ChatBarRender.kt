@@ -1,8 +1,8 @@
 package org.lain.engine.client.render.ui.chat
 
 import net.minecraft.client.gui.GuiGraphics
+import org.lain.engine.client.chat.ChatBar
 import org.lain.engine.client.chat.ChatBarSection
-import org.lain.engine.client.chat.ClientChatManager
 import org.lain.engine.client.mc.MinecraftClient
 import org.lain.engine.client.render.EXCLAMATION_RED
 import org.lain.engine.client.render.MENTION
@@ -15,31 +15,26 @@ import org.lain.engine.util.Color
 data class ChatChannelButton(val textWidth: Int, val rect: Rect2, val text: Text, val section: ChatBarSection)
 
 data class ChatBarUi(
-    private val chatManager: ClientChatManager,
+    val chatBar: ChatBar,
     var buttons: List<ChatChannelButton> = listOf()
 ) {
     private val padding = 2f
     private val buttonSpacing = 2f
     private val iconReserve = 10f
 
-    private var sections = listOf<ChatBarSection>()
+    private var sections = chatBar.sections
 
     val height get() = MinecraftClient.font.lineHeight + (padding * 2)
     var width = 0f
         private set
-
-    fun updateButtons(sections: List<ChatBarSection>) {
-        this.sections = sections
-        measure()
-    }
 
     fun measure() {
         val textRenderer = MinecraftClient.font
         var cursorX = 0f
         val result = mutableListOf<ChatChannelButton>()
 
-        sections.forEach { section ->
-            val text = literalText(section.name)
+        sections.forEach { (_, section) ->
+            val text = literalText(section.channel.name)
             val textWidth = textRenderer.width(text)
 
             val buttonWidth = textWidth + padding * 2 + iconReserve
@@ -69,15 +64,14 @@ data class ChatBarUi(
         buttons.forEach {
             val rect = it.rect
             if (mouseX in rect.x1..rect.x2 && mouseY in rect.y1..rect.y2) {
-                chatManager.chatBar?.toggleHide(it.section)
-                chatManager.client.audioManager.playUiNotificationSound()
+                chatBar.toggleHide(it.section.channel.id)
+                chatBar.chat.client.audioManager.playUiNotificationSound()
             }
         }
     }
 
     fun renderChatChannelsBar(context: GuiGraphics, mouseX: Float, mouseY: Float) {
         val client = MinecraftClient
-        val chatBar = chatManager.chatBar ?: return
 
         val textRenderer = client.font
         val background = client.options.getBackgroundColor(Int.MIN_VALUE)
@@ -95,11 +89,10 @@ data class ChatBarUi(
                 } else {
                     Color.GRAY
                 }
-                if (chatManager.chatBar?.isHidden(button.section) == true) {
+                if (button.section.hide) {
                     color = color.blend(Color.DARK_RED, 0.5f)
                 }
 
-                val textWidth = button.textWidth
                 val rectWidth = x2 - x1
 
                 context.fill(x1, y1, x2, y2, background)
@@ -111,10 +104,10 @@ data class ChatBarUi(
                     color.integer
                 )
 
-                if (chatBar.hasUnreadMessages(button.section)) {
+                if (button.section.unread) {
                     val iconSize = 8f
 
-                    val mentioned = chatBar.wasMentioned(button.section)
+                    val mentioned = button.section.mentioned
                     val sprite = if (mentioned) MENTION else EXCLAMATION_RED
 
                     context.drawEngineSprite(

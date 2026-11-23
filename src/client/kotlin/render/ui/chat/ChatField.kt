@@ -9,6 +9,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.client.resources.PlayerSkin
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
+import net.minecraft.resources.ResourceLocation
 import net.minecraft.util.CommonColors
 import net.minecraft.util.FormattedCharSequence
 import org.lain.engine.chat.MessageId
@@ -268,7 +269,7 @@ class ChatField(val gameSession: GameSession) {
         guiGraphics.fill(0f, y, width, y + lineHeight, ColorMc.color(options.chatBackgroundOpacity, CommonColors.BLACK))
         var x = 2f
         players.forEachIndexed { index, player ->
-            player.skin?.let { skin -> drawChatFace(guiGraphics, skin, x, y, CommonColors.WHITE) }
+            player.head?.let { texture -> drawChatFace(guiGraphics, texture, x, y, CommonColors.WHITE) }
             x += CHAT_HEAD_SIZE.toFloat() + 2f
             guiGraphics.drawChatString(context.font, player.name.visualOrderText, x, y, CommonColors.WHITE)
             x += context.font.width(player.name).toFloat()
@@ -327,6 +328,10 @@ fun GuiGraphics.drawChatString(
 }
 
 fun drawChatFace(guiGraphics: GuiGraphics, skin: PlayerSkin, x: Float, y: Float, color: Int) {
+    drawChatFace(guiGraphics, skin.texture, x, y, color)
+}
+
+fun drawChatFace(guiGraphics: GuiGraphics, texture: ResourceLocation, x: Float, y: Float, color: Int) {
     guiGraphics.pose().pushPose()
     try {
         guiGraphics.pose().translate(x, y, 0f)
@@ -337,7 +342,7 @@ fun drawChatFace(guiGraphics: GuiGraphics, skin: PlayerSkin, x: Float, y: Float,
             (color ushr 24) / 255f,
         )
         RenderSystem.enableBlend()
-        PlayerFaceRenderer.draw(guiGraphics, skin, 0, 0, CHAT_HEAD_SIZE)
+        PlayerFaceRenderer.draw(guiGraphics, texture, 0, 0, CHAT_HEAD_SIZE)
     } finally {
         guiGraphics.setColor(1f, 1f, 1f, 1f)
         RenderSystem.disableBlend()

@@ -1,0 +1,30 @@
+---@meta
+
+---@class ColorLibrary
+---@field black Color
+---@field dark_blue Color
+---@field dark_green Color
+---@field dark_aqua Color
+---@field dark_red Color
+---@field dark_purple Color
+---@field gold Color
+---@field gray Color
+---@field dark_gray Color
+---@field blue Color
+---@field green Color
+---@field aqua Color
+---@field red Color
+---@field light_purple Color
+---@field yellow Color
+---@field white Color
+---@field rgb fun(red: integer, green: integer, blue: integer, alpha: integer?): Color Каналы от 0 до 255
+---@field rgbf fun(red: number, green: number, blue: number, alpha: number?): Color Каналы от 0 до 1
+
+---@class Color
+---@field red integer
+---@field green integer
+---@field blue integer
+---@field alpha integer
+---@field rgb integer ARGB в знаковом 32-битном представлении
+---@field with_alpha fun(self: Color, alpha: integer): Color
+---@field with_alpha_f fun(self: Color, alpha: number): Color

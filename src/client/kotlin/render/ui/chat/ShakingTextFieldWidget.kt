@@ -3,11 +3,11 @@ package org.lain.engine.client.render.ui.chat
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.EditBox
+import org.lain.engine.chat.ChatPipeline
 import org.lwjgl.glfw.GLFW
 import org.lain.engine.client.mc.chat.MinecraftChat
 import org.lain.engine.client.mc.parseMiniMessageClient
 import org.lain.engine.mc.Text
-import org.lain.engine.transport.packet.ClientChatChannel
 import org.lain.engine.util.Color
 
 const val CHAT_HEAD_SIZE = 8
@@ -21,7 +21,7 @@ open class ShakingTextFieldWidget(private val textRenderer: Font, x: Int, y: Int
     private var channelTextWidth = 0
     private var fadeOut = false
 
-    private fun updateChannel(channel: ClientChatChannel?) {
+    private fun updatePipeline(channel: ChatPipeline?) {
         if (channel == null) {
             fadeOut = true
         } else {
@@ -56,10 +56,10 @@ open class ShakingTextFieldWidget(private val textRenderer: Font, x: Int, y: Int
         super.renderWidget(context, mouseX, mouseY, deltaTicks)
         context.pose().popPose()
 
-        if (channelAnim > 0.01f) {
+        val alpha = (channelAnim * 255).toInt().coerceIn(0, 255)
+        if (alpha >= 4) {
             val textWidth = textRenderer.width(channelText)
 
-            val alpha = (channelAnim * 255).toInt().coerceIn(0, 255)
             val color = Color.of(alpha, 160, 160, 160).integer
 
             context.drawString(
@@ -72,9 +72,10 @@ open class ShakingTextFieldWidget(private val textRenderer: Font, x: Int, y: Int
         }
     }
 
+
     override fun charTyped(codePoint: Char, modifiers: Int): Boolean {
         return if (super.charTyped(codePoint, modifiers)) {
-            updateChannel(MinecraftChat.chatManager?.onTextInput(this.value))
+            MinecraftChat.chatManager?.onTextInput(this.value)
             MinecraftChat.updateChatInput(value)
             true
         } else {
@@ -85,9 +86,7 @@ open class ShakingTextFieldWidget(private val textRenderer: Font, x: Int, y: Int
     override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
         val result = super.keyPressed(keyCode, scanCode, modifiers)
         if (keyCode == GLFW.GLFW_KEY_BACKSPACE || keyCode == GLFW.GLFW_KEY_DELETE) {
-            updateChannel(MinecraftChat.chatManager?.onTextInput(this.value))
-        } else if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-            updateChannel(null)
+            MinecraftChat.chatManager?.onTextInput(this.value)
         }
         return result
     }

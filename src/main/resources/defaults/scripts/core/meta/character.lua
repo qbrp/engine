@@ -51,3 +51,11 @@
 
 ---@alias CharacterComponent Character
 ---@alias LookComponent Look
+
+---@class VoiceImage : Component
+---@field speed number
+---@field pitch number
+---@field randomness number
+---@field preset string
+---@field frequency number
+---@field as_properties fun(self: VoiceImage, volume: number): VoiceProperties

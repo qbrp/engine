@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.lain.engine.client.chat.VoiceProperties
+import org.lain.engine.player.VoiceProperties
 import org.lain.engine.client.script.AudioLibrary
 import org.lain.engine.client.util.AudioSource
 import org.lain.engine.client.util.EngineAudioManager

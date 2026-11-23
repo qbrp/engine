@@ -5,9 +5,7 @@ import org.lain.engine.EngineSimulation
 import org.lain.engine.client.account.CharacterChange
 import org.lain.engine.client.account.CharacterSelection
 import org.lain.engine.client.chat.ChatBubbleList
-import org.lain.engine.client.chat.ClientChatManager
-import org.lain.engine.client.chat.PlayerVocalRegulator
-import org.lain.engine.client.chat.PlayerVolume
+import org.lain.engine.client.chat.ClientChat
 import org.lain.engine.client.control.*
 import org.lain.engine.client.handler.*
 import org.lain.engine.client.handler.ClientHandler.Companion.LOGGER
@@ -82,7 +80,6 @@ class GameSession(
     val world = World(world.id, simulation)
     val renderScene = RenderScene(namespacedStorage)
     val itemStorage: ItemStorage = this.world.itemStorage
-    val chatEventBus = client.chatEventBus
 
     var synchronizationRadius: Int = setup.settings.synchronizationRadius
     var playerDesynchronizationThreshold: Int = setup.settings.playerDesynchronizationThreshold
@@ -101,14 +98,9 @@ class GameSession(
     var acousticDebugVolumes = listOf<Pair<VoxelPos, Float>>()
     val movementManager = MovementManager(this)
     val chatBubbleList = ChatBubbleList(client.options)
-    val chatManager = ClientChatManager(this, setup.settings.chat)
+    val chatManager = ClientChat(this, build.namespaces.chatPipelines)
 
     val skinSystem = SkinSystem(client.lookTextureManager)
-
-    val vocalRegulator = PlayerVocalRegulator(
-        PlayerVolume(player.volume, player.maxVolume, player.baseVolume),
-        this
-    )
     val mainPlayer = mainClientPlayerInstance(
         player.id,
         this.world,
@@ -151,8 +143,6 @@ class GameSession(
         }
         onlinePlayers.add(GeneralPlayerData.of(mainPlayer))
 
-        chatManager.updateSettings(setup.settings.chat)
-
         if (setup.settings.spectateOnJoin) {
             client.showSpectatingNotification()
         }
@@ -172,14 +162,8 @@ class GameSession(
     }
 
     fun updateServerSettings(settings: ClientboundServerSettings) {
-        val defaultAttributes = settings.defaultAttributes
-        vocalRegulator.volume.apply {
-            max = defaultAttributes.maxVolume
-            base = defaultAttributes.baseVolume
-        }
         synchronizationRadius = settings.synchronizationRadius
         playerDesynchronizationThreshold = settings.playerDesynchronizationThreshold
-        chatManager.updateSettings(settings.chat)
         simulation.useAdventureMode = settings.useAdventureMode
     }
 

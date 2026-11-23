@@ -30,6 +30,8 @@ import org.lain.engine.util.ecs.assertExists
 import org.lain.engine.util.math.filterNearestPlayers
 import org.lain.engine.util.property.PropertyEdit
 import org.lain.engine.util.property.PropertyPathDto
+import org.lain.engine.util.text.TextNode
+import org.lain.engine.util.text.asString
 import org.lain.engine.world.*
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.let
@@ -279,28 +281,15 @@ class ServerHandler(
         }
 
     //TODO: Формально организовано правильно, но всё это лучше вообще вынести в отдельную подсистему
-    internal fun onPlayerChatTypingStart(player: PlayerId, channelId: ChannelId) =
+    internal fun onPlayerChatTypingStart(player: PlayerId, pipelineId: ChatPipelineId) =
         updatePlayer(player) {
             val player = this
-            val channel = engineServer.chat.getChannel(channelId)
-            val acoustic = channel.acoustic
+            val pipeline = simulation.chatPipelines[pipelineId] ?: protocolError("Пайплайн $pipelineId не существует")
+            if (!player.isPipelineAvailable(pipelineId)) error("Пайплайн $pipelineId недоступен")
+            val range = pipeline.indicatorRange ?: return@updatePlayer
 
-            if (!channel.typeIndicator || acoustic == null) {
-                return@updatePlayer
-            }
-
-            val range = channel.typeIndicatorRange
-            val nearestPlayers = range?.let { player.filterNearestPlayers(it) }
-            val players = (nearestPlayers ?: when (acoustic) {
-                is Acoustic.Global -> playerStorage.all
-                is Acoustic.Distance -> player.filterNearestPlayers(acoustic.radius)
-                is Acoustic.Realistic -> {
-                    val radius = engineServer.chat.settings.defaultChannel.typeIndicatorRange ?: 16
-                    CHAT_LOGGER.warn("Акустическая симуляция не работает, чтобы подсчитать, каким игрокам отображать индикатор ввода сообщения. Используется стандартный радиус $radius блоков.")
-                    player.filterNearestPlayers(radius)
-                }
-            }).filter { it.isChannelAvailableToRead(channel) }
-            val packet = PlayerChatTypingStartPacket(player.id, channel.id)
+            val players = player.filterNearestPlayers(range)
+            val packet = PlayerChatTypingStartPacket(player.id, pipeline.id)
             players.forEach { CLIENTBOUND_CHAT_TYPING_PLAYER_START_ENDPOINT.sendS2C(packet, it.id) }
         }
 
@@ -308,24 +297,21 @@ class ServerHandler(
         CLIENTBOUND_CHAT_TYPING_PLAYER_END_ENDPOINT.broadcast(PlayerChatTypingEndPacket(player))
     }
 
-    internal fun onPlayerVolume(player: PlayerId, volume: Float) = updatePlayer(player) {
-        val settings = require<DefaultPlayerAttributes>()
-        if (volume > settings.maxVolume || volume < 0) {
-            protocolError("Недопустимый уровень громкости")
-        }
-        require<VoiceApparatus>().inputVolume = volume
-    }
-
     internal fun onPlayerSpeedIntentionSet(player: PlayerId, value: Float) = updatePlayer(player) {
         intentSpeed(value.coerceIn(0f, 1f))
     }
 
-    // буквально просто эмитит компонент с намерением игрока что-то сказать, укладывается
-    internal fun onChatMessage(player: PlayerId, content: String, channelId: ChannelId) =
+    internal fun onChatInput(player: PlayerId, text: TextNode, pipelineId: ChatPipelineId) =
         updatePlayer(player) {
-            val content = content.trim()
+            val content = text.asString().trim()
             if (content.isEmpty()) return@updatePlayer
-            speak(content, channelId)
+            world.emitEvent(
+                ChatInputEvent(
+                    this,
+                    engineServer.simulation.chatPipelines[pipelineId] ?: protocolError("Пайплайн $pipelineId не существует"),
+                    text
+                )
+            )
         }
 
     internal fun onDeveloperModeEnabled(playerId: PlayerId, enabled: Boolean, acoustic: Boolean) =
@@ -356,15 +342,13 @@ class ServerHandler(
 
     internal fun onChatMessageDelete(by: PlayerId, messageId: MessageId) {
         val player = playerStorage.get(by) ?: return
-        val chat = engineServer.chat
-        val outcomingMessage = chat.outcomingMessageHistory[messageId] ?: return
-        if (outcomingMessage.source.author.player?.id != player.id) return
+        val message = engineServer.chat.history[messageId]?.takeIf { it.author == by } ?: return
         val packet = DeleteChatMessagePacket(messageId)
         playerStorage.all.forEach {
             if (it.id == player.id) return@forEach
             CLIENTBOUND_DELETE_CHAT_MESSAGE_ENDPOINT.sendS2C(packet, it.id)
         }
-        CHAT_LOGGER.info("Удалено сообщение игроком ${player.id}: $outcomingMessage")
+        CHAT_LOGGER.info("Удалено сообщение игроком ${player.id}: ${message.content}")
     }
 
     fun processHandlerTasks() {
@@ -418,7 +402,7 @@ class ServerHandler(
         CLIENTBOUND_SCRIPT_RECOMPILE_ENDPOINT.broadcast(ScriptsRecompileEndpoint(script))
     }
 
-    fun onOutcomingMessage(player: MessageSource.Player, message: OutcomingMessage) {
+    fun deliverServiceMessage(player: MessageSource.Player, message: ProcessedServiceMessage) {
         CLIENTBOUND_CHAT_MESSAGE_ENDPOINT
             .sendS2C(
                 OutcomingChatMessagePacket(message),

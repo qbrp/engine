@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 import org.lain.engine.client.chat.Syllable
 import org.lain.engine.client.chat.VoiceBlip
 import org.lain.engine.client.chat.VoiceBlipNode
-import org.lain.engine.client.chat.VoiceProperties
+import org.lain.engine.player.VoiceProperties
 import org.lain.engine.client.chat.toChars
 import org.lain.engine.player.randomPlayerId
 

@@ -4,7 +4,6 @@ import kotlinx.coroutines.*
 import org.lain.engine.client.account.AccountManager
 import org.lain.engine.client.account.ClientEngineAccountService
 import org.lain.engine.client.account.LookTextureManager
-import org.lain.engine.client.chat.ChatEventBus
 import org.lain.engine.client.control.onScrollInspection
 import org.lain.engine.client.handler.GameSessionJoinFlow
 import org.lain.engine.client.mc.MinecraftClient
@@ -13,7 +12,6 @@ import org.lain.engine.client.mc.isControlDown
 import org.lain.engine.client.render.*
 import org.lain.engine.client.render.ui.ImGuiManager
 import org.lain.engine.client.resources.AssetCompilation
-import org.lain.engine.client.resources.ResourceManager
 import org.lain.engine.client.transport.ClientTransport
 import org.lain.engine.client.util.EngineAudioManager
 import org.lain.engine.client.util.EngineOptions
@@ -26,7 +24,6 @@ import org.lain.engine.util.DEV_MODE_COLOR
 class EngineClient(
     val window: Window,
     val camera: Camera,
-    val chatEventBus: ChatEventBus,
     val audioManager: EngineAudioManager,
     val platform: ClientPlatform,
     httpClient: EngineHttpClient,
@@ -35,14 +32,10 @@ class EngineClient(
     lateinit var thread: Thread
     val renderer = ScreenRenderer(this)
     val moduleManager = ModuleManager()
-    val resourceManager = ResourceManager(this)
     val lookTextureManager = LookTextureManager(httpClient.rest)
     val accountManager: AccountManager =
         AccountManager(lookTextureManager, ClientEngineAccountService(httpClient))
     val imGuiManager = ImGuiManager()
-
-    val resources
-        get() = resourceManager.context
 
     var developerMode: Boolean = false
         set(value) {

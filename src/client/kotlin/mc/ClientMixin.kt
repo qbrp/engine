@@ -71,7 +71,7 @@ object ClientMixin {
     fun getEngineClient() = client
 
     fun playPendingVoiceBlipSounds() {
-        client.gameSession?.chatManager?.voiceBlipManager?.playPendingSounds()
+        //client.gameSession?.chatManager?.voiceBlipManager?.playPendingSounds()
     }
 
     fun onDisconnect() {

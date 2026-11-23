@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.jspecify.annotations.NonNull;
-import org.lain.engine.client.chat.ClientChatManager;
+import org.lain.engine.client.chat.ClientChat;
 import org.lain.engine.client.chat.ClientMessage;
 import org.lain.engine.client.mc.ClientMixin;
 import org.lain.engine.client.mc.MinecraftKeybindKt;
@@ -121,7 +121,7 @@ public abstract class ChatScreenMixin {
         }
 
         Screen screen = (Screen)(Object)this;
-        ChatBarUi channelsBar = MinecraftChat.INSTANCE.getChannelsBar();
+        ChatBarUi channelsBar = MinecraftChat.INSTANCE.getChatManager().getChatBar().getUi();
         float offsetX = 2.0F;
         float offsetY = screen.height - 16.0F - channelsBar.getHeight();
         float localX = (float)mouseX - offsetX;
@@ -139,9 +139,8 @@ public abstract class ChatScreenMixin {
 
     @Inject(method = "render", at = @At("HEAD"))
     private void engine$renderChannels(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        MinecraftChat.INSTANCE.updateChatShaking(delta);
         Screen screen = (Screen)(Object)this;
-        ChatBarUi channelsBar = MinecraftChat.INSTANCE.getChannelsBar();
+        ChatBarUi channelsBar = MinecraftChat.INSTANCE.getChatManager().getChatBar().getUi();
         if (channelsBar != null) {
             float offsetX = 2.0F;
             float offsetY = screen.height - 16.0F - channelsBar.getHeight();
@@ -152,26 +151,10 @@ public abstract class ChatScreenMixin {
         }
     }
 
-    @Redirect(
-            method = "render",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;fill(IIIII)V")
-    )
-    private void engine$colorizeChatInputBackground(
-            GuiGraphics guiGraphics,
-            int x1,
-            int y1,
-            int x2,
-            int y2,
-            int color
-    ) {
-        guiGraphics.fill(x1, y1, x2, y2, color);
-        guiGraphics.fill(x1, y1, x2, y2, MinecraftChat.INSTANCE.getChatFieldColor(color));
-    }
-
     @Inject(method = "keyPressed", at = @At("RETURN"))
     private void engine$keyPressed(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
         MinecraftChat chat = MinecraftChat.INSTANCE;
-        ClientChatManager chatManager = chat.getChatManager();
+        ClientChat chatManager = chat.getChatManager();
         chat.updateChatInput(this.input.getValue());
         ClientMessage selectedMessage = chat.selectedChatMessage();
         if (selectedMessage != null && chatManager != null) {
@@ -179,7 +162,7 @@ public abstract class ChatScreenMixin {
                 chat.deleteSelectedChatMessage();
             } else if (keyCode == GLFW.GLFW_KEY_C && MinecraftKeybindKt.isControlDown()) {
                 Minecraft.getInstance().keyboardHandler.setClipboard(
-                        selectedMessage.getContent().resolve(chatManager).contentString()
+                        selectedMessage.getText().contentString()
                 );
                 ClientMixin.INSTANCE.setChatClipboardCopyTicksElapsed(0);
             }

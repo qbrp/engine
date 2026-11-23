@@ -1,27 +1,5 @@
 package org.lain.engine.test
 
-import org.lain.cyberia.ecs.getComponent
-import org.lain.cyberia.ecs.requireComponent
-import org.lain.engine.container.AssignedSlot
-import org.lain.engine.container.ContainedIn
-import org.lain.engine.container.ContainerEntity
-import org.lain.engine.container.Entries
-import org.lain.engine.container.OccupiedSlots
-import org.lain.engine.container.SlotId
-import org.lain.engine.container.createContainer
-import org.lain.engine.container.createSlotContainer
-import org.lain.engine.container.getContainerItems
-import org.lain.engine.container.transferOperation
-import org.lain.engine.container.tickContainerOperationsSystem
-import org.lain.engine.item.EngineItem
-import org.lain.engine.item.ItemStorage
-import org.lain.engine.script.NamespacedStorage
-import org.lain.engine.script.ScriptEngine
-import org.lain.engine.script.ThreadSafeNamespaceStorageAccessImpl
-import org.lain.engine.util.math.Vec3
-import org.lain.engine.world.Location
-import org.lain.engine.world.World
-import org.lain.engine.world.WorldId
 //class ContainerTest : EngineTest() {
 //    private lateinit var world: World
 //

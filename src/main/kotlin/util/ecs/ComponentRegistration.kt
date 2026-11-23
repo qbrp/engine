@@ -1,5 +1,7 @@
 package org.lain.engine.util.ecs
 
+import org.lain.engine.chat.ChatInputEvent
+import org.lain.engine.chat.ChatPipelineAvailability
 import org.lain.engine.container.*
 import org.lain.engine.data.PersistentIdComponent
 import org.lain.engine.data.Savable
@@ -97,6 +99,9 @@ fun ComponentTypeRegistry.registerKotlinComponents() {
     registerComponent<DisplayName>(id = "core/player/display_name", isNetworking = true)
 
     registerComponent<NarrationEvent>(id = "core/player/event/narration", isNetworking = true)
+    registerComponent<ChatInputEvent>(id = "core/player/event/chat_input")
+
+    registerComponent<ChatPipelineAvailability>(id = "core/player/chat_pipelines", isNetworking = true)
 
     registerComponent<CustomPlayerAttributes>(id = "core/player/state/custom_attributes", isNetworking = true)
     registerComponent<PlayerAttributes>(id = "core/player/state/attributes", isNetworking = true)
@@ -148,7 +153,6 @@ fun ComponentTypeRegistry.registerKotlinComponents() {
     registerComponent<EnginePlayerModel>(id = "core/player/model")
     registerComponent<GiveItemEvent>(id = "core/player/event/give_item")
     registerComponent<Hearing>(id = "core/player/hearing")
-    registerComponent<MessageQueue>(id = "core/player/messages")
     registerComponent<Orientation>(id = "core/player/orientation")
     registerComponent<PlayerChatHeadsComponent>(id = "core/player/chat_heads")
     registerComponent<PlayerComponent>(id = "core/player/reference")
@@ -160,8 +164,6 @@ fun ComponentTypeRegistry.registerKotlinComponents() {
     registerComponent<StartSpectatingMark>(id = "core/player/start_spectating")
     registerComponent<TransferItemEvent>(id = "core/player/event/transfer_item")
     registerComponent<Velocity>(id = "core/player/state/velocity")
-    registerComponent<VoiceApparatus>(id = "core/player/voice_apparatus")
-    registerComponent<VoiceLoose>(id = "core/player/voice_loose")
 
     // Character runtime state
     registerComponent<UsedCharacters>(id = "core/character/used")

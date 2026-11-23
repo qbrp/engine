@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test
 import org.lain.cyberia.ecs.ComponentType
 import org.lain.engine.script.ContentHolder
 import org.lain.engine.script.EngineId
-import org.lain.engine.script.NamespacedStorage
+import org.lain.engine.script.CompiledNamespaces
 import org.lain.engine.script.ScriptComponent
 import org.lain.engine.script.ScriptComponentId
 import org.lain.engine.script.ScriptComponentType
@@ -33,7 +33,7 @@ class LuaComponentStateTest : LuaScriptEngineTestBase() {
         label = componentType("lua_test/label")
         lua = createLuaEngine("lua/component_state.lua")
         lua.namespacedStorage.update(
-            NamespacedStorage(
+            CompiledNamespaces(
                 components = ContentHolder(mapOf(health.engineId to health, label.engineId to label)),
             )
         )

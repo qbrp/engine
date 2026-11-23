@@ -26,6 +26,7 @@ import org.lain.engine.server.replication.Interests
 import org.lain.engine.server.replication.PlayerInstantiationConfirmation
 import org.lain.engine.server.replication.PlayerReplicationState
 import org.lain.cyberia.ecs.EntityId
+import org.lain.engine.chat.ChatPipelineAvailability
 import org.lain.engine.util.DebugName
 import org.lain.engine.util.math.Pos
 import org.lain.engine.world.Location
@@ -47,13 +48,7 @@ data class PlayerInstantiateSettings(
     val items: Set<EngineItem> = emptySet()
 )
 
-data class DefaultPlayerAttributes(
-    val minVolume: Float = 0.2f,
-    val maxVolume: Float = 1.3f,
-    val baseVolume: Float = 5f,
-    val gravity: Float = 0.087f,
-    val tirednessMultiplier: Float = 1f,
-) : Component
+data class DefaultPlayerAttributes(val gravity: Float = 0.087f) : Component
 
 context(write: WriteComponentAccess)
 fun commonPlayerInstance(
@@ -98,6 +93,7 @@ fun commonPlayerInstance(
             setComponent(settings.attributes)
             setComponent(CustomPlayerAttributes())
             setComponent(DebugName("player-${settings.displayName.username}"))
+            setComponent(ChatPipelineAvailability(mutableMapOf()))
             if (settings.replayViewer) {
                 setComponent(ReplayViewer)
             }
@@ -115,13 +111,9 @@ fun serverPlayerInstance(
     id: PlayerId,
     entity: EntityId,
 ): EnginePlayer {
-    val voiceApparatus = persistent?.voiceApparatus ?: VoiceApparatus(inputVolume = defaults.playerBaseInputVolume)
     val player = commonPlayerInstance(settings, id, entity)
     player.entity.apply {
         persistent?.customAttributes?.let { setComponent(it.copy()) }
-        setComponent(MessageQueue())
-        setComponent(voiceApparatus)
-        persistent?.voiceLoose?.let { setComponent(it) }
         setComponent(defaults)
         setComponent(PlayerChatHeadsComponent(persistent?.chatHeads ?: true))
         setComponent(PlayerInstantiationConfirmation())

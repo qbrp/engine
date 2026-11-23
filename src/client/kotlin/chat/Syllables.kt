@@ -1,6 +1,7 @@
 package org.lain.engine.client.chat
 
 import net.minecraft.util.FormattedCharSequence
+import org.lain.engine.player.VOICE_BLIP_MIN_DELAY
 
 const val VOWELS = "аеёиоуыэюяaeiouy"
 

@@ -4,36 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants
 import org.lain.engine.client.mc.*
 import org.lwjgl.glfw.GLFW
 
-val ADJUST_CHAT_VOLUME = KeybindSettings(
-    name = "Увеличить громкость сообщения",
-    id = KeybindId("adjust-inputVolume"),
-    modifiers = listOf(KeyBindModifier.Control),
-    key = GLFW.GLFW_KEY_2,
-    onHold = { client ->
-        client.gameSession?.vocalRegulator?.increase(0.05f)
-    },
-)
-
-val DECREASE_CHAT_VOLUME = KeybindSettings(
-    name = "Уменьшить громкость сообщения",
-    id = KeybindId("decrease-inputVolume"),
-    modifiers = listOf(KeyBindModifier.Control),
-    key = GLFW.GLFW_KEY_3,
-    onHold = { client ->
-        client.gameSession?.vocalRegulator?.decrease(0.05f)
-    }
-)
-
-val RESET_CHAT_VOLUME = KeybindSettings(
-    name = "Сбросить громкость сообщения",
-    id = KeybindId("reset-inputVolume"),
-    modifiers = listOf(KeyBindModifier.Control),
-    key = GLFW.GLFW_KEY_0,
-    onPress = { client ->
-        client.gameSession?.vocalRegulator?.reset()
-    }
-)
-
 val DEVELOPER_MODE = KeybindSettings(
     name = "Режим разработчика",
     id = KeybindId("dev"),

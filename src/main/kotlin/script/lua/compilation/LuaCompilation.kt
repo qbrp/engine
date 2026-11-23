@@ -91,7 +91,27 @@ private fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, Name
 
         val namespace = NamespaceDraft()
 
-        val items =
+        namespace.replace(
+            ContentType.CHAT_PIPELINES,
+            chatPipelinesL?.toList { it.checktable() }
+                ?.mapNotNull { pipeline ->
+                    compileEntry(namespaceId, ContentType.CHAT_PIPELINES, pipeline) {
+                        val id = ChatPipelineId(pipeline["id"].resolveIdReference().full)
+                        id to ChatPipeline(
+                            id = id,
+                            name = pipeline["name"].checkjstring(),
+                            color = pipeline["color"].asColor(),
+                            indicatorRange = pipeline["indicator_range"].nullable()?.checkint(),
+                            default = pipeline["default"].nullable()?.toboolean() ?: false,
+                        )
+                    }
+                }
+                ?.toMap()
+                ?: emptyMap()
+        )
+
+        namespace.replace(
+            ContentType.ITEM_PREFABS,
             compileItemPrefabsLua(
                 namespaceId,
                 itemsL

@@ -6,6 +6,8 @@ import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
 import org.lain.engine.client.mc.MinecraftClient
 import org.lain.engine.client.mc.parseMiniMessageClient
+import org.lain.engine.mc.minecraft
+import org.lain.engine.util.text.TextNode
 
 interface MessageText {
     fun lines(width: Int): List<FormattedCharSequence>
@@ -16,6 +18,11 @@ interface MessageText {
         val FONT: Font = MinecraftClient.font
     }
 }
+
+class EngineMessageText(
+    val node: TextNode,
+    val wrapped: VanillaText = VanillaText(node.minecraft())
+) : MessageText by wrapped
 
 class MiniMessageText(val text: String) : MessageText {
     private val formatted = text.parseMiniMessageClient()

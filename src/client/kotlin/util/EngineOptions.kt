@@ -37,8 +37,6 @@ interface EngineOptions : ChatOptions {
     val chatBubbleBackgroundOpacity: Float
     val chatBubbleIgnoreLightLevel: Boolean
     val chatBubbles: Boolean
-    val chatInputShakingForce: Float
-    val chatInputShakingThreshold: Float
     val chatInputSendClosesChat: Boolean
     val crosshairIndicatorVisible: Boolean
     val hotbarIndicatorsVisible: Boolean

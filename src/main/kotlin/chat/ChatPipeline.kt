@@ -1,6 +1,35 @@
 package org.lain.engine.chat
 
+import kotlinx.serialization.Serializable
+import org.lain.cyberia.ecs.Component
+import org.lain.engine.player.EnginePlayer
+import org.lain.engine.player.require
+import org.lain.engine.script.EngineId
+import org.lain.engine.script.Identifiable
+import org.lain.engine.util.text.AwtColorSerializer
+import java.awt.Color
+
 @JvmInline
-value class ChatPipelineId(val value: String) {
+@Serializable
+value class ChatPipelineId(val value: String) : Identifiable {
+    override val engineId: EngineId get() = EngineId(value)
     override fun toString(): String = value
 }
+
+@Serializable
+data class ChatPipeline(
+    val id: ChatPipelineId,
+    val name: String,
+    @Serializable(with = AwtColorSerializer::class)
+    val color: Color,
+    val indicatorRange: Int?,
+    val default: Boolean
+)
+
+@Serializable
+data class ChatPipelineAvailability(
+    val pipelines: MutableMap<ChatPipelineId, Boolean>
+) : Component
+
+fun EnginePlayer.isPipelineAvailable(id: ChatPipelineId) = require<ChatPipelineAvailability>()
+    .pipelines[id] != false

@@ -13,6 +13,7 @@ data class CallbackType<C : ScriptContext, R : ScriptValue>(val id: String) {
         val PLACE_VOXEL = voidType<ScriptContext.VoxelAction>("place_voxel")
         val ENTITY_MATERIALIZATION = voidType<ScriptContext.EntityMaterialization>("entity_materialization")
         val PLAYER_INPUT_TICK = voidType<ScriptContext.PlayerInputTick>("player_input_tick")
+        val CHAT_INPUT = type<ScriptContext.ChatInput, SBool>("chat_input")
 
         fun <T : ScriptContext, R : ScriptValue> type(id: String) = CallbackType<T, R>(id)
             .also { types += it }

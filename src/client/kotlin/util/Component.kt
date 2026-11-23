@@ -1,5 +1,6 @@
 package org.lain.engine.client.util
 
+import org.lain.engine.client.chat.VoiceBlipComponent
 import org.lain.engine.client.mc.BulletHit
 import org.lain.engine.client.mc.compat.LamdLightSource
 import org.lain.engine.client.render.item.CompiledItemTooltip
@@ -29,4 +30,5 @@ fun ComponentTypeRegistry.registerSceneComponents() {
     registerComponent<TransformationEditorTarget>(id = "core/client/render/transformation_editor_target")
 
     registerComponent<EntityGizmo>(id = "core/client/render/entity_gizmo")
+    registerComponent<VoiceBlipComponent>(id = "core/client/character/voice_blip")
 }

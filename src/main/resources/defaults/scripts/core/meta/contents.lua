@@ -15,7 +15,7 @@
 ---@field sound_events SoundEventDraft[]
 ---@field progression_animations ProgressionAnimationDraft[]
 ---@field equipment_slots EquipmentSlotDraft[]
----@field chat_pipelines ChatPipeline[]
+---@field chat_pipelines ChatPipelineDraft[]
 
 ---@alias ContentKind BuiltinContentKind|string
 
@@ -28,4 +28,5 @@
 ---| "system"
 ---| "phase"
 ---| "equipment_slot"
+---| "chat_pipeline"
 ---| "other"

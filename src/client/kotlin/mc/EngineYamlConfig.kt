@@ -4,10 +4,8 @@ import com.daqem.yamlconfig.api.config.ConfigExtension
 import com.daqem.yamlconfig.api.config.ConfigType
 import com.daqem.yamlconfig.api.config.IConfig
 import com.daqem.yamlconfig.impl.config.ConfigBuilder
-import org.lain.engine.mc.CommonEngineMod
 import org.lain.engine.client.util.EngineOptions
-import kotlin.Int
-import kotlin.math.ulp
+import org.lain.engine.mc.CommonEngineMod
 
 class EngineYamlConfig(
     builder: ConfigBuilder = ConfigBuilder(
@@ -55,8 +53,6 @@ class EngineYamlConfig(
 
     init { builder.push("chat-input") }
 
-    private val chatInputShakingForceProperty = builder.defineFloat("shaking-force", 3f, 0f, 5f)
-    private val chatInputShakingThresholdProperty = builder.defineFloat("shaking-threshold", 0.5f, 0f, 1f)
     private val chatInputClosingProperty = builder.defineBoolean("closing", false)
 
     init { builder.pop() }
@@ -82,10 +78,6 @@ class EngineYamlConfig(
         get() = chatBubbleLineWidthProperty.get()
     override val chatBubbleLifeTime: Int
         get() = chatBubbleLifeTimeProperty.get()
-    override val chatInputShakingForce: Float
-        get() = chatInputShakingForceProperty.get()
-    override val chatInputShakingThreshold: Float
-        get() = chatInputShakingThresholdProperty.get()
     override val chatInputSendClosesChat: Boolean
         get() = chatInputClosingProperty.get()
     override val chatBubbleBackgroundOpacity: Float

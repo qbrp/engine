@@ -87,8 +87,8 @@ fun registerWorldRenderEvents(
                     renderAcousticDebugLabels(
                         eventBus.acousticDebugVolumesBlockPosCache,
                         playerBlockPos,
-                        gameSession.vocalRegulator.volume.base,
-                        gameSession.vocalRegulator.volume.max,
+                        0f,
+                        2f,
                         camera
                     )
                 }

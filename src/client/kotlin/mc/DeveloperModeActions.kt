@@ -3,16 +3,15 @@ package org.lain.engine.client.mc
 import net.fabricmc.fabric.api.event.player.UseBlockCallback
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.InteractionResult
-import org.jetbrains.exposed.v1.core.Key
 import org.lain.engine.client.EngineClient
 import org.lain.engine.client.chat.LiteralSystemMessage
 import org.lain.engine.client.mixin.render.GameRendererAccessor
 import org.lain.engine.client.render.CD
-import org.lain.engine.client.render.VOICE_WARNING
-import org.lain.engine.client.render.world.DecalSystem
 import org.lain.engine.client.render.LittleNotification
+import org.lain.engine.client.render.VOICE_WARNING
 import org.lain.engine.client.render.ui.TransformationEdit
 import org.lain.engine.client.render.ui.character.CharacterEditorScreen
+import org.lain.engine.client.render.world.DecalSystem
 import org.lain.engine.mc.commands.playerPositionsMessage
 import org.lain.engine.mc.voxelPos
 import org.lain.engine.player.character.AppliedCharacter
@@ -22,7 +21,6 @@ import org.lain.engine.util.math.randomInteger
 import org.lain.engine.util.math.roundToInt
 import org.lain.engine.world.*
 import org.lwjgl.glfw.GLFW
-import org.lwjgl.opengl.GL
 
 
 private var developerModeKeyPressedTick = 0L
@@ -83,7 +81,7 @@ fun onKeyDeveloperMode(key: Int): Boolean = with(ClientMixin.getEngineClient()) 
                 val start = Timestamp()
                 repeat(100) {
                     gameSession.chatManager.addMessage(
-                        LiteralSystemMessage(gameSession, roundToInt(Math.random() * 999999).toString()),
+                        LiteralSystemMessage(roundToInt(Math.random() * 999999).toString()),
                     )
                 }
 
@@ -100,7 +98,7 @@ fun onKeyDeveloperMode(key: Int): Boolean = with(ClientMixin.getEngineClient()) 
             } else if (key == GLFW.GLFW_KEY_5) {
                 val gameSession = gameSession ?: return@with true
                 playerPositionsMessage(gameSession.playerStorage, MinecraftClient.level ?: return@with true).forEach { message ->
-                    gameSession.chatManager.addMessage(LiteralSystemMessage(gameSession, message))
+                    gameSession.chatManager.addMessage(LiteralSystemMessage(message))
                 }
             } else if (key == GLFW.GLFW_KEY_6) {
                 val gameRenderer = MinecraftClient.gameRenderer as GameRendererAccessor

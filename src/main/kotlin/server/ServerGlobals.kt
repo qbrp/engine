@@ -1,9 +1,7 @@
 package org.lain.engine.server
 
-import org.lain.engine.EngineSimulation
-import org.lain.engine.chat.EngineChatSettings
+import org.lain.engine.chat.ServiceChatSettings
 import org.lain.engine.player.DefaultPlayerAttributes
-import org.lain.engine.player.VocalSettings
 import java.io.File
 
 data class ServerGlobals(
@@ -12,8 +10,7 @@ data class ServerGlobals(
     val playerSynchronizationRadius: Int = 64,
     val playerDesynchronizationThreshold: Int = 8,
     val defaultPlayerAttributes: DefaultPlayerAttributes = DefaultPlayerAttributes(),
-    val vocalSettings: VocalSettings = VocalSettings(),
-    val chatSettings: EngineChatSettings = EngineChatSettings(),
+    val chatSettings: ServiceChatSettings = ServiceChatSettings(),
     val requireIdenticalNamespaces: Boolean = false,
     val spectateOnJoin: Boolean = false,
     val useAdventureMode: Boolean = false,

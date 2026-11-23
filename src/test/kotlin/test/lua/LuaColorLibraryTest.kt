@@ -1,0 +1,83 @@
+package org.lain.engine.test.lua
+
+import net.minecraft.ChatFormatting
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.lain.engine.script.SJvm
+import org.lain.engine.script.lua.LuaScriptEngine
+import org.lain.engine.script.lua.library.asColor
+import org.lain.engine.script.lua.loadScript
+import org.lain.engine.script.lua.toLuaValue
+import org.lain.engine.script.lua.toScriptValue
+import org.luaj.vm2.LuaTable
+import org.luaj.vm2.LuaValue
+import java.awt.Color
+import java.util.Locale
+
+class LuaColorLibraryTest : LuaScriptEngineTestBase() {
+    private lateinit var lua: LuaScriptEngine
+    private lateinit var functions: LuaTable
+
+    @BeforeEach
+    fun setUp() {
+        lua = createLuaEngine("lua/color_library.lua")
+        functions = lua.globals.loadScript(lua.entrypoint).call().checktable()
+    }
+
+    @Test
+    fun exposesChatFormattingColors() {
+        val library = lua.engineTable.get("color")
+
+        for (formatting in ChatFormatting.values()) {
+            val rgb = formatting.color ?: continue
+            val value = library.get(formatting.name.lowercase(Locale.ROOT))
+            val expected = Color(rgb)
+
+            assertEquals(expected, value.asColor())
+            assertEquals(expected.red, value.get("red").checkint())
+            assertEquals(expected.green, value.get("green").checkint())
+            assertEquals(expected.blue, value.get("blue").checkint())
+            assertEquals(255, value.get("alpha").checkint())
+            assertEquals(expected.rgb, value.get("rgb").checkint())
+        }
+
+        assertTrue(library.get("bold").isnil())
+        assertTrue(library.get("reset").isnil())
+    }
+
+    @Test
+    fun createsAndAdjustsColorsFromLua() {
+        val result = functions.get("create_and_adjust").call().checktable()
+
+        assertEquals(Color(12, 34, 56), result.get(1).asColor())
+        assertEquals(Color(1, 2, 3, 4), result.get(2).asColor())
+        assertEquals(Color(0.1f, 0.5f, 1f, 0.25f), result.get(3).asColor())
+        assertEquals(Color(0, 0, 0), result.get(4).asColor())
+        assertEquals(Color(12, 34, 56, 17), result.get(5).asColor())
+        assertEquals(Color(12, 34, 56, 128), result.get(6).asColor())
+        assertEquals(Color(1, 2, 3, 80), result.get(7).asColor())
+    }
+
+    @Test
+    fun rejectsInvalidColorChannels() {
+        val rejected = functions.get("rejects_invalid_channels").call()
+
+        assertTrue(rejected.checkboolean())
+    }
+
+    @Test
+    fun preservesColorUserdataWhenConvertedThroughScriptValue() = with(lua) {
+        val original = functions.get("round_trip_color").call()
+        val value = original.toScriptValue()
+        assertEquals(SJvm(Color(7, 8, 9, 10)), value)
+
+        val restored = value.toLuaValue()
+        assertEquals(7, restored.get("red").checkint())
+        assertEquals(10, restored.get("alpha").checkint())
+        assertEquals(Color(7, 8, 9, 20), restored.get("with_alpha").call(restored, LuaValue.valueOf(20)).asColor())
+        assertFalse(restored.get("with_alpha").isnil())
+    }
+}

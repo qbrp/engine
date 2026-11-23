@@ -40,6 +40,7 @@ data class CompilationManifestNamespace(
     val components: List<String>,
     val operations: List<String>,
     val systems: List<CompilationManifestSystem>,
+    @SerialName("chat_pipelines") val chatPipelines: List<String> = emptyList(),
 )
 
 @Serializable

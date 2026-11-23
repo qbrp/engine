@@ -59,18 +59,19 @@
 --- Индикатор набора сообщений
 
 ---@class TypingIndicatorEntryResolving : ScriptContext
----@field channel ChatChannel
+---@field pipeline ChatPipeline
 ---@field player_id string
 ---@field player Player?
 
 ---@class TypingIndicatorEntry
----@field text string
----@field skin SkinTextureReference
+---@field text string поддерживает MiniMessage
+---@field head LookTextureReference
 
 ---@class SkinTextureReference
 
 --- Вызывается при получении сигнала о том, что игрок начал набирать сообщение в чате.
 --- Возвращаемое значение содержит данные индикатора - отображаемое имя и ссылка на текстуру скина
+--- Возврат nil скрывает индикатор; без обработчика используется стандартное отображение.
 ---@alias TypingIndicatorEntryResolveEvent fun(context: TypingIndicatorEntryResolving): TypingIndicatorEntry?
 
 
@@ -79,7 +80,8 @@
 ---@class ChatPipeline
 ---@field id ChatPipelineId
 ---@field name string
----@field color number[]
+---@field color Color
+---@field indicator_range integer?
 
 ---@class ChatInputContext : ScriptContext
 ---@field text string

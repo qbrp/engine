@@ -21,6 +21,7 @@ local resolver = {}
 ---@field scripts table<Id, Symbol<Script>>
 ---@field operations table<Id, Symbol<OperationDraft>>
 ---@field equipment_slots table<Id, Symbol<EquipmentSlotDraft>>
+---@field chat_pipelines table<Id, Symbol<ChatPipelineDraft>>
 
 ---@param module Module
 ---@param context CompilationContext

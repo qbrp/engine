@@ -8,8 +8,6 @@ import org.lain.engine.server.EngineServer
 data class ClientboundServerSettings(
     val synchronizationRadius: Int,
     val playerDesynchronizationThreshold: Int,
-    val chat: ClientChatSettings,
-    val defaultAttributes: ClientDefaultAttributes,
     val spectateOnJoin: Boolean,
     val useAdventureMode: Boolean
 ) {
@@ -18,25 +16,8 @@ data class ClientboundServerSettings(
             return ClientboundServerSettings(
                 server.globals.playerSynchronizationRadius,
                 server.globals.playerDesynchronizationThreshold,
-                ClientChatSettings.of(server.globals.chatSettings, player),
-                ClientDefaultAttributes.of(server.globals.defaultPlayerAttributes),
                 server.globals.spectateOnJoin,
                 server.globals.useAdventureMode
-            )
-        }
-    }
-}
-
-@Serializable
-data class ClientDefaultAttributes(
-    val maxVolume: Float,
-    val baseVolume: Float
-) {
-    companion object {
-        fun of(defaults: DefaultPlayerAttributes): ClientDefaultAttributes {
-            return ClientDefaultAttributes(
-                defaults.maxVolume,
-                defaults.playerBaseInputVolume
             )
         }
     }

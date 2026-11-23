@@ -1,6 +1,5 @@
 package org.lain.engine.client.script
 
-import de.javagl.jgltf.impl.v1.Texture
 import org.lain.engine.client.EngineClient
 import org.lain.engine.client.GameSession
 import org.lain.engine.script.CallbackType
@@ -8,8 +7,11 @@ import org.lain.engine.script.ScriptContext
 import org.lain.engine.script.ScriptSource
 import org.lain.engine.script.ScriptValue
 import org.lain.engine.script.lua.LuaScriptEngine
+import org.lain.engine.script.lua.NIL
+import org.lain.engine.script.lua.library.coerceToLua
 import org.lain.engine.script.lua.library.luaEntity
 import org.lain.engine.script.lua.library.luaWorld
+import org.lain.engine.script.lua.library.toLuaValue
 import org.lain.engine.script.lua.luaTable
 import org.lain.engine.world.World
 import org.luaj.vm2.LuaTable
@@ -41,6 +43,11 @@ class ClientLuaScriptEngine(
                     "world"(context.world.luaWorld())
                     "item"(context.item.luaEntity())
                 }
+            }
+            is ClientScriptContext.TypingIndicatorEntryResolving -> luaTable {
+                "pipeline"(context.pipeline.toLuaValue())
+                "player_id"(context.playerId.toString())
+                "player"(context.player?.coerceToLua() ?: NIL)
             }
             else -> super.mapScriptContext(context)
         }

@@ -103,6 +103,15 @@ local categories = {
         template_name = "equipment_slots"
     },
 
+    chat_pipelines = {
+        id = "chat_pipelines",
+        type = "ChatPipelineDraft",
+        kind = "chat_pipeline",
+        target = "chat_pipelines",
+        draft_id = "chat_pipelines",
+        template_name = "chat_pipelines"
+    },
+
     sound_events = {
         id = "sound_events",
         type = "SoundEventDraft",
@@ -115,7 +124,7 @@ local categories = {
     progression_animations = {
         id = "progression_animations",
         type = "ProgressionAnimationDraft",
-        kind = "other",
+        kind = "progression_animations",
         target = "progression_animations",
         draft_id = "progression_animations",
         template_name = "progression_animations"
@@ -158,7 +167,8 @@ function drafts.contents()
         operations = {},
         sound_events = {},
         progression_animations = {},
-        equipment_slots = {}
+        equipment_slots = {},
+        chat_pipelines = {}
     }
 end
 

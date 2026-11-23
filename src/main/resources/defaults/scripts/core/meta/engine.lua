@@ -18,4 +18,5 @@
 ---@field reports_collector ReportCollector
 ---@field reload_script fun(filename: string)?
 ---@field time TimeLibrary
+---@field color ColorLibrary
 engine = {}

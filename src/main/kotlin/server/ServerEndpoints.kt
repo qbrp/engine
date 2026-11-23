@@ -2,7 +2,7 @@ package org.lain.engine.server
 
 import org.lain.engine.transport.packet.SERVERBOUND_ARM_STATUS_ENDPOINT
 import org.lain.engine.transport.packet.SERVERBOUND_CHARACTER_APPLY_ENDPOINT
-import org.lain.engine.transport.packet.SERVERBOUND_CHAT_MESSAGE_ENDPOINT
+import org.lain.engine.transport.packet.SERVERBOUND_CHAT_INPUT_ENDPOINT
 import org.lain.engine.transport.packet.SERVERBOUND_CHAT_TYPING_END_ENDPOINT
 import org.lain.engine.transport.packet.SERVERBOUND_CHAT_TYPING_START_ENDPOINT
 import org.lain.engine.transport.packet.SERVERBOUND_CURSOR_ITEM_ENDPOINT
@@ -18,23 +18,15 @@ import org.lain.engine.transport.packet.SERVERBOUND_INPUT_PACKET
 import org.lain.engine.transport.packet.SERVERBOUND_JOIN_CONFIRMATION_ENDPOINT
 import org.lain.engine.transport.packet.SERVERBOUND_LOOK_APPLY_ENDPOINT
 import org.lain.engine.transport.packet.SERVERBOUND_SPEED_INTENTION_PACKET
-import org.lain.engine.transport.packet.SERVERBOUND_VOLUME_PACKET
 import org.lain.engine.transport.packet.SERVERBOUND_VOXEL_BLOCK_HINT_PACKET
 import org.lain.engine.transport.packet.SERVERBOUND_WRITEABLE_UPDATE_ENDPOINT
 
 fun ServerHandler.registerEndpoints() {
     SERVERBOUND_SPEED_INTENTION_PACKET.registerReceiver { ctx ->
-        onPlayerSpeedIntentionSet(
-            ctx.sender,
-            value
-        )
+        onPlayerSpeedIntentionSet(ctx.sender, value)
     }
-    SERVERBOUND_CHAT_MESSAGE_ENDPOINT.registerReceiver { ctx ->
-        onChatMessage(
-            ctx.sender,
-            text,
-            channel
-        )
+    SERVERBOUND_CHAT_INPUT_ENDPOINT.registerReceiver { ctx ->
+        onChatInput(ctx.sender, text, pipeline)
     }
     SERVERBOUND_DEVELOPER_MODE_PACKET.registerReceiver { ctx ->
         onDeveloperModeEnabled(
@@ -43,7 +35,6 @@ fun ServerHandler.registerEndpoints() {
             status.acoustic
         )
     }
-    SERVERBOUND_VOLUME_PACKET.registerReceiver { ctx -> onPlayerVolume(ctx.sender, volume) }
     SERVERBOUND_DELETE_CHAT_MESSAGE_ENDPOINT.registerReceiver { ctx ->
         onChatMessageDelete(
             ctx.sender,
@@ -59,7 +50,7 @@ fun ServerHandler.registerEndpoints() {
     SERVERBOUND_CHAT_TYPING_START_ENDPOINT.registerReceiver { ctx ->
         onPlayerChatTypingStart(
             ctx.sender,
-            channel
+            pipeline
         )
     }
     SERVERBOUND_CHAT_TYPING_END_ENDPOINT.registerReceiver { ctx -> onPlayerChatTypingEnd(ctx.sender) }

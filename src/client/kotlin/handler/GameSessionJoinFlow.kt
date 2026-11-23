@@ -254,7 +254,6 @@ class GameSessionJoinFlow(
             )
 
             characterSelection?.confirm()
-            resourceLoad.parallelTask.join()
             withClientContext {
                 val gameSession = GameSession(
                     joinType == JoinType.Multiplayer,

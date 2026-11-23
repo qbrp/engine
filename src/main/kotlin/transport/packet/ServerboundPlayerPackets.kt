@@ -14,15 +14,6 @@ data class SetSpeedIntentionPacket(
 
 val SERVERBOUND_SPEED_INTENTION_PACKET = Endpoint<SetSpeedIntentionPacket>()
 
-// Chat
-
-@Serializable
-data class VolumePacket(
-    val volume: Float
-) : Packet
-
-val SERVERBOUND_VOLUME_PACKET = Endpoint<VolumePacket>()
-
 // Interactions
 
 @Serializable

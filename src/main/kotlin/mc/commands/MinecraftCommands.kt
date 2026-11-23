@@ -25,9 +25,6 @@ import net.minecraft.world.level.chunk.LevelChunk
 import net.minecraft.world.phys.Vec3
 import org.lain.cyberia.ecs.*
 import org.lain.engine.chat.CHAT_HEADS_PERMISSION
-import org.lain.engine.chat.ChannelId
-import org.lain.engine.chat.IncomingMessage
-import org.lain.engine.chat.MessageSource
 import org.lain.engine.item.ItemId
 import org.lain.engine.mc.*
 import org.lain.engine.mc.ecs.minecraftEntity
@@ -39,7 +36,6 @@ import org.lain.engine.util.math.snapshot
 import org.lain.engine.world.*
 import org.slf4j.LoggerFactory
 import java.util.concurrent.CompletableFuture
-import kotlin.reflect.KMutableProperty1
 
 fun World.tickCommandInvokeSystem(table: ServerWorldTable) {
     val mcWorld = table.getMcWorld(id) as? ServerLevel ?: error("World $id not found")
@@ -278,100 +274,6 @@ fun ServerCommandDispatcher.registerEngineCommands(isDedicated: Boolean) {
             }
     )
 
-    fun channelArgument() = argument("channel", StringArgumentType.word())
-        .suggests { context, builder ->
-            server.engine.chat.settings.channels
-                .map { it.id.value }
-                .filter { it.startsWith(builder.remainingLowerCase) }
-                .forEach { builder.suggest(it) }
-            builder.buildFuture()
-        }
-
-    register(
-        literal("sourcemessage")
-            .requires { it.hasPermission("sourcemessage") }
-            .then(
-                argument("pos", Vec3Argument.vec3())
-                    .then(
-                        Commands.argument(
-                            "author", StringArgumentType.string()
-                        )
-                            .then(
-                                Commands.argument("volume", FloatArgumentType.floatArg())
-                                    .then(
-                                        channelArgument()
-                                            .then(
-                                                Commands.argument(
-                                                    "text",
-                                                    StringArgumentType.greedyString()
-                                                )
-                                                    .executeCatching { ctx ->
-                                                        val source = ctx.source
-                                                        val engine = server.engine
-                                                        val world =
-                                                            engine.getWorld(source.level.engineId)
-                                                        val text = ctx.command.getString("text")
-                                                        val author = ctx.command.getString("author")
-                                                        val volume = ctx.command.getFloat("volume")
-                                                        val pos =
-                                                            Vec3Argument.getVec3(ctx.command, "pos")
-                                                        val chat = engine.chat
-
-                                                        val channel = chat.getChannel(
-                                                            ChannelId(
-                                                                ctx.command.getString("channel")
-                                                            )
-                                                        )
-                                                        val message = IncomingMessage(
-                                                            text,
-                                                            volume,
-                                                            channel.id,
-                                                            MessageSource.getWorld(
-                                                                world,
-                                                                if (author == "self") {
-                                                                    ctx.requirePlayer().displayNameMiniMessage
-                                                                } else {
-                                                                    author
-                                                                },
-                                                                channel,
-                                                                ImmutableEVec3(pos.engine())
-                                                            )
-                                                        )
-
-                                                        chat.processMessage(message)
-                                                    }
-                                            )
-                                    )
-                            )
-                    )
-            )
-    )
-
-    register(
-        literal("speak")
-            .requires { it.hasPermission("speak") }
-            .then(
-                argument(
-                    "player", EntityArgument.player(),
-                )
-                    .then(
-                        channelArgument()
-                            .then(
-                                argument("text", StringArgumentType.greedyString())
-                                    .executeCatching { ctx ->
-                                        val channelId = ctx.command.getString("channel")
-                                        val text = ctx.command.getString("text")
-                                        val player = ctx.command.getPlayer("player")
-
-                                        val chat = server.engine.chat
-                                        val channel = chat.getChannel(ChannelId(channelId))
-                                        player.speak(text, channel.id, player.volume)
-                                    }
-                            )
-                    )
-            )
-    )
-
     register(
         literal("reloadacousticchunks")
             .requires { it.hasPermission("reloadacousticchunks") }
@@ -379,49 +281,6 @@ fun ServerCommandDispatcher.registerEngineCommands(isDedicated: Boolean) {
                 server.acousticSimulator.invalidate()
                 ctx.sendFeedback("Акустические чанки сброшены", true)
             }
-    )
-
-    register(
-        Commands.literal("voicebreak")
-            .requires { it.hasPermission("voicebreak") }
-            .then(
-                argument("player", EntityArgument.player())
-                    .then(
-                        literal("status")
-                            .executeCatching { ctx ->
-                                val player = ctx.command.getPlayer("player")
-                                val voiceLoose = player.get<VoiceLoose>()
-
-                                if (voiceLoose == null) {
-                                    ctx.sendFeedback("Голос игрока не сорван.", false)
-                                } else {
-                                    val regenerationTimeSeconds =
-                                        voiceLoose.ticksToRegeneration / 20
-                                    val regenerationTimeMinutes = regenerationTimeSeconds / 60
-                                    val timeElapsedSeconds = voiceLoose.ticks / 20
-                                    ctx.sendFeedback(
-                                        "Голос сорван на $regenerationTimeSeconds секунд (~$regenerationTimeMinutes минут).<newline>"
-                                                + "Прошло $timeElapsedSeconds секунд.",
-                                        false
-                                    )
-                                }
-                            }
-                    )
-                    .then(
-                        literal("remove")
-                            .executeCatching { ctx ->
-                                val player = ctx.command.getPlayer("player")
-
-                                player.apply<VoiceApparatus> { tiredness = 0f }
-                                player.remove<VoiceLoose>()?.let {
-                                    ctx.sendFeedback(
-                                        "Голос игрока ${player.username} восстановлен",
-                                        true
-                                    )
-                                }
-                            }
-                    )
-            )
     )
 
     register(
@@ -560,14 +419,6 @@ fun ServerCommandDispatcher.registerEngineCommands(isDedicated: Boolean) {
                 )
             }
     )
-
-    fun getLookedBlock(entity: Entity): Pair<BlockPos, LevelChunk> {
-        val lookPos = entity.pick(10.0, 0.0f, false).location
-        val blockPos = BlockPos.containing(lookPos)
-        val chunkPos = entity.chunkPosition()
-        val chunk = entity.level().getChunk(chunkPos.x, chunkPos.z)
-        return blockPos to chunk
-    }
 
     registerServerCustomChatCommands()
 }

@@ -3,7 +3,6 @@ package org.lain.engine.client.mc.sound
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.client.resources.sounds.Sound
-import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.client.sounds.WeighedSoundEvents
 import net.minecraft.core.Holder
 import net.minecraft.core.Registry
@@ -12,9 +11,8 @@ import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
 import net.minecraft.util.RandomSource
 import net.minecraft.util.valueproviders.ConstantFloat
-import org.lain.engine.chat.ChannelId
 import org.lain.engine.client.GameSession
-import org.lain.engine.client.chat.VoiceProperties
+import org.lain.engine.player.VoiceProperties
 import org.lain.engine.client.mc.injectClient
 import org.lain.engine.client.mixin.sound.SoundManagerAccessor
 import org.lain.engine.client.util.AudioSource
@@ -26,7 +24,6 @@ import org.lain.engine.util.math.ImmutableEVec3
 import org.lain.engine.util.math.Pos
 import org.lain.engine.world.SoundEvent
 import org.lain.engine.world.SoundEventId
-import org.lain.engine.world.SoundEmission
 import org.lain.engine.world.SoundEmissionParameters
 import net.minecraft.sounds.SoundEvent as SoundEventMc
 import org.lain.engine.world.location

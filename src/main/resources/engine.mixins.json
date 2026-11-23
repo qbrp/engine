@@ -4,23 +4,10 @@
   "package": "org.lain.engine.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "BlockItemMixin",
-    "BlockStateBaseMixin",
-    "GameModeCommandMixin",
-    "ItemFrameMixin",
-    "ItemStackMixin",
-    "LevelMixin",
-    "LivingEntityMixin",
-    "MeCommandMixin",
-    "PlayerAdvancementsMixin",
-    "PlayerChunkSenderMixin",
-    "PlayerListMixin",
-    "PlayerMixin",
-    "ServerGameModeMixin",
-    "ServerGamePacketListenerImpl",
-    "ServerPlayerGameModeAccessor",
-    "ServerPlayerMixin",
-    "WhisperCommandMixin"
+    "BlockItemMixin", "BlockStateBaseMixin", "GameModeCommandMixin", "ItemFrameMixin", "ItemStackMixin", "LevelMixin",
+    "LivingEntityMixin", "MeCommandMixin", "PlayerAdvancementsMixin", "PlayerChunkSenderMixin", "PlayerListMixin",
+    "PlayerMixin", "ServerGameModeMixin", "ServerGamePacketListenerImpl", "ServerPlayerGameModeAccessor",
+    "ServerPlayerMixin", "StyleAccessor", "WhisperCommandMixin"
   ],
   "injectors": {
     "defaultRequire": 1

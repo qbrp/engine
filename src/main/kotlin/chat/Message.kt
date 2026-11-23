@@ -9,7 +9,6 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import org.lain.engine.mc.displayNameMiniMessage
 import org.lain.engine.player.*
-import org.lain.engine.transport.packet.ClientChatChannel
 import org.lain.engine.util.Color
 import org.lain.engine.util.Timestamp
 import org.lain.engine.util.math.ImmutableEVec3
@@ -19,14 +18,13 @@ import org.lain.engine.world.WorldId
 import org.lain.engine.world.pos
 import java.util.*
 
-fun EnginePlayer.messageSource(channel: ChatChannel): MessageSource.Player = with(world) {
+fun EnginePlayer.messageSource(channel: ServiceChatChannel): MessageSource.Player = with(world) {
     with(entity) {
         MessageSource.Player(
             this@messageSource.id,
             pos().snapshot(),
             isSpectating,
             chatHeadsEnabled,
-            eyePos.snapshot(),
             displayNameString(),
             displayNameMiniMessage,
             username(),
@@ -37,7 +35,7 @@ fun EnginePlayer.messageSource(channel: ChatChannel): MessageSource.Player = wit
     }
 }
 
-fun World.messageSource(channel: ChatChannel) = MessageSource.World(id, players.associateBy { it.id }.mapValues { (_, player) -> player.messageSource(channel) })
+fun World.messageSource(channel: ServiceChatChannel) = MessageSource.World(id, players.associateBy { it.id }.mapValues { (_, player) -> player.messageSource(channel) })
 
 @Serializable
 data class MessageAuthor(
@@ -66,7 +64,6 @@ data class MessageSource(
         val pos: ImmutableEVec3,
         val isSpectating: Boolean,
         val chatHeadsEnabled: Boolean,
-        val eyePos: ImmutableEVec3,
         val displayName: String,
         val displayNameMiniMessage: String,
         val userName: String,
@@ -80,13 +77,13 @@ data class MessageSource(
             world: org.lain.engine.world.World,
             time: Long = System.currentTimeMillis()
         ): MessageSource {
-            return getWorld(world, "Система", ChatChannel.SYSTEM, time=time)
+            return getWorld(world, "Система", ServiceChatChannel.SYSTEM, time=time)
         }
 
         fun getWorld(
             world: org.lain.engine.world.World,
             author: String,
-            channel: ChatChannel,
+            channel: ServiceChatChannel,
             pos: ImmutableEVec3? = null,
             time: Long = System.currentTimeMillis()
         ): MessageSource {
@@ -95,7 +92,7 @@ data class MessageSource(
 
         fun getPlayer(
             player: EnginePlayer,
-            channel: ChatChannel,
+            channel: ServiceChatChannel,
             time: Long = System.currentTimeMillis()
         ): MessageSource = with(player.world) {
             return MessageSource(
@@ -135,104 +132,20 @@ object MessageIdSerializer : KSerializer<MessageId> {
  */
 data class IncomingMessage(
     val content: String,
-    val volume: Float,
-    val channel: ChannelId,
+    val channel: ServiceChatChannel,
     val source: MessageSource
 )
 
-sealed class Acoustic {
-    data class Distance(val radius: Int) : Acoustic()
-    data class Realistic(
-        val distort: Boolean
-    ) : Acoustic()
-    object Global : Acoustic()
-}
-
-sealed class Modifier {
-    object Spectator : Modifier()
-}
-
-sealed class Selector {
-    @Serializable
-    data class Prefix(val value: String) : Selector()
-    @Serializable
-    data class Regex(
-        val expression: String,
-        val remove: String? = null
-    ) : Selector()
-}
-
-@JvmInline
 @Serializable
-value class ChannelId(val value: String) {
-    override fun toString(): String {
-        return value
-    }
-}
-
-data class ChatChannel(
-    val id: ChannelId,
-    val name: String,
-    val format: String,
-    val acoustic: Acoustic? = null,
-    val modifiers: List<Modifier> = listOf(),
-    val selectors: List<Selector> = listOf(),
-    val speech: Boolean = false,
-    val notify: Boolean = false,
-    val permission: Boolean = false,
-    val heads: Boolean = false,
-    val mentions: Boolean = true,
-    val background: Color? = null,
-    val typeIndicatorRange: Int? = null,
-    val typeIndicator: Boolean = true,
-) {
-    companion object {
-        val DEFAULT = ChannelId("default")
-        val SYSTEM = ChatChannel(
-            ChannelId("system"),
-            "Система",
-            "{text}",
-            Acoustic.Global
-        )
-    }
-}
-
-data class ChatChannelFindModifyResult(val channel: ClientChatChannel, val modifiedInput: String)
-
-fun chatChannelOf(input: String, channels: List<ClientChatChannel>, defaultChannel: ClientChatChannel): ChatChannelFindModifyResult {
-    val prefix = input.take(1)
-    var content = input
-
-    val channel: ClientChatChannel = channels.firstOrNull { ch ->
-        val channelSelectors = ch.selectors
-        val regexSelector = channelSelectors.regex.firstOrNull { Regex(it.expression).matches(content) }
-        val prefixSelector = channelSelectors.prefixes.firstOrNull { prefix == it.value }
-
-        val regexRemove = regexSelector?.remove
-        if (regexSelector != null && regexRemove != null) {
-            content = content.replace(regexRemove.toRegex(), "")
-        } else if (prefixSelector != null) {
-            content = content.drop(prefixSelector.value.count())
-        }
-
-        prefixSelector != null || regexSelector != null
-    } ?: defaultChannel
-    return ChatChannelFindModifyResult(channel, content)
-}
-
-@Serializable
-data class OutcomingMessage(
+data class ProcessedServiceMessage(
     val text: String,
     val source: MessageSource,
-    val channel: ChannelId,
+    val channel: ChatChannelId,
     val mentioned: Boolean = false,
     val notify: Boolean = false,
-    val speech: Boolean = false,
-    val volumes: EngineChat.Volumes? = null,
     val placeholders: Map<String, String> = mapOf(),
-    val isSpy: Boolean = false,
+    val spied: Boolean = false,
     val head: Boolean = false,
     val color: Color? = null,
-    val undistortedText: String = text,
     val id: MessageId
 )

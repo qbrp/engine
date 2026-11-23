@@ -3,62 +3,16 @@ package org.lain.engine.mc.commands
 import com.mojang.brigadier.arguments.StringArgumentType
 import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.EntityArgument
-import org.lain.engine.chat.ChannelId
-import org.lain.engine.chat.ChatChannel
 import org.lain.engine.chat.MessageSource
 import org.lain.engine.chat.messageSource
 import org.lain.engine.mc.displayNameMiniMessage
-import org.lain.engine.mc.hasPermission
 import org.lain.engine.player.developerMode
 import org.lain.engine.player.username
-import org.lain.engine.util.file.ChannelConfig
-import org.lain.engine.util.requireEngineMinecraftServer
 import org.lain.engine.util.requireEngineMinecraftServerLazy
-
-/**
- * Регистрация команды типа `/<название> <содержание>`, отправляющий содержание в чат-каналs
- * @param name Название команды (/команда)
- * @param channel В какой канал будет отправляться `содержание`
- * @param argument Название аргумента команды
- * @param permission Требуется ли разрешение
- */
-fun ServerCommandDispatcher.registerServerChatCommand(
-    name: String,
-    channel: ChatChannel,
-    argument: String = "text",
-    permission: Boolean = false,
-    propagate: ChannelConfig.Propagate?,
-    aliases: List<String> = listOf(),
-) {
-    val engine by lazy { requireEngineMinecraftServer().engine }
-    val node = Commands.literal(name)
-        .requires { !permission || it.player?.hasPermission("chat.$name") == true }
-        .then(
-            Commands.argument(argument, StringArgumentType.greedyString())
-                .executeCatching { ctx ->
-                    val text = ctx.command.getString(argument)
-                    val player = ctx.requirePlayer()
-                    val source = MessageSource.getPlayer(player, channel)
-                    propagate?.let {
-                        val propagateChannel = engine.chat.getChannel(ChannelId(it.channel))
-                        engine.chat.processMessage(
-                            propagateChannel,
-                            source,
-                            it.text.replace("{text}", text),
-                        )
-                    }
-                    engine.chat.processMessage(channel, source, text)
-                }
-        )
-        .build()
-    root.addChild(node)
-    aliases.forEach { alias -> register(Commands.literal(alias).redirect(node)) }
-}
 
 fun ServerCommandDispatcher.registerServerCustomChatCommands() {
     val server by requireEngineMinecraftServerLazy()
     val engine by lazy { server.engine }
-    val table by lazy { server.dependencies.worldTable }
 
     register(
         Commands.literal("pm")
@@ -78,11 +32,10 @@ fun ServerCommandDispatcher.registerServerCustomChatCommands() {
 
                                 val channel = engine.chat.settings.pmChannel
                                 engine.chat.sendMessage(
+                                    recipient.messageSource(channel),
                                     text,
                                     MessageSource.getPlayer(authorPlayer, channel),
                                     channel,
-                                    recipient.messageSource(channel),
-                                    boomerang = true,
                                     placeholders = mapOf(
                                         "pm_receiver_username" to recipient.username,
                                         "pm_receiver_name" to recipient.displayNameMiniMessage,

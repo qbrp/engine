@@ -1,26 +1,22 @@
 package org.lain.engine
 
-import org.lain.cyberia.ecs.destroy
 import org.lain.cyberia.ecs.exists
 import org.lain.cyberia.ecs.removeComponent
 import org.lain.engine.container.tickContainerOperationsSystem
-import org.lain.engine.item.*
+import org.lain.engine.item.HeldBy
+import org.lain.engine.item.tickGunSystem
+import org.lain.engine.item.tickItemOwnershipSystem
+import org.lain.engine.item.tickMagazineActionSystem
 import org.lain.engine.player.*
 import org.lain.engine.player.interaction.*
-import org.lain.engine.script.CallbackType
-import org.lain.engine.script.Callbacks
+import org.lain.engine.script.*
 import org.lain.engine.script.compilation.Build
-import org.lain.engine.script.NamespacedStorageAccess
-import org.lain.engine.script.ScriptEngine
-import org.lain.engine.script.ScriptSystemDispatcher
 import org.lain.engine.script.compilation.loadBuild
-import org.lain.engine.script.scriptContext
 import org.lain.engine.server.replication.confirmProcessedPlayerInputsSystem
 import org.lain.engine.util.ecs.destroyIfExists
 import org.lain.engine.world.World
 import org.lain.engine.world.WorldId
 import org.lain.engine.world.tickRecoilSystem
-import kotlin.let
 
 class EngineSimulation(
     val isClient: Boolean = false,
@@ -36,6 +32,7 @@ class EngineSimulation(
     var ticks = 0L
 
     var callbacks = Callbacks()
+    val chatPipelines get() = namespacedStorage.chatPipelines
     val scriptSystemDispatcher = ScriptSystemDispatcher()
 
     val worlds: Map<WorldId, World>

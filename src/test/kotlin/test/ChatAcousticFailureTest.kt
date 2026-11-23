@@ -12,13 +12,13 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.lain.cyberia.ecs.setComponent
-import org.lain.engine.chat.Acoustic
+import org.lain.engine.chat.MessagePropagation
 import org.lain.engine.chat.AcousticFormatting
 import org.lain.engine.chat.AcousticLevel
-import org.lain.engine.chat.ChannelId
-import org.lain.engine.chat.ChatChannel
-import org.lain.engine.chat.EngineChat
-import org.lain.engine.chat.EngineChatSettings
+import org.lain.engine.chat.ServiceChannelId
+import org.lain.engine.chat.ServiceChatChannel
+import org.lain.engine.chat.ServiceChat
+import org.lain.engine.chat.ServiceChatSettings
 import org.lain.engine.chat.MessageAuthor
 import org.lain.engine.chat.MessageSource
 import org.lain.engine.chat.acoustic.AcousticSimulationResult
@@ -38,7 +38,7 @@ import org.lain.engine.util.Injector
 import org.lain.engine.util.Timestamp
 import org.lain.engine.util.math.ImmutableEVec3
 import org.lain.engine.util.math.Pos
-import org.lain.engine.world.WorldId
+import org.lain.engine.world.World
 import java.nio.file.Path
 import java.util.LinkedList
 
@@ -47,12 +47,12 @@ class ChatAcousticFailureTest : EngineTest() {
     lateinit var temporaryDirectory: Path
 
     private lateinit var server: EngineServer
-    private lateinit var chat: EngineChat
+    private lateinit var chat: ServiceChat
     private lateinit var transport: TestServerTransportContext
     private var previousTransport: ServerTransportContext? = null
     private val simulator = TestAcousticSimulator()
-    private val channel = ChatChannel(
-        ChannelId("test"), "Test", "{text}", acoustic = Acoustic.Realistic(distort = false), speech = true,
+    private val channel = ServiceChatChannel(
+        ServiceChannelId("test"), "Test", "{text}", messagePropagation = MessagePropagation.Realistic(distort = false), speech = true,
     )
 
     @BeforeEach
@@ -60,9 +60,9 @@ class ChatAcousticFailureTest : EngineTest() {
         previousTransport = Injector.resolveOrNull(ServerTransportContext::class)
         server = setupTestEngineServer(temporaryDirectory)
         transport = Injector.resolve<ServerTransportContext>() as TestServerTransportContext
-        chat = EngineChat(simulator, server)
+        chat = ServiceChat(simulator, server)
         chat.onSettingsUpdated(
-            EngineChatSettings(
+            ServiceChatSettings(
                 realisticAcousticFormatting = AcousticFormatting(
                     listOf(AcousticLevel(0f, inputPlaceholders = emptyMap(), outPlaceholders = emptyMap()))
                 )
@@ -128,7 +128,7 @@ class ChatAcousticFailureTest : EngineTest() {
             object : AcousticSimulationResult {
                 override fun debug(player: EnginePlayer, handler: ServerHandler, radius: Float) = Unit
                 override fun getVolume(pos: Pos): Float? = throw failure
-                override fun finish() { finished++ }
+                override fun dispose() { finished++ }
             }
         }
 
@@ -153,7 +153,7 @@ class ChatAcousticFailureTest : EngineTest() {
                     reads++
                     return 0.4f
                 }
-                override fun finish() { finished = true }
+                override fun dispose() { finished = true }
             }
         }
 
@@ -203,7 +203,7 @@ class ChatAcousticFailureTest : EngineTest() {
         var simulate: suspend () -> AcousticSimulationResult = { AcousticSimulationResult.DUMMY }
 
         override suspend fun simulateSingleSource(
-            world: WorldId, pos: Pos, volume: Float, maxVolume: Float, attenuation: Float,
+            world: World, pos: Pos, volume: Float, maxVolume: Float, attenuation: Float,
         ): AcousticSimulationResult = simulate()
     }
 }

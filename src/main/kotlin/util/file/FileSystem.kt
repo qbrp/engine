@@ -32,9 +32,7 @@ object FileSystem {
     const val ACCOUNT_CACHE_NAME = "account.json"
     const val WALLPAPERS_PATH = "wallpapers"
     const val SERVER_PLAY_STATES_NAME = "servers"
-    const val CHAT_BAR_CONFIG_NAME = "chat-bar.yml"
     const val CHARACTERS_NAME = "characters"
-    const val FORMAT_CONFIG_NAME = "format.yml"
     const val CLIENT_OPTIONS_NAME = "options.yml"
     const val CLIENT_GUIDE_NAME = "guide.json"
 

@@ -77,28 +77,18 @@ data class ServerPlayerData(
     val attributes: PlayerAttributes,
     val speedIntention: Float,
     val stamina: Float,
-    val volume: Float,
-    val minVolume: Float,
-    val maxVolume: Float,
-    val baseVolume: Float,
     val replicationSnapshot: InitialReplicationState,
     val character: ServerCharacterData?
 ) {
     companion object {
-        fun of(player: EnginePlayer): ServerPlayerData = with(player.world)  {
+        fun of(player: EnginePlayer): ServerPlayerData {
             val movementStatus = player.require<MovementStatus>().copy()
-            val voiceApparatus = player.require<VoiceApparatus>().copy()
-            val defaults = player.require<DefaultPlayerAttributes>().copy()
             return ServerPlayerData(
                 player.id,
                 player.require(),
                 player.require<PlayerAttributes>().copy(),
                 movementStatus.intention,
                 movementStatus.stamina,
-                voiceApparatus.inputVolume,
-                voiceApparatus.minVolume ?: defaults.minVolume,
-                voiceApparatus.maxVolume ?: defaults.maxVolume,
-                voiceApparatus.baseVolume ?: defaults.playerBaseInputVolume,
                 composeInitialReplicationState(player),
                 player.get<AppliedCharacter>()?.character
             )

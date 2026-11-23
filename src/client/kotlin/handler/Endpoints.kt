@@ -33,7 +33,7 @@ fun SessionPacketReceiver.runEndpoints() {
             LOGGER.error("Пропущено сообщение из-за отсутствия мира источника сообщения $sourceWorld")
             return@registerGameSessionReceiver
         }
-        gameSession.handler.applyChatMessage(gameSession, message)
+        gameSession.handler.applyServiceMessage(gameSession, message)
     }
 
     registerGameSessionReceiver(CLIENTBOUND_DELETE_CHAT_MESSAGE_ENDPOINT) { gameSession ->
@@ -41,7 +41,7 @@ fun SessionPacketReceiver.runEndpoints() {
     }
 
     registerGameSessionReceiver(CLIENTBOUND_CHAT_TYPING_PLAYER_START_ENDPOINT) { gameSession ->
-        gameSession.handler.applyChatTypingStart(player, channel)
+        gameSession.handler.applyChatTypingStart(player, pipelineId)
     }
 
     registerGameSessionReceiver(CLIENTBOUND_CHAT_TYPING_PLAYER_END_ENDPOINT) { gameSession ->

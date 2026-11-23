@@ -45,11 +45,7 @@ public class KeyboardMixin {
         KeybindManager keybindManager = ClientMixin.INSTANCE.getKeybindManager();
         KeyMapping[] keybindings = new KeyMapping[] {};
         if (minecraft.screen instanceof ChatScreen) {
-            keybindings = new KeyMapping[]{
-                    keybindManager.getAdjustChatVolume().getMinecraft(),
-                    keybindManager.getDecreaseChatVolume().getMinecraft(),
-                    keybindManager.getResetChatVolume().getMinecraft()
-            };
+            keybindings = new KeyMapping[]{};
         }
 
         for (KeyMapping keybinding : keybindings) {

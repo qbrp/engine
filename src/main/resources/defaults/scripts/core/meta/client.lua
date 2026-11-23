@@ -6,6 +6,13 @@
 --- Игровая сессия клиента
 ---@class GameSession
 ---@field audio AudioLibrary
+---@field texture TextureLibrary
 ---@field main_player Player
 ---@field chat Chat
 game_session = {}
+
+---@class TextureLibrary
+---@field look fun(look: Look): LookTextureReference
+
+---@class LookTextureReference
+---@field id string? идентификатор загруженной текстуры

@@ -12,13 +12,13 @@ import org.lain.engine.player.PlayerStorage
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.FileScriptSource
 import org.lain.engine.script.ModuleManager
-import org.lain.engine.script.NamespacedStorage
+import org.lain.engine.script.CompiledNamespaces
 import org.lain.engine.script.ScriptContext
 import org.lain.engine.script.ScriptSystem
 import org.lain.engine.script.ScriptSystemId
 import org.lain.engine.script.ScriptValue
 import org.lain.engine.script.SystemSide
-import org.lain.engine.script.ThreadSafeNamespaceStorageAccessImpl
+import org.lain.engine.script.ThreadSafeCompiledContents
 import org.lain.engine.script.tick
 import org.lain.engine.script.lua.LuaDataStorage
 import org.lain.engine.script.lua.LuaScript
@@ -35,7 +35,7 @@ class ScriptSystemBindingTest : EngineTest() {
 
     @Test
     fun nativeBindingSystemUsesCurrentComponentInstance() {
-        val namespaces = ThreadSafeNamespaceStorageAccessImpl(NamespacedStorage())
+        val namespaces = ThreadSafeCompiledContents(CompiledNamespaces())
         val entrypoint = temporaryDirectory.resolve("entrypoint.lua").toFile().apply {
             createNewFile()
         }

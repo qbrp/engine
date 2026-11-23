@@ -8,6 +8,7 @@ import org.lain.cyberia.ecs.getComponent
 import org.lain.cyberia.ecs.iterate
 import org.lain.engine.client.EngineClient
 import org.lain.engine.client.GameSession
+import org.lain.engine.client.chat.tickVoiceBlipPlaybackSystem
 import org.lain.engine.client.control.PhotoModeGuide
 import org.lain.engine.client.mc.MinecraftClient
 import org.lain.engine.client.render.ui.ColorMc
@@ -59,7 +60,8 @@ class ScreenRenderer(private val client: EngineClient) {
 
     fun tick(gameSession: GameSession) {
         ticks++
-        gameSession.world.iterate<NarrationEvent> { _, (playerId, narration) ->
+        val world = gameSession.world
+        world.iterate<NarrationEvent> { _, (playerId, narration) ->
             if (gameSession.mainPlayer.id != playerId) return@iterate
             val existingNarration = narrations.find { it.message.text == narration.text }
             if (existingNarration != null) {
@@ -77,6 +79,7 @@ class ScreenRenderer(private val client: EngineClient) {
         littleNotificationsRenderer.update(dt)
         val gameSession = gameSession
         if (gameSession != null) {
+            gameSession.world.tickVoiceBlipPlaybackSystem(dt)
             val mainPlayer = gameSession.mainPlayer
             val targetZoom = gameSession.photoMode?.zoom ?: 1f
             zoom = lerp(zoom, targetZoom, 0.02f.pow(dt))

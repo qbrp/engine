@@ -16,6 +16,7 @@ return {
     player_physics = type("core/player/physics"), ---@type of<PlayerPhysicsComponent>
     player_attributes = binding("core/player/attributes"), ---@type of<PlayerAttributesComponent>
     player_custom_attributes = binding("core/player/custom_attributes"), ---@type of<PlayerCustomAttributesComponent>
+    voice_image = binding("core/voice/image"), ---@type of<VoiceImage>
     player = type("core/player/component"), ---@type of<PlayerComponent>
     player_input = type("core/player/input"), ---@type of<PlayerInputComponent>
     movement_status = binding("core/player/movement_status"), ---@type of<MovementStatusComponent>

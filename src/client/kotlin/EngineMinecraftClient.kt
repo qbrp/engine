@@ -12,8 +12,10 @@ import net.minecraft.client.renderer.entity.player.PlayerRenderer
 import org.lain.engine.client.handler.GameSessionJoinFlow
 import org.lain.engine.client.handler.ReplicationException
 import org.lain.engine.client.mc.*
-import org.lain.engine.client.mc.chat.MinecraftChat
-import org.lain.engine.client.mc.compat.*
+import org.lain.engine.client.mc.compat.LightSystem
+import org.lain.engine.client.mc.compat.injectDynamicLightsContext
+import org.lain.engine.client.mc.compat.registerEngineLightComponents
+import org.lain.engine.client.mc.compat.registerLamdDynLightEvents
 import org.lain.engine.client.mc.sound.MinecraftAudioManager
 import org.lain.engine.client.mixin.MinecraftClientAccessor
 import org.lain.engine.client.render.Window
@@ -58,7 +60,6 @@ class EngineMinecraftClient : ClientModInitializer, ClientPlatform.TickExtension
     val engine = EngineClient(
         window,
         camera,
-        MinecraftChat,
         audioManager,
         platform,
         EngineHttpClient()

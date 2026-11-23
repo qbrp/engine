@@ -1,7 +1,6 @@
 package org.lain.engine.client.render
 
 import org.lain.engine.client.EngineClient
-import org.lain.engine.client.mc.chat.MinecraftChat
 import org.lain.engine.client.mc.MinecraftClient
 import org.lwjgl.glfw.GLFW
 
@@ -38,6 +37,6 @@ class Window {
     }
 
     fun onResize(client: EngineClient) {
-        client.gameSession?.chatManager?.barUi?.measure()
+        client.gameSession?.chatManager?.chatBar?.ui?.measure()
     }
 }

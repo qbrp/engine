@@ -1,14 +1,12 @@
 package org.lain.engine.client.handler
 
 import org.lain.cyberia.ecs.*
-import org.lain.engine.chat.ChannelId
+import org.lain.engine.chat.ChatPipelineId
 import org.lain.engine.chat.MessageId
-import org.lain.engine.chat.OutcomingMessage
+import org.lain.engine.chat.ProcessedServiceMessage
 import org.lain.engine.client.ClientPlatform
 import org.lain.engine.client.GameSession
 import org.lain.engine.client.chat.ClientMessage
-import org.lain.engine.client.chat.SYSTEM_CHANNEL
-import org.lain.engine.client.chat.acceptOutcomingMessage
 import org.lain.engine.client.transport.ClientTransport
 import org.lain.engine.client.transport.sendC2SPacket
 import org.lain.engine.client.render.showServerNotification
@@ -31,6 +29,7 @@ import org.lain.engine.script.execute
 import org.lain.engine.transport.packet.*
 import org.lain.engine.util.property.PropertyEdit
 import org.lain.engine.util.property.PropertyPathDto
+import org.lain.engine.util.text.TextNode
 import org.lain.engine.world.*
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -155,21 +154,14 @@ class ClientHandler(
         SERVERBOUND_ARM_STATUS_ENDPOINT.sendC2SPacket(ArmStatusPacket(extend))
     }
 
-    fun onChatMessageSend(content: String, channelId: ChannelId) {
-        SERVERBOUND_CHAT_MESSAGE_ENDPOINT.sendC2SPacket(
-            IncomingChatMessagePacket(
-                content,
-                channelId
-            )
+    fun onChatInput(content: TextNode, pipelineId: ChatPipelineId) {
+        SERVERBOUND_CHAT_INPUT_ENDPOINT.sendC2SPacket(
+            ChatInputPacket(content, pipelineId)
         )
     }
 
     fun onChatMessageDelete(message: ClientMessage) {
         SERVERBOUND_DELETE_CHAT_MESSAGE_ENDPOINT.sendC2SPacket(DeleteChatMessagePacket(message.id))
-    }
-
-    fun onVolumeUpdate(volume: Float) {
-        SERVERBOUND_VOLUME_PACKET.sendC2SPacket(VolumePacket(volume))
     }
 
     fun onSpeedIntentionUpdate(value: Float) {
@@ -192,7 +184,7 @@ class ClientHandler(
         }
     }
 
-    fun onChatStartTyping(channelId: ChannelId) {
+    fun onChatStartTyping(channelId: ChatPipelineId) {
         SERVERBOUND_CHAT_TYPING_START_ENDPOINT.sendC2SPacket(ChatTypingStartPacket(channelId))
     }
 
@@ -210,13 +202,14 @@ class ClientHandler(
 
     fun applyOnlinePlayerRemove(gameSession: GameSession, playerId: PlayerId) {
         gameSession.onlinePlayers.remove(playerId)
+        gameSession.chatManager.typingPlayers.stop(playerId)
     }
 
     fun applyServerSettingsUpdate(settings: ClientboundServerSettings) {
         gameSession.updateServerSettings(settings)
     }
 
-    fun applyChatTypingStart(player: PlayerId, channel: ChannelId) {
+    fun applyChatTypingStart(player: PlayerId, channel: ChatPipelineId) {
         gameSession.chatManager.typingPlayers.start(player, channel)
     }
 
@@ -224,19 +217,21 @@ class ClientHandler(
         gameSession.chatManager.typingPlayers.stop(player)
     }
 
-    fun applyChatMessage(gameSession: GameSession, message: OutcomingMessage) {
+    fun applyServiceMessage(gameSession: GameSession, message: ProcessedServiceMessage) {
         val chatManager = gameSession.chatManager
-        chatManager.addMessage(
-            acceptOutcomingMessage(
-                message,
-                chatManager.availableChannels,
-                SYSTEM_CHANNEL,
-                chatManager.settings.placeholders,
-                client.resources.formatConfiguration,
-                gameSession.playerStorage.all.map { it.username },
-                gameSession.playerStorage
-            )
-        )
+//        chatManager.addMessage(
+//            ClientMessage(
+//                ServiceContent(MiniMessageText(message.text)),
+//                channel,
+//                message.source,
+//                message.mentioned,
+//                message.spied,
+//                message.head,
+//                message.notify,
+//                message.color,
+//                id = message.id,
+//            )
+//        )
     }
 
     fun applyDeleteChatMessage(id: MessageId) = with(gameSession!!) {

@@ -11,7 +11,6 @@ import org.lain.engine.client.mc.ClientMinecraftAccess
 import org.lain.engine.client.mc.ClientMixin
 import org.lain.engine.client.mc.MinecraftClient
 import org.lain.engine.client.mc.blockHitResult
-import org.lain.engine.client.mc.chat.MinecraftChat
 import org.lain.engine.client.render.player.EnginePlayerSkin
 import org.lain.engine.client.render.ui.MovingWallpapers
 import org.lain.engine.client.render.world.DecalSystem
@@ -111,7 +110,6 @@ class MinecraftEngineClientPlatform(
     override fun onWorkspaceMenuOpen(gameSession: GameSession) {
         gameSession.chatManager.addMessage(
             LiteralSystemMessage(
-                gameSession,
                 "Рабочий стол временно не поддерживается. WIP..."
             )
         )

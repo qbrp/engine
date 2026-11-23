@@ -27,9 +27,6 @@ class KeybindManager(
     private val gameplayCategory: String = "key.categories.engine_gameplay"
     private val utilCategory: String = "key.categories.engine_util"
     private val keybinds = mutableMapOf<KeybindId, EngineKeybind>()
-    val adjustChatVolume = registerKeybinding(ADJUST_CHAT_VOLUME)
-    val decreaseChatVolume = registerKeybinding(DECREASE_CHAT_VOLUME)
-    val resetChatVolume = registerKeybinding(RESET_CHAT_VOLUME)
 
     val attack = registerKeybinding(ATTACK, gameplayCategory)
     val base = registerKeybinding(BASE, gameplayCategory)

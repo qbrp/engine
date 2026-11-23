@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.lain.cyberia.ecs.Component
 import org.lain.cyberia.ecs.getComponent
-import org.lain.engine.client.render.item.EngineItemDisplayContext
 import org.lain.engine.client.render.player.CharacterSceneSnapshot
 import org.lain.engine.client.render.player.DetachedEquipmentNode
 import org.lain.engine.client.render.player.PlayerRenderNode
@@ -30,14 +29,14 @@ import org.lain.engine.player.EquipmentSlot
 import org.lain.engine.player.EquipmentSlotId
 import org.lain.engine.player.PlayerPart
 import org.lain.engine.script.EngineId
-import org.lain.engine.script.NamespacedStorage
-import org.lain.engine.script.ThreadSafeNamespaceStorageAccessImpl
+import org.lain.engine.script.CompiledNamespaces
+import org.lain.engine.script.ThreadSafeCompiledContents
 import org.lain.engine.test.EngineTest
 import org.lain.engine.util.ecs.ComponentTypeRegistry
 import org.lain.cyberia.ecs.EntityId
 
 class RenderSceneSnapshotTest : EngineTest() {
-    private val storage = ThreadSafeNamespaceStorageAccessImpl(NamespacedStorage())
+    private val storage = ThreadSafeCompiledContents(CompiledNamespaces())
 
     @Test
     fun restoresForwardSharedSelfAndCyclicReferencesBeforeComponentsAreUsed() {

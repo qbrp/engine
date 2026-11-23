@@ -5,19 +5,14 @@ import org.lain.cyberia.ecs.getComponent
 import org.lain.cyberia.ecs.iterate
 import org.lain.cyberia.ecs.removeComponent
 import org.lain.cyberia.ecs.setComponent
-import org.lain.engine.chat.ChatChannel
-import org.lain.engine.chat.EngineChat
-import org.lain.engine.chat.MessageSource
-import org.lain.engine.chat.messageSource
+import org.lain.engine.chat.ServiceChat
 import org.lain.engine.chat.sendSystemMessage
 import org.lain.engine.item.Item
-import org.lain.engine.mc.displayNameMiniMessage
 import org.lain.engine.player.DeveloperMode
 import org.lain.engine.player.PlayerComponent
 import org.lain.engine.player.PlayerInventory
 import org.lain.engine.player.has
 import org.lain.engine.player.remove
-import org.lain.engine.player.username
 import org.lain.engine.script.BuiltinNamespaces
 import org.lain.engine.world.World
 
@@ -40,7 +35,7 @@ fun World.collectTestAction() = iterate<VerbLookup, PlayerInventory, PlayerCompo
     }
 }
 
-fun World.tickTestAction(chat: EngineChat) {
+fun World.tickTestAction(chat: ServiceChat) {
     iterate<TestCommand, PlayerInventory> { player, _, inventory ->
         player.removeComponent<TestCommand>()
         player.setComponent(UsingItem(inventory.mainHandItem ?: return@iterate))
