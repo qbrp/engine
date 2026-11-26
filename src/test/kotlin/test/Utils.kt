@@ -2,7 +2,6 @@ package org.lain.engine.test
 
 import org.junit.jupiter.api.BeforeAll
 import org.lain.engine.EngineSimulation
-import org.lain.engine.bootstrap
 import org.lain.engine.chat.acoustic.AcousticSimulator
 import org.lain.engine.data.SaveTimers
 import org.lain.engine.data.connectDatabase
@@ -20,6 +19,7 @@ import org.lain.engine.script.ScriptEngine
 import org.lain.engine.script.ThreadSafeCompiledContents
 import org.lain.engine.script.lua.LuaDataStorage
 import org.lain.engine.script.lua.LuaScriptEngine
+import org.lain.engine.script.compilation.BuildCompilationSettings
 import org.lain.engine.server.EngineServer
 import org.lain.engine.server.ServerId
 import org.lain.engine.server.ServerPlatform
@@ -65,7 +65,7 @@ fun DummyItemPrefab() = ItemPrefab(
     "Dummy Item Name",
     ItemAssets.withDefaultAsset(EngineId("dummy")),
     ItemProgressionAnimations(mapOf()),
-    { world, entity -> }
+    { _ -> }
 )
 
 fun setupTestEngineServer(
@@ -78,6 +78,16 @@ fun setupTestEngineServer(
     val entrypoint = scriptsPath.resolve("entrypoint.lua")
     val moduleManager = ModuleManager()
     entrypoint.createNewFile()
+    val luaScriptEngine = LuaScriptEngine(
+        LuaScriptEngine.Dependencies(
+            LuaScriptEngine.globals(),
+            namespacedStorage,
+            LuaDataStorage(),
+            moduleManager,
+            scriptsPath.path,
+        ),
+        FileScriptSource(entrypoint)
+    )
     return EngineServer(
         ServerId("test"),
         PlayerStorage(),
@@ -89,19 +99,16 @@ fun setupTestEngineServer(
         false,
         tempDir.resolve("world").toFile(),
         connectDatabase(tempDir.toString()),
-        LuaScriptEngine(
-            LuaScriptEngine.Dependencies(
-                LuaScriptEngine.globals(),
-                namespacedStorage,
-                LuaDataStorage(),
-                moduleManager,
-                scriptsPath.path,
-            ),
-            FileScriptSource(entrypoint)
-        ),
+        luaScriptEngine,
         SaveTimers(
             SaveTimers.Counter(20),
             SaveTimers.Counter(20),
+        ),
+        BuildCompilationSettings(
+            scriptEngine = luaScriptEngine,
+            moduleManager = moduleManager,
+            compilationManifestFile = tempDir.resolve("compilation-manifest.json").toFile(),
+            writeCompilationManifest = false,
         )
     ).also { server ->
         Injector.register<ServerTransportContext>(TestServerTransportContext(server))
@@ -134,7 +141,7 @@ abstract class EngineTest {
         @JvmStatic
         @BeforeAll
         fun beforeAll(): Unit {
-            bootstrap()
+            TestComponents.register()
         }
     }
 }

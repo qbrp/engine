@@ -46,7 +46,6 @@ class ScriptSystemBindingTest : EngineTest() {
                 dataStorage = LuaDataStorage(),
                 moduleManager = ModuleManager(),
                 scriptsPath = temporaryDirectory.toString(),
-                writeCompilationManifest = false,
             ),
             FileScriptSource(entrypoint),
         )

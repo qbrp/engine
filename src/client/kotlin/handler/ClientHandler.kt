@@ -8,7 +8,7 @@ import org.lain.engine.client.ClientPlatform
 import org.lain.engine.client.GameSession
 import org.lain.engine.client.chat.ClientMessage
 import org.lain.engine.client.transport.ClientTransport
-import org.lain.engine.client.transport.sendC2SPacket
+import org.lain.engine.client.transport.sendC2S
 import org.lain.engine.client.render.showServerNotification
 import org.lain.engine.client.util.MinecraftClientDispatcher
 import org.lain.engine.item.EngineItem
@@ -59,7 +59,7 @@ class ClientHandler(
                 val input = gameSession.mainPlayer.entity.requireComponent<PlayerInput>()
                 val actions = input.actions.toMutableSet()
                 input.tick = gameSession.ticks
-                SERVERBOUND_INPUT_PACKET.sendC2SPacket(
+                SERVERBOUND_INPUT_PACKET.sendC2S(
                     InputPacket(
                         input.tick,
                         actions.toSet()
@@ -76,13 +76,13 @@ class ClientHandler(
     }
 
     fun sendServerboundChannelData(persistentId: PersistentId, values: List<ScriptValue>) {
-        SERVERBOUND_ENTITY_COMPONENT_RPC_ENDPOINT.sendC2SPacket(
+        SERVERBOUND_ENTITY_COMPONENT_RPC_ENDPOINT.sendC2S(
             EntityComponentRpcPacket(persistentId, values)
         )
     }
 
     fun onBlockHintAdd(voxelPos: VoxelPos, text: String) {
-        SERVERBOUND_VOXEL_BLOCK_HINT_PACKET.sendC2SPacket(
+        SERVERBOUND_VOXEL_BLOCK_HINT_PACKET.sendC2S(
             VoxelBlockHintPacket(
                 voxelPos,
                 VoxelBlockHintPacket.Action.Add(text)
@@ -91,7 +91,7 @@ class ClientHandler(
     }
 
     fun onBlockHintRemove(voxelPos: VoxelPos, index: Int) {
-        SERVERBOUND_VOXEL_BLOCK_HINT_PACKET.sendC2SPacket(
+        SERVERBOUND_VOXEL_BLOCK_HINT_PACKET.sendC2S(
             VoxelBlockHintPacket(
                 voxelPos,
                 VoxelBlockHintPacket.Action.Remove(index)
@@ -103,21 +103,21 @@ class ClientHandler(
         request: ServerboundSelectedCharacter,
         requestId: Long,
     ) {
-        SERVERBOUND_CHARACTER_APPLY_ENDPOINT.sendC2SPacket(
+        SERVERBOUND_CHARACTER_APPLY_ENDPOINT.sendC2S(
             CharacterApplyPacket(request, requestId)
         )
     }
 
     fun onLookSelected(lookId: String, requestId: Long) {
-        SERVERBOUND_LOOK_APPLY_ENDPOINT.sendC2SPacket(LookApplyPacket(lookId, requestId))
+        SERVERBOUND_LOOK_APPLY_ENDPOINT.sendC2S(LookApplyPacket(lookId, requestId))
     }
 
     fun onEntityInspection(persistentId: PersistentId, rate: Int) {
-        SERVERBOUND_ENTITY_DEBUG_VIEW_ENDPOINT.sendC2SPacket(EntityInspectionPacket(persistentId, rate))
+        SERVERBOUND_ENTITY_DEBUG_VIEW_ENDPOINT.sendC2S(EntityInspectionPacket(persistentId, rate))
     }
 
     fun onEntityInspectionStop(persistentId: PersistentId) {
-        SERVERBOUND_ENTITY_DEBUG_VIEW_STOP_ENDPOINT.sendC2SPacket(EntityDebugViewStopPacket(persistentId))
+        SERVERBOUND_ENTITY_DEBUG_VIEW_STOP_ENDPOINT.sendC2S(EntityDebugViewStopPacket(persistentId))
     }
 
     fun onEntityInspectionEdit(
@@ -127,7 +127,7 @@ class ClientHandler(
         path: PropertyPathDto,
         editOperation: PropertyEdit,
     ) {
-        SERVERBOUND_ENTITY_INSPECTION_VALUE_EDIT.sendC2SPacket(
+        SERVERBOUND_ENTITY_INSPECTION_VALUE_EDIT.sendC2S(
             EntityInspectionValueEditPacket(
                 persistentId,
                 snapshotId,
@@ -139,37 +139,37 @@ class ClientHandler(
     }
 
     fun onEntityInspectionMarkDirty(persistentId: PersistentId, componentType: String) {
-        SERVERBOUND_ENTITY_INSPECTION_MARK_DIRTY_ENDPOINT.sendC2SPacket(
+        SERVERBOUND_ENTITY_INSPECTION_MARK_DIRTY_ENDPOINT.sendC2S(
             EntityInspectionMarkDirtyPacket(persistentId, componentType)
         )
     }
 
     fun onInteractionSelectionSelect(variantId: String?) {
-        SERVERBOUND_INTERACTION_SELECTION_SELECT_ENDPOINT.sendC2SPacket(
+        SERVERBOUND_INTERACTION_SELECTION_SELECT_ENDPOINT.sendC2S(
             InteractionSelectionSelectPacket(variantId)
         )
     }
 
     fun onArmStatusUpdate(extend: Boolean) {
-        SERVERBOUND_ARM_STATUS_ENDPOINT.sendC2SPacket(ArmStatusPacket(extend))
+        SERVERBOUND_ARM_STATUS_ENDPOINT.sendC2S(ArmStatusPacket(extend))
     }
 
     fun onChatInput(content: TextNode, pipelineId: ChatPipelineId) {
-        SERVERBOUND_CHAT_INPUT_ENDPOINT.sendC2SPacket(
+        SERVERBOUND_CHAT_INPUT_ENDPOINT.sendC2S(
             ChatInputPacket(content, pipelineId)
         )
     }
 
     fun onChatMessageDelete(message: ClientMessage) {
-        SERVERBOUND_DELETE_CHAT_MESSAGE_ENDPOINT.sendC2SPacket(DeleteChatMessagePacket(message.id))
+        SERVERBOUND_DELETE_CHAT_MESSAGE_ENDPOINT.sendC2S(DeleteChatMessagePacket(message.id))
     }
 
     fun onSpeedIntentionUpdate(value: Float) {
-        SERVERBOUND_SPEED_INTENTION_PACKET.sendC2SPacket(SetSpeedIntentionPacket(value))
+        SERVERBOUND_SPEED_INTENTION_PACKET.sendC2S(SetSpeedIntentionPacket(value))
     }
 
     fun onDeveloperModeUpdate(boolean: Boolean, acoustic: Boolean) {
-        SERVERBOUND_DEVELOPER_MODE_PACKET.sendC2SPacket(
+        SERVERBOUND_DEVELOPER_MODE_PACKET.sendC2S(
             DeveloperModePacket(DeveloperModeStatus(boolean, acoustic))
         )
     }
@@ -178,22 +178,22 @@ class ClientHandler(
         val gameSession = gameSession ?: return
         if (Thread.currentThread() != gameSession.client.thread) return
         with(gameSession.world) {
-            SERVERBOUND_CURSOR_ITEM_ENDPOINT.sendC2SPacket(
+            SERVERBOUND_CURSOR_ITEM_ENDPOINT.sendC2S(
                 CursorItemPacket(item?.requireComponent<PersistentIdComponent>()?.id)
             )
         }
     }
 
     fun onChatStartTyping(channelId: ChatPipelineId) {
-        SERVERBOUND_CHAT_TYPING_START_ENDPOINT.sendC2SPacket(ChatTypingStartPacket(channelId))
+        SERVERBOUND_CHAT_TYPING_START_ENDPOINT.sendC2S(ChatTypingStartPacket(channelId))
     }
 
     fun onChatEndTyping() {
-        SERVERBOUND_CHAT_TYPING_END_ENDPOINT.sendC2SPacket(ChatTypingEndPacket)
+        SERVERBOUND_CHAT_TYPING_END_ENDPOINT.sendC2S(ChatTypingEndPacket)
     }
 
     fun onWriteableContentsUpdate(item: PersistentId, contents: List<String>) {
-        SERVERBOUND_WRITEABLE_UPDATE_ENDPOINT.sendC2SPacket(WriteableUpdatePacket(item, contents))
+        SERVERBOUND_WRITEABLE_UPDATE_ENDPOINT.sendC2S(WriteableUpdatePacket(item, contents))
     }
 
     fun applyOnlinePlayerAdd(data: GeneralPlayerData, gameSession: GameSession) {
@@ -202,7 +202,7 @@ class ClientHandler(
 
     fun applyOnlinePlayerRemove(gameSession: GameSession, playerId: PlayerId) {
         gameSession.onlinePlayers.remove(playerId)
-        gameSession.chatManager.typingPlayers.stop(playerId)
+        gameSession.chat.typingPlayers.stop(playerId)
     }
 
     fun applyServerSettingsUpdate(settings: ClientboundServerSettings) {
@@ -210,16 +210,16 @@ class ClientHandler(
     }
 
     fun applyChatTypingStart(player: PlayerId, channel: ChatPipelineId) {
-        gameSession.chatManager.typingPlayers.start(player, channel)
+        gameSession.chat.typingPlayers.start(player, channel)
     }
 
     fun applyChatTypingStop(player: PlayerId) {
-        gameSession.chatManager.typingPlayers.stop(player)
+        gameSession.chat.typingPlayers.stop(player)
     }
 
     fun applyServiceMessage(gameSession: GameSession, message: ProcessedServiceMessage) {
-        val chatManager = gameSession.chatManager
-//        chatManager.addMessage(
+        val chatManager = gameSession.chat
+//        chat.addMessage(
 //            ClientMessage(
 //                ServiceContent(MiniMessageText(message.text)),
 //                channel,
@@ -235,7 +235,7 @@ class ClientHandler(
     }
 
     fun applyDeleteChatMessage(id: MessageId) = with(gameSession!!) {
-        chatManager.deleteMessage(id)
+        chat.deleteMessage(id)
     }
 
     fun applyNotification(type: Notification, once: Boolean) {

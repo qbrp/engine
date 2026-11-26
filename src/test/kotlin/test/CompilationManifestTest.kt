@@ -30,8 +30,8 @@ class CompilationManifestTest {
     fun writesDeterministicFailureManifest() {
         val draft = BuildDraft(
             namespaces = linkedMapOf(
-                NamespaceId("zeta") to emptyNamespaceDraft(),
-                NamespaceId("alpha") to emptyNamespaceDraft(),
+                NamespaceId("zeta") to NamespaceDraft(),
+                NamespaceId("alpha") to NamespaceDraft(),
             ),
             callbacks = emptyMap(),
             phases = TickPhasesDraft(
@@ -78,10 +78,4 @@ class CompilationManifestTest {
                 .map { it.name },
         )
     }
-
-    private fun emptyNamespaceDraft() = NamespaceDraft(
-        items = emptyMap(),
-        sounds = emptyMap(),
-        progressionAnimations = emptyMap(),
-    )
 }

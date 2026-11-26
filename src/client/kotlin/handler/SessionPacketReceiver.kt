@@ -3,8 +3,13 @@ package org.lain.engine.client.handler
 import org.lain.engine.client.GameSession
 import org.lain.engine.client.transport.ClientTransport
 import org.lain.engine.client.transport.registerClientReceiver
+import org.lain.engine.client.transport.unregisterClientReceiver
+import org.lain.engine.script.ScriptContext
+import org.lain.engine.script.StaticEndpoint
+import org.lain.engine.script.compilation.StaticEndpointId
 import org.lain.engine.transport.Endpoint
 import org.lain.engine.transport.Packet
+import kotlin.enums.enumEntries
 
 class SessionPacketReceiver(private val transport: ClientTransport) {
     private val lock = Any()
@@ -23,6 +28,16 @@ class SessionPacketReceiver(private val transport: ClientTransport) {
                     packet.executor(session)
                 })
             }
+        }
+    }
+
+    fun registerStaticEndpoints(endpoints: Map<StaticEndpointId, StaticEndpoint>) = endpoints.forEach { (id, staticEndpoint) ->
+        val endpoint = staticEndpoint.endpoint
+        endpoint.unregisterClientReceiver()
+        endpoint.registerClientReceiver {
+            staticEndpoint.clientHandler?.execute(
+                ScriptContext.ClientEndpointHandler(value)
+            )
         }
     }
 

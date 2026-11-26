@@ -9,6 +9,7 @@ import org.lain.engine.player.EquipmentSlot
 import org.lain.engine.player.EquipmentSlotId
 import org.lain.engine.player.interaction.ProgressionAnimation
 import org.lain.engine.player.interaction.ProgressionAnimationId
+import org.lain.engine.script.compilation.StaticEndpointId
 import org.lain.engine.world.SoundEvent
 import org.lain.engine.world.SoundEventId
 
@@ -41,6 +42,7 @@ data class ContentType<K : Identifiable, V : Any>(
         val COMPONENTS = register<ScriptComponentId, ScriptComponentType>("components", "Компоненты")
         val OPERATIONS = register<OperationId, Operation>("operations", "Операции")
         val SYSTEMS = register<ScriptSystemId, ScriptSystem>("systems", "Системы")
+        val STATIC_ENDPOINTS = register<StaticEndpointId, StaticEndpoint>("endpoints", "Эндпоинты")
         val EQUIPMENT_SLOTS = register<EquipmentSlotId, EquipmentSlot>("equipment_slots", "Слоты экипировки")
         val CHAT_PIPELINES = register<ChatPipelineId, ChatPipeline>("chat_pipelines", "Чат-пайплайны")
 

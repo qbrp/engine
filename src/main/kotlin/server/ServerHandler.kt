@@ -394,11 +394,11 @@ class ServerHandler(
         )
     }
 
-    fun onScriptsCompiled() {
+    fun onBuildRecompiled() {
         CLIENTBOUND_SCRIPT_RECOMPILE_ENDPOINT.broadcast(ScriptsRecompileEndpoint(null))
     }
 
-    fun onScriptReloaded(script: String) {
+    fun onScriptReload(script: String) {
         CLIENTBOUND_SCRIPT_RECOMPILE_ENDPOINT.broadcast(ScriptsRecompileEndpoint(script))
     }
 

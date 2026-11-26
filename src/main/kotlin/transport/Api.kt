@@ -47,6 +47,10 @@ class Endpoint<P : Packet>(
         packets.forEach { sendS2C(it, player) }
     }
 
+    fun unregisterReceiver() = executeOnThread {
+        transport.unregisterServerReceiver(this)
+    }
+
     fun registerReceiver(handler: ServerPacketHandler<P>) = executeOnThread {
         transport.registerServerReceiver(this) {
             handler(this, it)
@@ -92,6 +96,11 @@ val KClass<out Packet>.channelName
  * Потокобезопасная логика встроена в `Endpoint`
  */
 interface ServerTransportContext {
+    fun unregisterServerReceiver(endpoint: Endpoint<*>)
+
+    /**
+     * Если обработчик уже зарегистрирован, ничего не сделает
+     */
     fun <P : Packet> registerServerReceiver(endpoint: Endpoint<P>, handler: ServerPacketHandler<P>)
 
     fun unregisterAll()

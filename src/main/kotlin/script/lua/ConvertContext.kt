@@ -13,7 +13,9 @@ import org.lain.engine.script.lua.library.coerceToLua
 import org.lain.engine.script.lua.library.luaId
 import org.lain.engine.script.lua.library.luaEntity
 import org.lain.engine.script.lua.library.luaWorld
+import org.lain.engine.script.lua.library.toLuaValue
 import org.lain.engine.util.math.asMutableVec3
+import org.lain.engine.util.text.asString
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
 
@@ -99,6 +101,21 @@ internal fun ScriptContext.toLuaValue(): LuaValue = when(this) {
     }
 
     is ScriptContext.ComponentMigration -> component.toLuaValue()
+
+    is ScriptContext.ChatInput -> luaTable {
+        "player"(player.coerceToLua())
+        "text"(text.asString())
+        "pipeline"(pipeline.toLuaValue())
+    }
+
+    is ScriptContext.ServerEndpointHandler -> luaTable {
+        "player"(player.coerceToLua())
+        "message"(message.toLuaValue())
+    }
+
+    is ScriptContext.ClientEndpointHandler -> luaTable {
+        "message"(message.toLuaValue())
+    }
 
     else -> error("Контекст скрипта $this не может быть использован на стороне сервера")
 }

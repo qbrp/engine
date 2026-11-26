@@ -8,6 +8,7 @@ import org.lain.engine.player.EquipmentSlot
 import org.lain.engine.player.EquipmentSlotId
 import org.lain.engine.player.interaction.ProgressionAnimation
 import org.lain.engine.player.interaction.ProgressionAnimationId
+import org.lain.engine.script.compilation.StaticEndpointId
 import org.lain.engine.world.SoundEvent
 import org.lain.engine.world.SoundEventId
 
@@ -33,6 +34,8 @@ interface ContentRegistry {
         get() = get(ContentType.EQUIPMENT_SLOTS)
     val chatPipelines: Map<ChatPipelineId, ChatPipeline>
         get() = get(ContentType.CHAT_PIPELINES)
+    val endpoints: Map<StaticEndpointId, StaticEndpoint>
+        get() = get(ContentType.STATIC_ENDPOINTS)
 }
 
 data class ContentHolder<K : Identifiable, V : Any>(

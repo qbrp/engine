@@ -24,7 +24,6 @@ fun loadOrCreateServerConfig(file: File = FileSystem.serverConfig): ServerConfig
 
 fun EngineMinecraftServer.applyConfig(config: ServerConfig) {
     val engine = this.engine
-    engine.luaScriptEngine.writeCompilationManifest = config.writeCompilationManifest
     val chat = config.chat
 
     val channels: Map<String, ServiceChatChannel> =

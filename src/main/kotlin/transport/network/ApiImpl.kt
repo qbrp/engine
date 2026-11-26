@@ -15,7 +15,7 @@ class ServerNetworkTransport(
     private val server: MinecraftServer,
     private val connectionManager: ServerConnectionManager,
 ) : ServerTransportContext {
-    private val endpoints = mutableSetOf<Endpoint<*>>()
+    private val endpoints = mutableMapOf<String, Endpoint<*>>()
 
     override fun <P : Packet> sendClientboundPacket(endpoint: Endpoint<P>, packet: P, player: PlayerId, id: Long) {
         val payload = EnginePayload(
@@ -50,7 +50,7 @@ class ServerNetworkTransport(
     }
 
     override fun unregisterAll() {
-        endpoints.forEach { endpoint ->
+        endpoints.forEach { (_, endpoint) ->
             unregisterServerReceiverInternal(endpoint)
         }
     }
@@ -59,7 +59,7 @@ class ServerNetworkTransport(
         endpoint: Endpoint<P>,
         handler: ServerPacketHandler<P>
     ) {
-        endpoints += endpoint
+        endpoints[endpoint.identifier] = endpoint
         registerServerReceiverInternal(endpoint) { minecraftConnection, server, packet ->
             server.execute {
                 val connection = connectionManager.getSessionOrNull(minecraftConnection)
@@ -76,5 +76,11 @@ class ServerNetworkTransport(
                 }
             }
         }
+    }
+
+    override fun unregisterServerReceiver(endpoint: Endpoint<*>) {
+        endpoints.remove(endpoint.identifier)
+        val payload = PayloadRegistry.payloadOf(endpoint)
+        ServerPlayNetworking.unregisterGlobalReceiver(payload.id)
     }
 }

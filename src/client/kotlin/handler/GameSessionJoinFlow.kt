@@ -7,10 +7,10 @@ import org.lain.engine.client.GameSession
 import org.lain.engine.client.account.CharacterSelection
 import org.lain.engine.player.character.CharacterSource
 import org.lain.engine.client.handler.ClientHandler.Companion.LOGGER
+import org.lain.engine.client.script.ClientCallbacks
 import org.lain.engine.client.script.ClientLuaScriptEngine
-import org.lain.engine.client.script.compileScriptsOrThrow
 import org.lain.engine.client.transport.ClientTransport
-import org.lain.engine.client.transport.sendC2SPacket
+import org.lain.engine.client.transport.sendC2S
 import org.lain.engine.client.util.withClientContext
 import org.lain.engine.mc.commands.friendlyError
 import org.lain.engine.mc.server.ClientHelloPacket
@@ -23,8 +23,9 @@ import org.lain.engine.player.character.CharacterData
 import org.lain.engine.player.character.ServerboundSelectedCharacter
 import org.lain.engine.script.*
 import org.lain.engine.script.compilation.Build
+import org.lain.engine.script.compilation.BuildCompilationSettings
 import org.lain.engine.script.compilation.CompilationFailedException
-import org.lain.engine.script.compilation.loadBuild
+import org.lain.engine.script.compilation.compileBuild
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.server.EngineServer
 import org.lain.engine.server.ServerId
@@ -59,6 +60,18 @@ class GameSessionJoinFlow(
 
     private var characterSelection: CharacterSelection? = null
     private var transportClosed = false
+
+    private val scriptsPath = FileSystem.scripts.path
+    private val compilationManifestFile = FileSystem.clientCompilationManifestFile(FileSystem.scripts)
+    private val namespacedStorage = ThreadSafeCompiledContents(CompiledNamespaces())
+    private val luaContext = createLuaContext(namespacedStorage)
+    private val buildCompilationSettings = BuildCompilationSettings(
+        luaContext,
+        client.moduleManager,
+        callbackTypes = CallbackType.typeList + ClientCallbacks.list(),
+        compilationManifestFile = compilationManifestFile,
+        writeCompilationManifest = true,
+    )
 
     @Volatile
     var state: State = State.COMPILATION
@@ -213,10 +226,7 @@ class GameSessionJoinFlow(
 
     private suspend fun compileScripts(verificationNamespaceHashMap: NamespaceHashMap?): ScriptCompilationResult =
         withContext(Dispatchers.Default) {
-            val namespacedStorage = ThreadSafeCompiledContents(CompiledNamespaces())
-            val luaContext = createLuaContext(namespacedStorage)
-
-            val compilationResult = luaContext.compileScriptsOrThrow()
+            val compilationResult = compileBuild(buildCompilationSettings).successOrThrow()
             namespacedStorage.loadBuild(compilationResult)
 
             val namespaceHashMap = namespacedStorage.get().namespaceHashMap
@@ -247,6 +257,8 @@ class GameSessionJoinFlow(
             sessionTicket = selectedCharacter?.request?.sessionTicket?.map()
 
             val scripts = resourceLoad.scripts.await()
+            sessionPackets.registerStaticEndpoints(scripts.build.namespaces.endpoints)
+
             state = State.GAME_LOADING
             val (serverPlayerData, worldData, setupData, notifications) = acknowledge(
                 scripts.namespaceHashMap,
@@ -270,6 +282,7 @@ class GameSessionJoinFlow(
                     client,
                     scripts.luaContext,
                     scripts.build,
+                    buildCompilationSettings,
                     joinType,
                     resourceLoad.playState.await()
                         ?: ServerPlayState(selectedCharacter?.source, emptyMap()),
@@ -282,7 +295,7 @@ class GameSessionJoinFlow(
                     gameSession.handler.applyNotification(it, false)
                 }
 
-                SERVERBOUND_JOIN_CONFIRMATION_ENDPOINT.sendC2SPacket(ConfirmationPacket)
+                SERVERBOUND_JOIN_CONFIRMATION_ENDPOINT.sendC2S(ConfirmationPacket)
                 state = State.DONE
             }
         }
@@ -343,9 +356,7 @@ class GameSessionJoinFlow(
                 namespacedStorage,
                 client.luaDataStorage,
                 client.moduleManager,
-                scriptsPath = FileSystem.scripts.path,
-                compilationManifestFile =
-                    FileSystem.clientCompilationManifestFile(FileSystem.scripts),
+                scriptsPath
             )
         ).also { it.setup() }
     }

@@ -26,6 +26,7 @@ fun ContentsTable(contents: CompiledContents) = luaTable {
     "equipment_slots"(
         contents.equipmentSlots.toLuaIdTable { id, slot -> slot.toLuaTable(id) }
     )
+    "endpoints"(contents.endpoints.toLuaIdTable { _, endpoint -> endpoint.coerceToLua() })
 }
 
 context(lua: LuaScriptEngine)

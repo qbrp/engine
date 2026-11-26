@@ -9,7 +9,6 @@ import org.lain.engine.transport.PacketHandler
 import org.lain.engine.transport.packet.EngineChunkPacket
 import org.lain.engine.transport.packet.EntityDebugDataPacket
 import org.lain.engine.transport.packet.ReplicationPacket
-import org.lain.engine.util.FixedSizeList
 import org.lain.engine.util.injectValue
 
 typealias ClientPacketHandler<P> = PacketHandler<ClientContext, P>
@@ -20,12 +19,17 @@ data class ClientContext(
 
 interface ClientTransport {
     fun unregisterAll()
+    fun <P : Packet> unregisterEndpoint(endpoint: Endpoint<P>)
     fun <P : Packet> registerEndpoint(endpoint: Endpoint<P>, handler: ClientPacketHandler<P>)
     fun <P : Packet> sendServerboundPacket(endpoint: Endpoint<P>, packet: P)
 }
 
 fun <P : Packet> Endpoint<P>.registerClientReceiver(handler: ClientPacketHandler<P>) {
     injectValue<ClientTransport>().registerClientReceiver(this, handler)
+}
+
+fun <P : Packet> Endpoint<P>.unregisterClientReceiver() {
+    injectValue<ClientTransport>().unregisterEndpoint(this)
 }
 
 fun <P : Packet> ClientTransport.registerClientReceiver(endpoint: Endpoint<P>, handler: ClientPacketHandler<P>) {
@@ -37,6 +41,6 @@ fun <P : Packet> ClientTransport.registerClientReceiver(endpoint: Endpoint<P>, h
     }
 }
 
-fun <P : Packet> Endpoint<P>.sendC2SPacket(packet: P) {
+fun <P : Packet> Endpoint<P>.sendC2S(packet: P) {
     injectValue<ClientTransport>().sendServerboundPacket(this, packet)
 }

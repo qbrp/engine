@@ -19,7 +19,6 @@ import org.lain.engine.client.render.ui.TransformationEdit
 import org.lain.engine.client.render.world.extractEntityGizmos
 import org.lain.engine.client.script.ClientLuaScriptEngine
 import org.lain.engine.client.script.EntityInspection
-import org.lain.engine.client.script.compileScriptsOrThrow
 import org.lain.engine.client.script.tickEntityRpcQueueSystem
 import org.lain.engine.client.transport.ClientTransport
 import org.lain.engine.client.util.ClientHintState
@@ -37,7 +36,9 @@ import org.lain.engine.script.InventoryTab
 import org.lain.engine.script.CompiledNamespaces
 import org.lain.engine.script.ThreadSafeCompiledContents
 import org.lain.engine.script.compilation.Build
+import org.lain.engine.script.compilation.BuildCompilationSettings
 import org.lain.engine.script.compilation.CompilationFailedException
+import org.lain.engine.script.compilation.compileBuild
 import org.lain.engine.server.ServerId
 import org.lain.engine.transport.packet.*
 import org.lain.engine.util.EngineLogger
@@ -57,6 +58,7 @@ class GameSession(
     val client: EngineClient,
     val luaContext: ClientLuaScriptEngine,
     build: Build,
+    val buildCompilationSettings: BuildCompilationSettings,
     val joinType: GameSessionJoinFlow.JoinType,
     var serverPlayState: ServerPlayState,
     val hintState: ClientHintState = ClientHintState(),
@@ -98,7 +100,7 @@ class GameSession(
     var acousticDebugVolumes = listOf<Pair<VoxelPos, Float>>()
     val movementManager = MovementManager(this)
     val chatBubbleList = ChatBubbleList(client.options)
-    val chatManager = ClientChat(this, build.namespaces.chatPipelines)
+    val chat = ClientChat(this, build.namespaces.chatPipelines)
 
     val skinSystem = SkinSystem(client.lookTextureManager)
     val mainPlayer = mainClientPlayerInstance(
@@ -131,7 +133,7 @@ class GameSession(
     val guide = Guide(this)
 
     init {
-        applyCompilation(build)
+        loadBuild(build)
         simulation.loadWorld(this.world)
 
         instantiatePlayer(mainPlayer)
@@ -171,18 +173,18 @@ class GameSession(
         inspectionMode = !inspectionMode
     }
 
-    fun applyCompilation(build: Build) {
-        simulation.applyCompilationResult(build)
+    fun loadBuild(build: Build) {
+        simulation.loadBuild(build)
         luaContext.setupClientGameSession(this)
         client.audioManager.invalidateCache()
         inventoryTab = build.inventoryTab
         client.platform.onCompiled(this, build.inventoryTab)
     }
 
-    fun recompile() {
+    fun recompileBuild() {
         try {
             client.moduleManager.composeModules(luaContext)
-            applyCompilation(luaContext.compileScriptsOrThrow())
+            loadBuild(compileBuild(buildCompilationSettings).successOrThrow())
         } catch (e: CompilationFailedException) {
             val errors = e.report.errors
             if (errors.isNotEmpty()) {
@@ -239,7 +241,7 @@ class GameSession(
     }
 
     fun tick() {
-        chatManager.tick()
+        chat.tick()
 
         movementManager.stamina = mainPlayer.stamina
         if (mainPlayer.has<SpawnMark>()) {
@@ -267,7 +269,7 @@ class GameSession(
 
     fun removeRemotePlayer(player: EnginePlayer) {
         if (!player.exists()) return
-        chatManager.typingPlayers.stop(player.id)
+        chat.typingPlayers.stop(player.id)
         with(world) { player.entity.clearPlayerRenderState(renderScene) }
         simulation.preparePlayerDestroy(player)
         simulation.destroyPlayer(player)

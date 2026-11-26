@@ -10,7 +10,9 @@ import org.lain.engine.player.character.CharacterData
 import org.lain.engine.player.character.ServerboundSelectedCharacter
 import org.lain.engine.player.character.EngineBackend
 import org.lain.engine.script.*
+import org.lain.engine.script.compilation.BuildCompilationSettings
 import org.lain.engine.script.compilation.CompilationFailedException
+import org.lain.engine.script.compilation.compileBuild
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.writeDefaultLuaEntrypointScript
 import org.lain.engine.transport.ServerTransportContext
@@ -52,23 +54,29 @@ class IntegratedEngineMinecraftServer(
                             .onFailure { entrypoint.delete() }
                             .getOrThrow()
                     }
-                    val namespacedStorage =
-                        ThreadSafeCompiledContents(CompiledNamespaces())
-                    val context = LuaScriptEngine(
-                        LuaScriptEngine.Dependencies(
-                            LuaScriptEngine.globals(),
-                            namespacedStorage,
-                            client.engine.luaDataStorage,
-                            client.engine.moduleManager,
-                            writeCompilationManifest = config.writeCompilationManifest,
-                        ), FileScriptSource(entrypoint)
+                    val namespacedStorage = ThreadSafeCompiledContents(CompiledNamespaces())
+                    val scriptsPath = FileSystem.scripts
+                    val dependencies = LuaScriptEngine.Dependencies(
+                        LuaScriptEngine.globals(),
+                        namespacedStorage,
+                        client.engine.luaDataStorage,
+                        client.engine.moduleManager,
+                        scriptsPath.path
                     )
-                    context.setup()
-                    val build = context.compileContents().successOrThrow()
+                    val scriptEngine = LuaScriptEngine(dependencies, FileScriptSource(entrypoint))
+                    scriptEngine.setup()
+                    val buildCompilationSettings = BuildCompilationSettings(
+                        scriptEngine,
+                        client.engine.moduleManager,
+                        FileSystem.compilationManifestFile(scriptsPath),
+                        config.writeCompilationManifest
+                    )
+                    val build = compileBuild(buildCompilationSettings).successOrThrow()
                     Dependencies(
                         server,
-                        context,
+                        scriptEngine,
                         client.engine.moduleManager,
+                        buildCompilationSettings,
                         build,
                         config,
                         namespacedStorage

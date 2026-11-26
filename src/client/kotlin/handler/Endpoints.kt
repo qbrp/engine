@@ -52,7 +52,7 @@ fun SessionPacketReceiver.runEndpoints() {
 
     registerGameSessionReceiver(CLIENTBOUND_SCRIPT_RECOMPILE_ENDPOINT) { gameSession ->
         if (scope == null) {
-            gameSession.recompile()
+            gameSession.recompileBuild()
         } else {
             gameSession.luaContext.reloadScript(scope!!)
         }

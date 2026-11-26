@@ -1,33 +1,19 @@
-local function head()
-    return engine.game_session.texture.look {
-        id = "typing",
-        title = "Typing look",
-        skin = { url = "https://example.com/typing.png" },
-        description = "Typing indicator",
-        base = false,
-    }
-end
-
 return {
-    resolve = function(context)
-        assert(context.pipeline.id == "test/speech")
-        assert(context.pipeline.name == "Speech")
-        assert(context.pipeline.color.red == 12)
-        assert(context.pipeline.indicator_range == 32)
-        assert(context.player_id == "00000000-0000-0000-0000-000000000001")
-        assert(context.player == nil or context.player.uuid == context.player_id)
-        return { text = "<gold>Typing speaker</gold>", head = head() }
+    entry = function(head)
+        return { text = "<gold>Typing speaker</gold>", head = head }
     end,
     hide = function()
         return nil
     end,
-    invalid_results = function()
+    invalid_results = function(head, wrong_userdata)
         return {
-            false,
-            {},
-            { text = 123, head = head() },
-            { text = "Missing head" },
-            { text = "Invalid head", head = {} },
+            scalar = false,
+            empty = {},
+            numeric_text = { text = 123, head = head },
+            missing_text = { head = head },
+            missing_head = { text = "Missing head" },
+            invalid_head = { text = "Invalid head", head = {} },
+            wrong_userdata = { text = "Wrong userdata", head = wrong_userdata },
         }
     end,
 }

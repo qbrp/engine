@@ -1,16 +1,13 @@
 package org.lain.engine.script.lua
 
 import org.lain.engine.EngineSimulation
+import org.lain.engine.item.toItemPrefabId
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.script.*
 import org.lain.engine.script.compilation.*
-import org.lain.engine.script.lua.compilation.CompilationContextTable
-import org.lain.engine.script.lua.compilation.LuaCompilationContext
-import org.lain.engine.script.lua.compilation.ReportsCollectorUserdataType
-import org.lain.engine.script.lua.compilation.compileBuildDraft
+import org.lain.engine.script.lua.compilation.*
 import org.lain.engine.script.lua.library.*
 import org.lain.engine.script.lua.library.ecs.*
-import org.lain.engine.util.Timestamp
 import org.lain.engine.util.file.FileSystem
 import org.lain.engine.world.World
 import org.luaj.vm2.*
@@ -32,7 +29,6 @@ open class LuaScriptEngine(
     val namespacedStorage get() = dependencies.namespacesStorage
     val globals get() = dependencies.globals
     val scriptsPath get() = dependencies.scriptsPath
-    var writeCompilationManifest = dependencies.writeCompilationManifest
 
     val logger = LoggerTable()
     val worldsList = LuaTable()
@@ -69,6 +65,7 @@ open class LuaScriptEngine(
     val acousticResultType = AcousticResultType()
     val colorUserdataType = ColorUserdataType()
     val colorLibrary = ColorLibrary()
+    val endpointUserdataType = createEndpointUserdataType()
 
     val engineTable = luaTable {
         "SCRIPTS_PATH"(scriptsPath)
@@ -108,6 +105,8 @@ open class LuaScriptEngine(
         setupTables()
         initialized = true
     }
+
+    protected open fun createEndpointUserdataType() = ServerEndpointUserdataType()
 
     context(context: CompilationContext)
     protected fun runEntrypoint(): LuaValue {
@@ -166,80 +165,39 @@ open class LuaScriptEngine(
         engineTable["modules"] = ModulesTable(dependencies.moduleManager)
     }
 
-    open fun listCallbackTypes() = CallbackType.typeList
-
-    fun compileContents(): CompilationOutcome = with(
-        LuaCompilationContext(
-            callbackTypes = listCallbackTypes().toList()
-        )
-    ) {
-        val start = Timestamp()
-        var manifestBuildDraft: BuildDraft? = null
-        var manifestLinkedNamespaces: Map<NamespaceId, Namespace> = emptyMap()
-
-        val outcome = try {
-            val buildDraft = compileBuildDraft(runEntrypoint().checktable())
-                .also {
-                    manifestBuildDraft = it
-                    it.validateNamespaces()
-                }
-
-            val linkedNamespaces = buildDraft.linkedNamespaces()
-                .also { manifestLinkedNamespaces = it }
-
-            val phases = buildDraft.phases.link(linkedNamespaces)
-
-            val report = exceptions.build()
-            if (report.hasErrors) {
-                CompilationOutcome.Failure(report)
-            } else {
-                CompilationOutcome.Success(
-                    Build(
-                        namespaces = CompiledNamespaces(linkedNamespaces),
-                        callbacks = Callbacks(buildDraft.callbacks),
-                        phases = phases,
-                        inventoryTab = buildDraft.inventoryTab,
-                        time = start.timeElapsed(),
-                    ),
-                    report
-                )
+    context(context: CompilationContext)
+    override fun compileBuildDraft(): BuildDraft {
+        val buildL = runEntrypoint().checktable()
+        val namespaces = buildL.get("namespaces").nullable()?.checktable()
+            ?.toList { it.checktable() }
+            ?.mapNotNull { namespace ->
+                compiledNamespacesList(namespace)
             }
-        } catch (_: CompilationAbortException) {
-            CompilationOutcome.Failure(exceptions.build())
-        }
+            ?.toMap()
+            ?: emptyMap()
+        val callbacks = buildL.get("listeners").nullable()?.checktable()
+            ?.retrieveCallbacks(context.settings.callbackTypes)
+            ?: emptyMap()
 
-        writeCompilationManifest(
-            outcome,
-            manifestBuildDraft,
-            manifestLinkedNamespaces,
+        val phases = compileTickPhasesDraft(buildL)
+
+        val inventoryTabEntries = buildL.get("inventory_tab").nullable()?.checktable()
+            ?.let {
+                it["entries"].checktable().toList {
+                    InventoryTab.Entry(
+                        it["prefab_id"].resolveIdReference().toItemPrefabId(),
+                        it["tooltip"]?.nullable()?.checktable()?.toList { it.tojstring() } ?: emptyList()
+                    )
+                }
+            }
+            ?: emptyList()
+
+        return BuildDraft(
+            callbacks = callbacks,
+            namespaces = namespaces,
+            phases = phases,
+            inventoryTab = InventoryTab(inventoryTabEntries),
         )
-
-        outcome
-    }
-
-    private fun writeCompilationManifest(
-        outcome: CompilationOutcome,
-        buildDraft: BuildDraft?,
-        linkedNamespaces: Map<NamespaceId, Namespace>,
-    ) {
-        if (!writeCompilationManifest) return
-
-        val file = dependencies.compilationManifestFile
-        runCatching {
-            compilationManifestOf(
-                outcome,
-                buildDraft,
-                dependencies.moduleManager.modules,
-                linkedNamespaces,
-            ).writeTo(file)
-        }.onSuccess {
-            ScriptEngine.LOGGER.info("Манифест компиляции сохранен в {}", file.path)
-        }.onFailure { exception ->
-            ScriptEngine.LOGGER.warn(
-                "Не удалось сохранить манифест компиляции в ${file.path}",
-                exception,
-            )
-        }
     }
 
     override fun createScriptComponent(value: ScriptValue, type: ScriptComponentType): ScriptComponent {
@@ -252,9 +210,6 @@ open class LuaScriptEngine(
         val dataStorage: LuaDataStorage,
         val moduleManager: ModuleManager,
         val scriptsPath: String = FileSystem.scripts.path,
-        val writeCompilationManifest: Boolean = true,
-        val compilationManifestFile: File =
-            FileSystem.compilationManifestFile(File(scriptsPath)),
     )
 
     data class RuntimeDependencies(

@@ -22,6 +22,8 @@ class TestServerTransportContext(
     ) {
     }
 
+    override fun unregisterServerReceiver(endpoint: Endpoint<*>) {}
+
     override fun unregisterAll() {}
 
     override fun <P : Packet> sendClientboundPacket(

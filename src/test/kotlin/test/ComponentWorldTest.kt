@@ -8,12 +8,16 @@ import org.lain.cyberia.ecs.Component
 import org.lain.cyberia.ecs.ComponentCollisionException
 import org.lain.cyberia.ecs.EntityId
 import org.lain.cyberia.ecs.componentTypeOf
-import org.lain.engine.bootstrap
 import org.lain.engine.data.PersistentId
 import org.lain.engine.data.PersistentIdComponent
 import org.lain.engine.data.persistentId
 import org.lain.engine.listKotlinComponentTypeEntries
 import org.lain.engine.server.replication.Changes
+import org.lain.engine.test.TestComponents.TestFifth
+import org.lain.engine.test.TestComponents.TestFourth
+import org.lain.engine.test.TestComponents.TestName
+import org.lain.engine.test.TestComponents.TestPosition
+import org.lain.engine.test.TestComponents.TestVelocity
 import org.lain.engine.util.ecs.*
 
 class ComponentWorldTest : EngineTest() {
@@ -431,20 +435,9 @@ class ComponentWorldTest : EngineTest() {
         assertTrue(buffer.isEmpty())
     }
 
-    private data class TestPosition(val x: Int) : Component
-    private data class TestVelocity(val x: Int) : Component
-    private data class TestName(val value: String) : Component
-    private data class TestFourth(val value: Int) : Component
-    private data class TestFifth(val value: Int) : Component
-
     private companion object {
         init {
-            bootstrap()
-            ComponentTypeRegistry.registerComponent<TestPosition>(id = "test/ecs/position")
-            ComponentTypeRegistry.registerComponent<TestVelocity>(id = "test/ecs/velocity")
-            ComponentTypeRegistry.registerComponent<TestName>(id = "test/ecs/name")
-            ComponentTypeRegistry.registerComponent<TestFourth>(id = "test/ecs/fourth")
-            ComponentTypeRegistry.registerComponent<TestFifth>(id = "test/ecs/fifth")
+            TestComponents.register()
         }
 
         val positionType = componentTypeOf(TestPosition::class).castIndexed()

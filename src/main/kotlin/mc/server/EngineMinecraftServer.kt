@@ -35,7 +35,7 @@ import org.lain.engine.script.ModuleManager
 import org.lain.engine.script.CompiledNamespaces
 import org.lain.engine.script.CompiledContentsAccess
 import org.lain.engine.script.compilation.Build
-import org.lain.engine.script.compilation.loadBuild
+import org.lain.engine.script.compilation.BuildCompilationSettings
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.server.EngineServer
 import org.lain.engine.server.Notification
@@ -89,6 +89,7 @@ abstract class EngineMinecraftServer(val dependencies: Dependencies) : ServerPla
         database,
         luaScriptEngine,
         timers,
+        dependencies.buildCompilationSettings
     )
     private val minecraftSystem = MinecraftSystem(this)
 
@@ -265,6 +266,7 @@ abstract class EngineMinecraftServer(val dependencies: Dependencies) : ServerPla
         val minecraftServer: MinecraftServer,
         val luaScriptEngine: LuaScriptEngine,
         val moduleManager: ModuleManager,
+        val buildCompilationSettings: BuildCompilationSettings,
         val build: Build,
         val config: ServerConfig = loadOrCreateServerConfig(),
         val namespacedStorage: CompiledContentsAccess,

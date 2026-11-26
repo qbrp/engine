@@ -9,7 +9,7 @@ require("core.util.reports")
 local declarations = require("core.composer.declarations")
 package.preload["chat_test.chat_pipelines"] = function()
     return declarations.multiple {
-        { id = "speech", name = "Speech", color = engine.color.rgb(12, 34, 56) },
+        { id = "speech", name = "Speech", color = engine.color.rgb(12, 34, 56), default = true },
     }
 end
 

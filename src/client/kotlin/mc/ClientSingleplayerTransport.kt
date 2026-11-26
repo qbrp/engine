@@ -41,6 +41,10 @@ class ClientSingleplayerTransport(
         CommonSingleplayerEndpointRegistry.clientListeners.clear()
     }
 
+    override fun <P : Packet> unregisterEndpoint(endpoint: Endpoint<P>) {
+        CommonSingleplayerEndpointRegistry.clientListeners.remove(endpoint.identifier)
+    }
+
     override fun <P : Packet> registerEndpoint(
         endpoint: Endpoint<P>,
         handler: ClientPacketHandler<P>
@@ -62,6 +66,10 @@ class ServerSingleplayerTransport(
 ) : ServerTransportContext {
     private val mainPlayer
         get() = client.gameSession?.mainPlayer
+
+    override fun unregisterServerReceiver(endpoint: Endpoint<*>) {
+        CommonSingleplayerEndpointRegistry.serverListeners.remove(endpoint.identifier)
+    }
 
     override fun <P : Packet> registerServerReceiver(
         endpoint: Endpoint<P>,

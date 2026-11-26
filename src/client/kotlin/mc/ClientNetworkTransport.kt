@@ -15,26 +15,29 @@ import org.lain.engine.util.nextIdFast
 class ClientNetworkTransport(
     private val engine: EngineClient
 ) : ClientTransport {
-    private val channels = mutableSetOf<Endpoint<*>>()
+    private val channels = mutableMapOf<String, Endpoint<*>>()
     private val ctx = ClientContext(engine)
 
     override fun unregisterAll() {
-        channels.forEach { ClientPlayNetworking.unregisterGlobalReceiver(it.minecraftIdentifier) }
+        channels.forEach { (_, endpoint) -> ClientPlayNetworking.unregisterGlobalReceiver(endpoint.minecraftIdentifier) }
         channels.clear()
+    }
+
+    override fun <P : Packet> unregisterEndpoint(endpoint: Endpoint<P>) {
+        val payload = PayloadRegistry.payloadOf(endpoint)
+        ClientPlayNetworking.unregisterGlobalReceiver(payload.id)
+        channels.remove(endpoint.identifier)
     }
 
     override fun <P : Packet> registerEndpoint(
         endpoint: Endpoint<P>,
         handler: ClientPacketHandler<P>
     ) {
-        check(ClientPlayNetworking.registerGlobalReceiver(PayloadRegistry.payloadOf(endpoint)) { payload, _ ->
-            if (endpoint in channels) {
-                payload.packet.handler(ctx)
-            }
-        }) {
-            "Обработчик пакета ${endpoint.identifier} уже зарегистрирован"
+        check(channels[endpoint.identifier] == null) { "Обработчик пакета ${endpoint.identifier} уже зарегистрирован" }
+        ClientPlayNetworking.registerGlobalReceiver(PayloadRegistry.payloadOf(endpoint)) { payload, _ ->
+            payload.packet.handler(ctx)
         }
-        channels += endpoint
+        channels[endpoint.identifier] = endpoint
     }
 
     override fun <P : Packet> sendServerboundPacket(

@@ -25,12 +25,7 @@ import org.luaj.vm2.LuaTable
 
 typealias CallbackRetrieveMap = Map<CallbackType<*, *>, Script<*, *>>
 
-data class LuaCompilationContext(
-    val callbackTypes: List<CallbackType<*, *>>,
-    override val exceptions: CompilationReportBuilder = CompilationReportBuilder(),
-) : CompilationContext
-
-context(context: LuaCompilationContext)
+context(context: CompilationContext)
 private inline fun <T> compileEntry(
     namespaceId: NamespaceId,
     kind: ContentType<*, *>,
@@ -57,11 +52,8 @@ private inline fun <T> compileEntry(
     }
 }
 
-context(
-    context: LuaCompilationContext,
-    luaScriptEngine: LuaScriptEngine
-)
-private fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDraft>? {
+context(context: CompilationContext, luaScriptEngine: LuaScriptEngine)
+fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDraft>? {
     val namespaceId = try {
         NamespaceId(
             namespaceL.get("id").nullable()?.tojstring()
@@ -84,6 +76,7 @@ private fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, Name
         val componentsL = namespaceL.get("components").nullable()?.checktable()
         val operationsL = namespaceL.get("operations").nullable()?.checktable()
         val systemsL = namespaceL.get("systems").nullable()?.checktable()
+        val endpointsL = namespaceL.get("endpoints").nullable()?.checktable()
         val soundEventsL = namespaceL.get("sound_events").nullable()?.checktable()
         val progressionAnimationsL = namespaceL.get("progression_animations").nullable()?.checktable()
         val equipmentSlotsL = namespaceL.get("equipment_slots").nullable()?.checktable()
@@ -230,6 +223,29 @@ private fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, Name
         )
 
         namespace.replace(
+            ContentType.STATIC_ENDPOINTS,
+            endpointsL?.toList { it.checktable() }
+                ?.mapNotNull { endpointL ->
+                    compileEntry(
+                        namespaceId,
+                        ContentType.STATIC_ENDPOINTS,
+                        endpointL
+                    ) {
+                        val id = endpointL["id"].resolveIdReference().toStaticEndpointId()
+                        val serverHandler = endpointL["server_handler"]?.let {
+                            LuaScript<ScriptContext.ServerEndpointHandler, ScriptValue>(luaScriptEngine, it.checkfunction())
+                        }
+                        val clientHandler = endpointL["client_handler"]?.let {
+                            LuaScript<ScriptContext.ClientEndpointHandler, ScriptValue>(luaScriptEngine, it.checkfunction())
+                        }
+                        id to StaticEndpoint(id, serverHandler, clientHandler)
+                    }
+                }
+                ?.toMap()
+                ?: emptyMap()
+        )
+
+        namespace.replace(
             ContentType.SOUND_EVENTS,
             soundEventsL?.toList { it.checktable() }
                 ?.mapNotNull { soundEventL ->
@@ -325,40 +341,6 @@ private fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, Name
         )
         null
     }
-}
-
-context(lua: LuaScriptEngine)
-fun LuaCompilationContext.compileBuildDraft(buildL: LuaTable): BuildDraft {
-    val namespaces = buildL.get("namespaces").nullable()?.checktable()
-        ?.toList { it.checktable() }
-        ?.mapNotNull { namespace ->
-            compiledNamespacesList(namespace)
-        }
-        ?.toMap()
-        ?: emptyMap()
-    val callbacks = buildL.get("listeners").nullable()?.checktable()
-        ?.retrieveCallbacks(callbackTypes)
-        ?: emptyMap()
-
-    val phases = compileTickPhasesDraft(buildL)
-
-    val inventoryTabEntries = buildL.get("inventory_tab").nullable()?.checktable()
-        ?.let {
-            it["entries"].checktable().toList {
-                InventoryTab.Entry(
-                    it["prefab_id"].resolveIdReference().toItemPrefabId(),
-                    it["tooltip"]?.nullable()?.checktable()?.toList { it.tojstring() } ?: emptyList()
-                )
-            }
-        }
-        ?: emptyList()
-
-    return BuildDraft(
-        callbacks = callbacks,
-        namespaces = namespaces,
-        phases = phases,
-        inventoryTab = InventoryTab(inventoryTabEntries),
-    )
 }
 
 context(ctx: LuaScriptEngine)

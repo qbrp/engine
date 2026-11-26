@@ -9,7 +9,9 @@ import org.lain.engine.player.EquipmentSlot
 import org.lain.engine.player.EquipmentSlotId
 import org.lain.engine.player.interaction.ProgressionAnimation
 import org.lain.engine.player.interaction.ProgressionAnimationId
+import org.lain.engine.script.compilation.Build
 import org.lain.engine.script.compilation.NamespaceDraft
+import org.lain.engine.server.EngineServer
 import org.lain.engine.world.SoundEvent
 import org.lain.engine.world.SoundEventId
 import kotlin.collections.component1
@@ -23,4 +25,8 @@ fun <K : Identifiable, V : Any> Map<NamespaceId, ContentRegistry>.collect(conten
         entries.putAll(namespace[contentType])
     }
     return entries
+}
+
+fun CompiledContentsAccess.loadBuild(build: Build) {
+    update(build.namespaces.with(BuiltinNamespaces.all))
 }

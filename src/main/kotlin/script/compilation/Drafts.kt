@@ -1,5 +1,6 @@
 package org.lain.engine.script.compilation
 
+import kotlinx.serialization.Serializable
 import org.lain.engine.script.*
 
 class NamespaceDraft : MutableContentRegistry()
@@ -17,6 +18,14 @@ data class ScriptSystemDraft(
         )
     }
 }
+
+@JvmInline
+@Serializable
+value class StaticEndpointId(val value: EngineId) : Identifiable {
+    override val engineId: EngineId get() = value
+}
+
+fun EngineId.toStaticEndpointId() = StaticEndpointId(this)
 
 data class SystemPhaseDraft(
     val name: String,

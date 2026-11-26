@@ -1,6 +1,8 @@
 package org.lain.engine.script
 
 import org.lain.engine.player.EnginePlayer
+import org.lain.engine.script.compilation.BuildDraft
+import org.lain.engine.script.compilation.CompilationContext
 import org.lain.engine.world.World
 import org.slf4j.LoggerFactory
 
@@ -10,6 +12,7 @@ interface ScriptEngine {
 
     fun updateModules(modules: Modules)
     fun onCompiled(contents: CompiledContents)
+    context(context: CompilationContext) fun compileBuildDraft(): BuildDraft
 
     fun tickPush(world: World)
     fun tickPull(world: World)
@@ -30,6 +33,8 @@ interface ScriptEngine {
         override fun reloadScript(moduleName: String) {}
         override fun updateModules(modules: Modules) {}
         override fun onCompiled(contents: CompiledContents) {}
+        context(context: CompilationContext)
+        override fun compileBuildDraft(): BuildDraft { throw NotImplementedError() }
 
         override fun tickPush(world: World) {}
         override fun tickPull(world: World) {}

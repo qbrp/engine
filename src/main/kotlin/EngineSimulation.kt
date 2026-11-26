@@ -11,7 +11,6 @@ import org.lain.engine.player.*
 import org.lain.engine.player.interaction.*
 import org.lain.engine.script.*
 import org.lain.engine.script.compilation.Build
-import org.lain.engine.script.compilation.loadBuild
 import org.lain.engine.server.replication.confirmProcessedPlayerInputsSystem
 import org.lain.engine.util.ecs.destroyIfExists
 import org.lain.engine.world.World
@@ -52,7 +51,7 @@ class EngineSimulation(
         return Thread.currentThread() === thread
     }
 
-    fun applyCompilationResult(result: Build) {
+    fun loadBuild(result: Build) {
         result.callbacks?.let { callbacks = it }
         namespacedStorage.loadBuild(result)
         worldsList.forEach { it.registerComponentTypes(namespacedStorage) }

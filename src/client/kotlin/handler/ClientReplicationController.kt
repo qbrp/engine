@@ -2,7 +2,7 @@ package org.lain.engine.client.handler
 
 import org.lain.cyberia.ecs.*
 import org.lain.engine.client.GameSession
-import org.lain.engine.client.transport.sendC2SPacket
+import org.lain.engine.client.transport.sendC2S
 import org.lain.engine.data.EntityResolver
 import org.lain.engine.data.PersistentId
 import org.lain.engine.data.PersistentIdComponent
@@ -213,7 +213,7 @@ class ClientReplicationController(
                             "incoming=${acceptance.baseRevision}->${acceptance.revision}",
                 )
                 if (targetsAwaitingResync.add(target)) {
-                    SERVERBOUND_REPLICATION_RESYNC_REQUEST_ENDPOINT.sendC2SPacket(
+                    SERVERBOUND_REPLICATION_RESYNC_REQUEST_ENDPOINT.sendC2S(
                         ReplicationResyncRequestPacket(target)
                     )
                 }

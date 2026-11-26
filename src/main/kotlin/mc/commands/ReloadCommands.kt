@@ -1,19 +1,16 @@
 package org.lain.engine.mc.commands
 
-import com.mojang.brigadier.builder.ArgumentBuilder
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.suggestion.SuggestionProvider
 import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
-import com.mojang.brigadier.tree.LiteralCommandNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.minecraft.commands.CommandSourceStack
-import org.lain.engine.server.protocolError
 import org.lain.engine.util.file.FileSystem
 import org.lain.engine.util.file.applyConfig
 import org.lain.engine.util.file.loadOrCreateServerConfig
@@ -34,7 +31,7 @@ fun ServerCommandDispatcher.registerEngineReloadCommands(dedicated: Boolean) {
                 .executeCatching { ctx ->
                     val moduleName = ctx.command.getString("path")
                     server.luaScriptEngine.reloadScript(moduleName)
-                    engine.handler.onScriptReloaded(moduleName)
+                    engine.handler.onScriptReload(moduleName)
                     ctx.sendFeedback("Модуль $moduleName перезагружен", true)
                     additional(ctx)
                 }
@@ -58,7 +55,7 @@ fun ServerCommandDispatcher.registerEngineReloadCommands(dedicated: Boolean) {
                 literal("compile")
                     .requires { it.hasPermission("re.compile") }
                     .executeCatching { ctx ->
-                        server.engine.recompileEngineContents(ctx.player)
+                        server.engine.recompileBuild(ctx.player)
                         ctx.sendFeedback("Контент скомпилирован", true)
                     }
                     .thenScript { ctx ->

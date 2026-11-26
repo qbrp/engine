@@ -13,8 +13,11 @@ import org.lain.engine.player.character.CharacterManager
 import org.lain.engine.player.interaction.tickTestAction
 import org.lain.engine.script.ModuleManager
 import org.lain.engine.script.CompiledContentsAccess
+import org.lain.engine.script.ScriptContext
+import org.lain.engine.script.compilation.Build
+import org.lain.engine.script.compilation.BuildCompilationSettings
 import org.lain.engine.script.compilation.CompilationFailedException
-import org.lain.engine.script.compilation.loadBuild
+import org.lain.engine.script.compilation.compileBuild
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.tickEntityInspection
 import org.lain.engine.server.replication.tickReplicationSystem
@@ -39,6 +42,7 @@ class EngineServer(
     val database: Database,
     val luaScriptEngine: LuaScriptEngine,
     val saveTimers: SaveTimers,
+    val buildCompilationSettings: BuildCompilationSettings
 ) : Executor, EngineSimulation.SimulationTickExtension, EngineSimulation.Settings {
     private val taskQueue = ConcurrentLinkedQueue<Runnable>()
 
@@ -79,10 +83,10 @@ class EngineServer(
         handler.invalidate()
     }
 
-    fun recompileEngineContents(player: EnginePlayer?) {
+    fun recompileBuild(player: EnginePlayer?) {
         val build = try {
             moduleManager.composeModules(luaScriptEngine)
-            luaScriptEngine.compileContents().successOrThrow()
+            compileBuild(buildCompilationSettings).successOrThrow()
         } catch (e: CompilationFailedException) {
             if (player != null) {
                 e.log()
@@ -95,6 +99,23 @@ class EngineServer(
         loadBuild(build)
     }
 
+    fun loadBuild(build: Build) {
+        simulation.loadBuild(build)
+        handler.onBuildRecompiled()
+        platform.onCompiled(namespacedStorage.get())
+        build.namespaces.endpoints.forEach { (id, staticEndpoint) ->
+            val endpoint = staticEndpoint.endpoint
+            endpoint.unregisterReceiver()
+            endpoint.registerReceiver { ctx ->
+                val player = playerStorage.get(ctx.sender) ?: return@registerReceiver
+                staticEndpoint.serverHandler?.execute(
+                    ScriptContext.ServerEndpointHandler(player, value)
+                )
+            }
+        }
+        build.log()
+    }
+
     override fun World.tickDaraPreparation() = with(platform) {
         handler.processHandlerTasks()
         taskQueue.flush { it.run() }
@@ -104,7 +125,6 @@ class EngineServer(
     override fun World.afterInteractions() {
         tickTestAction(chat)
         tickEntityInspection(handler) // Отсылаем слепок данных игроку
-        //updateHearing(player)
     }
 
     override fun World.afterOperations() = with(platform) {

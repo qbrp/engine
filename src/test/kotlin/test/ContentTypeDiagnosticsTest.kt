@@ -11,12 +11,19 @@ import org.lain.engine.script.InventoryTab
 import org.lain.engine.script.NamespaceId
 import org.lain.engine.script.compilation.BuildDraft
 import org.lain.engine.script.compilation.CompilationContext
-import org.lain.engine.script.compilation.CompilationReportBuilder
+import org.lain.engine.script.ModuleManager
+import org.lain.engine.script.ScriptEngine
+import org.lain.engine.script.compilation.BuildCompilationSettings
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 import org.lain.engine.script.compilation.NamespaceDraft
 import org.lain.engine.script.compilation.TickPhasesDraft
 import org.lain.engine.script.compilation.validateNamespaces
 
 class ContentTypeDiagnosticsTest {
+    @field:TempDir
+    lateinit var temporaryDirectory: Path
+
     @Test
     fun namespaceValidationUsesTheHolderContentType() {
         val contentType = ContentType<ChatPipelineId, String>(
@@ -32,9 +39,14 @@ class ContentTypeDiagnosticsTest {
             phases = TickPhasesDraft(null, null),
             inventoryTab = InventoryTab(emptyList()),
         )
-        val context = object : CompilationContext {
-            override val exceptions = CompilationReportBuilder()
-        }
+        val context = CompilationContext(
+            BuildCompilationSettings(
+                scriptEngine = ScriptEngine.Dummy,
+                moduleManager = ModuleManager(),
+                compilationManifestFile = temporaryDirectory.resolve("compilation-manifest.json").toFile(),
+                writeCompilationManifest = false,
+            )
+        )
 
         with(context) { build.validateNamespaces() }
 
