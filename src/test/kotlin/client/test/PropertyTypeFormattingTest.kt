@@ -48,9 +48,9 @@ class PropertyTypeFormattingTest {
         val editor = PropertyEditor("test", root, PropertyTree(emptyMap(), emptyMap(), types)) { _, _ -> }
 
         with(editor) {
-            assertEquals("Map<string, Сollection<Position>?>", types.getValue(mapId).formatString())
+            assertEquals("Map<String, Collection<Position>?>", types.getValue(mapId).formatString())
             assertEquals(
-                "Map<string, Сollection<org.lain.example.Position>?>",
+                "Map<String, Collection<org.lain.example.Position>?>",
                 types.getValue(mapId).formatString(fullName = true),
             )
             assertEquals("State", types.getValue(enumId).formatString())

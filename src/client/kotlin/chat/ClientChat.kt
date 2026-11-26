@@ -29,6 +29,7 @@ class ClientChat(
     override val chatBar: ChatBar = ChatBar(this)
     val hud by lazy { ChatField(gameSession) }
     val typingPlayers = TypingPlayers(gameSession)
+    val history = ChatHistory(this, gameSession.serverPlayState.chatHistory.toMutableList())
 
     override var spy: Boolean = false
         set(value) {
@@ -76,6 +77,8 @@ class ClientChat(
     }
 
     fun onTextInput(input: String) {
+        history.buffer = input
+
         if (input.isEmpty() || input.startsWith("/")) {
             endTyping()
             return
@@ -102,8 +105,9 @@ class ClientChat(
     }
 
     fun sendMessage(text: String) {
+        history.append()
         gameSession.handler.onChatInput(Literal(text), pipeline.id)
-        hud.selectedMessage = null
+        endTyping()
     }
 
     fun addMessage(message: ClientMessage) {

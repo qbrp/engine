@@ -36,7 +36,7 @@ data class TypingPlayer(
 }
 
 class TypingPlayers(private val gameSession: GameSession) {
-    private val chatManager get() = gameSession.chatManager
+    private val chatManager get() = gameSession.chat
     private val onlinePlayers get() = gameSession.onlinePlayers
     private val typing = mutableMapOf<PlayerId, TypingPlayer>()
 

@@ -73,7 +73,6 @@ class CharacterPersistenceTest : EngineTest() {
             server.playerPersistence.close()
             server.chunkPersistence.close()
         } finally {
-            server.chat.close()
             disconnectDatabase(server.database)
             previousTransport?.let { Injector.register<ServerTransportContext>(it) }
                 ?: Injector.unregister<ServerTransportContext>()

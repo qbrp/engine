@@ -7,9 +7,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.lain.cyberia.ecs.ComponentType
-import org.lain.engine.script.ContentHolder
+import org.lain.engine.script.ContentType
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.CompiledNamespaces
+import org.lain.engine.script.MutableContentRegistry
+import org.lain.engine.script.Namespace
+import org.lain.engine.script.NamespaceId
 import org.lain.engine.script.ScriptComponent
 import org.lain.engine.script.ScriptComponentId
 import org.lain.engine.script.ScriptComponentType
@@ -32,11 +35,11 @@ class LuaComponentStateTest : LuaScriptEngineTestBase() {
         health = componentType("lua_test/health")
         label = componentType("lua_test/label")
         lua = createLuaEngine("lua/component_state.lua")
-        lua.namespacedStorage.update(
-            CompiledNamespaces(
-                components = ContentHolder(mapOf(health.engineId to health, label.engineId to label)),
-            )
-        )
+        val registry = MutableContentRegistry().apply {
+            replace(ContentType.COMPONENTS, mapOf(health.engineId to health, label.engineId to label))
+        }
+        val namespaceId = NamespaceId("lua_test")
+        lua.namespacedStorage.update(CompiledNamespaces(mapOf(namespaceId to Namespace(namespaceId, registry.freeze()))))
         lua.componentLibrary.setupSimulation()
         functions = lua.globals.loadScript(lua.entrypoint).call().checktable()
     }

@@ -80,7 +80,7 @@ fun onKeyDeveloperMode(key: Int): Boolean = with(ClientMixin.getEngineClient()) 
                 val gameSession = gameSession ?: return@with true
                 val start = Timestamp()
                 repeat(100) {
-                    gameSession.chatManager.addMessage(
+                    gameSession.chat.addMessage(
                         LiteralSystemMessage(roundToInt(Math.random() * 999999).toString()),
                     )
                 }
@@ -98,7 +98,7 @@ fun onKeyDeveloperMode(key: Int): Boolean = with(ClientMixin.getEngineClient()) 
             } else if (key == GLFW.GLFW_KEY_5) {
                 val gameSession = gameSession ?: return@with true
                 playerPositionsMessage(gameSession.playerStorage, MinecraftClient.level ?: return@with true).forEach { message ->
-                    gameSession.chatManager.addMessage(LiteralSystemMessage(message))
+                    gameSession.chat.addMessage(LiteralSystemMessage(message))
                 }
             } else if (key == GLFW.GLFW_KEY_6) {
                 val gameRenderer = MinecraftClient.gameRenderer as GameRendererAccessor

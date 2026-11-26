@@ -167,9 +167,6 @@ class EngineMinecraftClient : ClientModInitializer, ClientPlatform.TickExtension
         val profiler = client.profiler
         profiler.push("engineClientTick")
 
-        ClientMixin.tick()
-        window.handleResize(engine)
-
         try {
             if (engine.ticks % 20L == 0L) {
                 itemGroup.updateIcon()

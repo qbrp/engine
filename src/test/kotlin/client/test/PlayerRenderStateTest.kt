@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.lain.cyberia.ecs.getComponent
 import org.lain.cyberia.ecs.setComponent
@@ -14,14 +13,12 @@ import org.lain.engine.client.render.player.PlayerRenderNode
 import org.lain.engine.client.render.player.clearPlayerRenderState
 import org.lain.engine.client.render.player.extractPlayerRenderState
 import org.lain.engine.client.render.scene.RenderScene
-import org.lain.engine.client.util.registerSceneComponents
 import org.lain.engine.player.EquipmentSlot
 import org.lain.engine.player.EquipmentSlotId
 import org.lain.engine.player.PlayerPart
 import org.lain.engine.script.EngineId
 import org.lain.engine.test.EngineTest
 import org.lain.engine.test.TestEngineSimulation
-import org.lain.engine.util.ecs.ComponentTypeRegistry
 import org.lain.engine.world.World
 import org.lain.engine.world.WorldId
 
@@ -106,14 +103,4 @@ class PlayerRenderStateTest : EngineTest() {
         assertTrue(scene.exists(unrelated))
     }
 
-    companion object {
-        @JvmStatic
-        @BeforeAll
-        fun registerRenderComponents() {
-            if (!ComponentTypeRegistry.isRegistered(PlayerExtraction::class)) {
-                ComponentTypeRegistry.registerSceneComponents()
-            }
-
-        }
-    }
 }

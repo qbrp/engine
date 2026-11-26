@@ -1,12 +1,13 @@
 package org.lain.engine.client.render.ui.chat
 
+import net.minecraft.client.gui.ComponentPath
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.narration.NarrationElementOutput
+import net.minecraft.client.gui.navigation.FocusNavigationEvent
 import net.minecraft.util.CommonColors
 import org.lain.engine.client.EngineClient
 import org.lain.engine.client.mc.MinecraftClient
-import org.lain.engine.client.mixin.chat.ChatScreenAccessor
 import org.lain.engine.client.render.HAND
 import org.lain.engine.client.render.ui.ColorMc
 import org.lain.engine.client.render.ui.drawEngineSprite
@@ -43,17 +44,7 @@ class HandStatusButtonWidget(val client: EngineClient, x: Int, y: Int, width: In
         client.gameSession?.apply { extendArm = !extendArm }
     }
 
-    override fun charTyped(codePoint: Char, modifiers: Int): Boolean {
-        return (MinecraftClient.screen as? ChatScreenAccessor)?.`engine$getChatField`()?.charTyped(codePoint, modifiers) ?: false
-    }
-
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
-        return (MinecraftClient.screen as? ChatScreenAccessor)?.`engine$getChatField`()?.keyPressed(keyCode, scanCode, modifiers) ?: false
-    }
-
-    override fun keyReleased(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
-        return (MinecraftClient.screen as? ChatScreenAccessor)?.`engine$getChatField`()?.keyReleased(keyCode, scanCode, modifiers) ?: false
-    }
+    override fun nextFocusPath(event: FocusNavigationEvent): ComponentPath? = null
 
     override fun updateWidgetNarration(narrationElementOutput: NarrationElementOutput) {}
 }

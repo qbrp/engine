@@ -1,13 +1,12 @@
 package org.lain.engine.client.chat
 
 import org.lain.engine.chat.ChatChannelId
-import org.lain.engine.client.render.ui.chat.ChatBarUi
 
 data class ChatBarSection(
     val channel: ChatChannel,
-    var hide: Boolean,
-    var unread: Boolean,
-    var mentioned: Boolean
+    var hide: Boolean = false,
+    var unread: Boolean = false,
+    var mentioned: Boolean = false
 ) {
     fun toggleHide() {
         hide = !hide
@@ -21,8 +20,9 @@ data class ChatBarSection(
 }
 
 class ChatBar(val chat: ClientChat) {
-    val sections = mutableMapOf<ChatChannelId, ChatBarSection>()
-    val ui: ChatBarUi = ChatBarUi(this)
+    val sections = mutableMapOf<ChatChannelId, ChatBarSection>(
+        SYSTEM_CHANNEL.id to ChatBarSection(SYSTEM_CHANNEL)
+    )
 
     fun isHidden(channelId: ChatChannelId) = sections[channelId]?.hide == true
 

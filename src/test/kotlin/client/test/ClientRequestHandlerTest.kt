@@ -162,6 +162,8 @@ class ClientRequestHandlerTest {
 
         override fun unregisterAll() = Unit
 
+        override fun <P : Packet> unregisterEndpoint(endpoint: Endpoint<P>) = Unit
+
         override fun <P : Packet> registerEndpoint(endpoint: Endpoint<P>, handler: ClientPacketHandler<P>) = Unit
 
         override fun <P : Packet> sendServerboundPacket(endpoint: Endpoint<P>, packet: P) = onSend()

@@ -19,6 +19,7 @@ import org.lain.engine.client.render.player.CharacterSkin
 import org.lain.engine.client.render.player.getRenderNode
 import org.lain.engine.client.render.ui.DiscordAuthorizationScreen
 import org.lain.engine.client.render.ui.EngineTitleMenu
+import org.lain.engine.client.render.ui.chat.ChatInputScreen
 import org.lain.engine.client.resources.MeshModel
 import org.lain.engine.client.util.getClientItem
 import org.lain.engine.data.PersistentIdComponent
@@ -44,10 +45,7 @@ object ClientMixin {
     private val minecraftClient by injectMinecraftClient()
     private val transformationRenderInstances = ArrayDeque<TransformationRenderInstance>()
     private var mainPlayerHearing: Hearing? = null
-    var chatClipboardCopyTicksElapsed = 0
     var takeOffEquipPressed = false
-
-    fun shouldFocusChatIfNot() = false // раньше здесь была логика рабочего стола
 
     fun canCloseLevelLoadingScreen() = client.joinFlow?.canCloseLevelLoadingScreen ?: false
 
@@ -71,15 +69,11 @@ object ClientMixin {
     fun getEngineClient() = client
 
     fun playPendingVoiceBlipSounds() {
-        //client.gameSession?.chatManager?.voiceBlipManager?.playPendingSounds()
+        //client.gameSession?.chat?.voiceBlipManager?.playPendingSounds()
     }
 
     fun onDisconnect() {
         minecraftClient.onDisconnect()
-    }
-
-    fun tick() {
-        chatClipboardCopyTicksElapsed += 1
     }
 
     fun onSetWorldProjectionMatrix() {
@@ -172,6 +166,17 @@ object ClientMixin {
             mirrorX,
         )
     }
+
+    fun clearMessages() {
+        client.gameSession?.chat?.clearMessages()
+    }
+
+    fun openChatInputScreen(initial: String) {
+        createChatInputScreen(initial)?.let { MinecraftClient.setScreen(it) }
+    }
+
+    fun createChatInputScreen(initial: String): ChatInputScreen? =
+        client.gameSession?.chat?.let { ChatInputScreen(it, initial) }
 
     fun getTooltip(engineItem: EngineItem, advanced: Boolean): List<String> {
         with(client.gameSession?.world ?: return emptyList()) {
@@ -300,11 +305,6 @@ object ClientMixin {
 
     fun onClientPlayerEntityInitialized(entity: AbstractClientPlayer) {
         replacePlayerMinecraftState(entity)
-    }
-
-    fun sendChatMessage(content: String) {
-        val gameSession = client.gameSession ?: return
-        gameSession.chatManager.sendMessage(content)
     }
 
     fun getCamera() = client.camera

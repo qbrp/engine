@@ -108,7 +108,7 @@ class MinecraftEngineClientPlatform(
     }
 
     override fun onWorkspaceMenuOpen(gameSession: GameSession) {
-        gameSession.chatManager.addMessage(
+        gameSession.chat.addMessage(
             LiteralSystemMessage(
                 "Рабочий стол временно не поддерживается. WIP..."
             )

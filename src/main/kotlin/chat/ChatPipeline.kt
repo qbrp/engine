@@ -26,6 +26,12 @@ data class ChatPipeline(
     val default: Boolean
 )
 
+data class ChatPipelineHotkey(
+    val key: Int,
+    val control: Boolean,
+    val alt: Boolean
+)
+
 @Serializable
 data class ChatPipelineAvailability(
     val pipelines: MutableMap<ChatPipelineId, Boolean>

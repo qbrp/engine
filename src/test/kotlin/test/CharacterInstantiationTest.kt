@@ -18,11 +18,9 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
-import org.lain.cyberia.ecs.Component
 import org.lain.cyberia.ecs.setComponent
 import org.lain.engine.data.EntityPersistenceData
 import org.lain.engine.data.ComponentSnapshot
@@ -93,7 +91,7 @@ import org.lain.engine.transport.packet.DeveloperModeStatus
 import org.lain.engine.transport.packet.ReplicationPacket
 import org.lain.engine.util.Color
 import org.lain.engine.util.Injector
-import org.lain.engine.util.ecs.ComponentTypeRegistry
+import org.lain.engine.test.TestComponents.TestPlayerInventory
 import org.lain.engine.util.math.MutableEVec3
 import org.lain.engine.world.Location
 import org.lain.engine.world.World
@@ -131,7 +129,6 @@ class CharacterInstantiationTest : EngineTest() {
             server.playerPersistence.close()
             server.chunkPersistence.close()
         } finally {
-            server.chat.close()
             disconnectDatabase(server.database)
             previousTransport?.let { Injector.register<ServerTransportContext>(it) }
                 ?: Injector.unregister<ServerTransportContext>()
@@ -763,16 +760,6 @@ class CharacterInstantiationTest : EngineTest() {
     private fun confirmations(): List<CharacterApplyConfirmationPacket> =
         (Injector.resolve<ServerTransportContext>() as TestServerTransportContext).sentPackets
             .mapNotNull { it.packet as? CharacterApplyConfirmationPacket }
-
-    private data class TestPlayerInventory(val contents: String = "") : Component
-
-    companion object {
-        @JvmStatic
-        @BeforeAll
-        fun registerTestComponents() {
-            ComponentTypeRegistry.registerComponent<TestPlayerInventory>(id = "test/player_inventory")
-        }
-    }
 
     private class CharacterTestPlatform : ServerPlatform {
         val serializedPlayers = mutableListOf<PlayerId>()

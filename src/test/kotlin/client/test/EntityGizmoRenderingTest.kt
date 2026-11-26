@@ -3,18 +3,15 @@ package org.lain.engine.client.test
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.lain.cyberia.ecs.*
 import org.lain.engine.client.render.scene.RenderScene
 import org.lain.engine.client.render.world.EntityGizmo
 import org.lain.engine.client.render.world.extractEntityGizmos
-import org.lain.engine.client.util.registerSceneComponents
 import org.lain.engine.data.CustomPersistentId
 import org.lain.engine.data.PersistentIdComponent
 import org.lain.engine.test.EngineTest
 import org.lain.engine.test.TestEngineSimulation
-import org.lain.engine.util.ecs.ComponentTypeRegistry
 import org.lain.engine.util.math.ImmutableEVec3
 import org.lain.engine.util.math.MutableEVec3
 import org.lain.engine.world.Location
@@ -121,13 +118,4 @@ class EntityGizmoRenderingTest : EngineTest() {
     private fun color(id: String): Color =
         Color.getHSBColor((id.hashCode().toUInt().toLong() % 360).toFloat() / 360f, 0.65f, 0.9f)
 
-    companion object {
-        @JvmStatic
-        @BeforeAll
-        fun registerRenderComponents() {
-            if (!ComponentTypeRegistry.isRegistered(EntityGizmo::class)) {
-                ComponentTypeRegistry.registerSceneComponents()
-            }
-        }
-    }
 }

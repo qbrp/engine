@@ -16,7 +16,6 @@ import org.lain.engine.player.EnginePlayer
 import org.lain.engine.player.PlayerId
 import org.lain.engine.player.PlayerInstantiateSettings
 import org.lain.engine.player.Username
-import org.lain.engine.player.VoiceApparatus
 import org.lain.engine.player.require
 import org.lain.engine.player.serverPlayerInstance
 import org.lain.engine.player.set
@@ -80,7 +79,6 @@ class PlayerPersistenceTest : EngineTest() {
             server.playerPersistence.close()
             server.chunkPersistence.close()
             server.characterManager.close()
-            server.chat.close()
         }
     }
 
@@ -112,7 +110,6 @@ class PlayerPersistenceTest : EngineTest() {
             server.playerPersistence.close()
             server.chunkPersistence.close()
             server.characterManager.close()
-            server.chat.close()
         }
     }
 
@@ -129,8 +126,6 @@ class PlayerPersistenceTest : EngineTest() {
                         customName = null,
                         speedIntention = 0f,
                         stamina = 1f,
-                        voiceApparatus = VoiceApparatus(1f),
-                        voiceLoose = null,
                         usedCharacters = setOf(characterId),
                     ),
                     emptyList(),
@@ -144,7 +139,6 @@ class PlayerPersistenceTest : EngineTest() {
             server.playerPersistence.close()
             server.chunkPersistence.close()
             server.characterManager.close()
-            server.chat.close()
         }
     }
 

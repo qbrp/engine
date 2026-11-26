@@ -49,7 +49,6 @@ class TransactionContextTest : EngineTest() {
     @AfterEach
     fun teardown() {
         runBlocking { server.chunkPersistence.close() }
-        server.chat.close()
     }
 
     @Test

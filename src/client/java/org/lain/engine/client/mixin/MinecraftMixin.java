@@ -2,6 +2,7 @@ package org.lain.engine.client.mixin;
 
 import com.daqem.yamlconfig.client.gui.screen.ConfigScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -9,12 +10,14 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import org.jetbrains.annotations.Nullable;
 import org.lain.engine.client.mc.ClientMixin;
+import org.lain.engine.client.mixin.hud.ChatScreenMixin;
 import org.lain.engine.client.mixin.screen.TitleScreenAccessor;
 import org.lain.engine.client.render.ui.EngineTitleMenu;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -37,6 +40,16 @@ public abstract class MinecraftMixin {
     @Shadow
     @org.jspecify.annotations.Nullable
     public ClientLevel level;
+
+    @ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
+    private @Nullable Screen engine$replaceChatScreen(@Nullable Screen screen) {
+        if (screen instanceof ChatScreen chatScreen) {
+            String initial = ((ChatScreenMixin) chatScreen).engine$getInitial();
+            Screen replacement = ClientMixin.INSTANCE.createChatInputScreen(initial);
+            if (replacement != null) return replacement;
+        }
+        return screen;
+    }
 
     @Inject(
             method = "setScreen",

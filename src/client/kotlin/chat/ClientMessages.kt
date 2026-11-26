@@ -4,6 +4,7 @@ import org.lain.engine.chat.*
 import org.lain.engine.client.script.LookTextureReference
 import org.lain.engine.player.PlayerId
 import org.lain.engine.util.Color
+import org.lain.engine.util.ecs.ComponentState
 
 data class ClientMessage(
     val text: MessageText,
@@ -15,6 +16,7 @@ data class ClientMessage(
     val background: Color? = null,
     val typewriterEffect: TypewriterEffect? = null,
     val id: MessageId,
+    val componentState: ComponentState = ComponentState(),
     var repeat: Int = 1,
 ) {
     val backgroundColorInt = background?.integer

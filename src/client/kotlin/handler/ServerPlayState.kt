@@ -6,6 +6,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
+import org.lain.engine.client.chat.ChatHistory
+import org.lain.engine.client.chat.ChatHistoryEntry
+import org.lain.engine.client.chat.ClientChat
 import org.lain.engine.client.render.player.CharacterSceneSnapshot
 import org.lain.engine.data.polymorphicComponentSerializer
 import org.lain.engine.player.character.CharacterSource
@@ -20,7 +23,8 @@ data class LocalCharacter(
 @Serializable
 data class ServerPlayState(
     val character: CharacterSource?,
-    val characters: Map<CharacterSource, Character>
+    val characters: Map<CharacterSource, Character>,
+    val chatHistory: List<ChatHistoryEntry> = emptyList()
 ) {
     @Serializable
     data class Character(
@@ -40,12 +44,12 @@ data class ServerPlayState(
         )
     }
 
-    suspend fun save(server: ServerId) = withContext(Dispatchers.IO) {
+    suspend fun save(server: ServerId, chat: ClientChat) = withContext(Dispatchers.IO) {
         val file = resolveFile(server)
         if (!file.exists()) {
             file.createNewFile()
         }
-        file.writeText(JSON.encodeToString<ServerPlayState>(this@ServerPlayState))
+        file.writeText(JSON.encodeToString<ServerPlayState>(copy(chatHistory = chat.history.entries)))
     }
 
     companion object {

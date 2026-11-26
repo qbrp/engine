@@ -10,7 +10,6 @@ import net.minecraft.resources.ResourceLocation
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.lain.cyberia.ecs.Component
@@ -22,7 +21,6 @@ import org.lain.engine.client.render.scene.LightSample
 import org.lain.engine.client.render.scene.RenderEntityReferences
 import org.lain.engine.client.render.scene.RenderSceneSnapshot
 import org.lain.engine.client.render.scene.RenderStateSnapshot
-import org.lain.engine.client.util.registerSceneComponents
 import org.lain.engine.data.polymorphicComponentSerializer
 import org.lain.engine.player.ArmPose
 import org.lain.engine.player.EquipmentSlot
@@ -32,7 +30,6 @@ import org.lain.engine.script.EngineId
 import org.lain.engine.script.CompiledNamespaces
 import org.lain.engine.script.ThreadSafeCompiledContents
 import org.lain.engine.test.EngineTest
-import org.lain.engine.util.ecs.ComponentTypeRegistry
 import org.lain.cyberia.ecs.EntityId
 
 class RenderSceneSnapshotTest : EngineTest() {
@@ -178,18 +175,6 @@ class RenderSceneSnapshotTest : EngineTest() {
         )
     }
 
-    companion object {
-        @JvmStatic
-        @BeforeAll
-        fun registerRenderComponents() {
-            if (!ComponentTypeRegistry.isRegistered(PlayerRenderNode::class)) {
-                ComponentTypeRegistry.registerSceneComponents()
-            }
-            if (!ComponentTypeRegistry.isRegistered(SnapshotTestLinks::class)) {
-                ComponentTypeRegistry.registerComponent<SnapshotTestLinks>(isSavable = true, id = "test/renderlinks")
-            }
-        }
-    }
 }
 
 @Serializable

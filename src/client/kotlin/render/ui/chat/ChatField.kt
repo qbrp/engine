@@ -5,8 +5,6 @@ import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.PlayerFaceRenderer
 import net.minecraft.client.gui.screens.ChatScreen
-import net.minecraft.client.multiplayer.ClientPacketListener
-import net.minecraft.client.resources.PlayerSkin
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.resources.ResourceLocation
@@ -52,7 +50,7 @@ class ChatField(val gameSession: GameSession) {
     private val options get() = client.options
     private val width get() = options.chatWidth.toFloat()
     private val window = client.window
-    private val chatManager = gameSession.chatManager
+    private val chatManager = gameSession.chat
 
     private val context = ChatContext(chatManager, options, MessageText.FONT, this)
 
@@ -72,7 +70,8 @@ class ChatField(val gameSession: GameSession) {
     private var focused = false
     private var viewportTop = 0f
     private var viewportBottom = 0f
-    var selectedMessage: ClientMessage? = null
+
+    private val chatInputScreen get() = MinecraftClient.screen as? ChatInputScreen
 
     val fadeMessages get() = !focused
 
@@ -117,7 +116,6 @@ class ChatField(val gameSession: GameSession) {
         }
         addedTicks.remove(id)
         visibleMessages.clear()
-        if (selectedMessage?.id == id) selectedMessage = null
     }
 
     fun clearMessages() {
@@ -125,7 +123,6 @@ class ChatField(val gameSession: GameSession) {
         addedTicks.clear()
         visibleMessages.clear()
         totalHeight = 0f
-        selectedMessage = null
         resetScroll()
     }
 
@@ -226,7 +223,7 @@ class ChatField(val gameSession: GameSession) {
                     mouseX in 0f..<width &&
                             mouseY >= topY &&
                             mouseY < currentY
-                val isSelected = selectedMessage?.id == message.message.id
+                val isSelected = chatInputScreen?.selectedMessage?.id == message.message.id
 
                 guiGraphics.pose().pushPose()
                 guiGraphics.pose().translate(0f, topY, 0f)
@@ -325,10 +322,6 @@ fun GuiGraphics.drawChatString(
     } finally {
         pose().popPose()
     }
-}
-
-fun drawChatFace(guiGraphics: GuiGraphics, skin: PlayerSkin, x: Float, y: Float, color: Int) {
-    drawChatFace(guiGraphics, skin.texture, x, y, color)
 }
 
 fun drawChatFace(guiGraphics: GuiGraphics, texture: ResourceLocation, x: Float, y: Float, color: Int) {

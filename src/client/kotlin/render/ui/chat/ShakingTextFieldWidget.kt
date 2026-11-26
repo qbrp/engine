@@ -5,7 +5,6 @@ import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.EditBox
 import org.lain.engine.chat.ChatPipeline
 import org.lwjgl.glfw.GLFW
-import org.lain.engine.client.mc.chat.MinecraftChat
 import org.lain.engine.client.mc.parseMiniMessageClient
 import org.lain.engine.mc.Text
 import org.lain.engine.util.Color
@@ -48,11 +47,7 @@ open class ShakingTextFieldWidget(private val textRenderer: Font, x: Int, y: Int
     override fun renderWidget(context: GuiGraphics, mouseX: Int, mouseY: Int, deltaTicks: Float) {
         tickAnimation(deltaTicks)
         context.pose().pushPose()
-        context.pose().translate(
-            MinecraftChat.getRandomShakeTranslation().toDouble(),
-            MinecraftChat.getRandomShakeTranslation().toDouble(),
-            0.0
-        )
+        // здесь была логика randomShakeTranslation
         super.renderWidget(context, mouseX, mouseY, deltaTicks)
         context.pose().popPose()
 
@@ -70,24 +65,5 @@ open class ShakingTextFieldWidget(private val textRenderer: Font, x: Int, y: Int
                 color
             )
         }
-    }
-
-
-    override fun charTyped(codePoint: Char, modifiers: Int): Boolean {
-        return if (super.charTyped(codePoint, modifiers)) {
-            MinecraftChat.chatManager?.onTextInput(this.value)
-            MinecraftChat.updateChatInput(value)
-            true
-        } else {
-            false
-        }
-    }
-
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
-        val result = super.keyPressed(keyCode, scanCode, modifiers)
-        if (keyCode == GLFW.GLFW_KEY_BACKSPACE || keyCode == GLFW.GLFW_KEY_DELETE) {
-            MinecraftChat.chatManager?.onTextInput(this.value)
-        }
-        return result
     }
 }

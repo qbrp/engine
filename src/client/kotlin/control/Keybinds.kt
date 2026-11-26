@@ -43,7 +43,7 @@ val TOGGLE_CHAT_SPY = KeybindSettings(
     id = KeybindId("toggle-spy"),
     key = GLFW.GLFW_KEY_N,
     onPress = { client ->
-        client.gameSession?.chatManager?.toggleSpy()
+        client.gameSession?.chat?.toggleSpy()
     }
 )
 
@@ -52,7 +52,7 @@ val TOGGLE_CHAT_ALLHEAR = KeybindSettings(
     id = KeybindId("toggle-all-hear"),
     key = GLFW.GLFW_KEY_J,
     onPress = { client ->
-        client.gameSession?.chatManager?.toggleAllhear()
+        client.gameSession?.chat?.toggleAllhear()
     }
 )
 
@@ -61,7 +61,7 @@ val TOGGLE_CHAT_TYPING_INDICATOR = KeybindSettings(
     id = KeybindId("toggle-typing-indicator"),
     key = GLFW.GLFW_KEY_K,
     onPress = { client ->
-        client.gameSession?.chatManager?.toggleTypingIndicator()
+        client.gameSession?.chat?.toggleTypingIndicator()
     }
 )
 
