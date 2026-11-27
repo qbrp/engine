@@ -12,6 +12,7 @@ import org.lain.engine.item.ItemProgressionAnimations
 import org.lain.engine.player.PlayerStorage
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.FileScriptSource
+import org.lain.engine.script.ResourceScriptSource
 import org.lain.engine.script.ModuleManager
 import org.lain.engine.script.CompiledNamespaces
 import org.lain.engine.script.CompiledContentsAccess
@@ -77,7 +78,9 @@ fun setupTestEngineServer(
     scriptsPath.mkdirs()
     val entrypoint = scriptsPath.resolve("entrypoint.lua")
     val moduleManager = ModuleManager()
-    entrypoint.createNewFile()
+    ResourceScriptSource("lua/empty.lua").open().use { source ->
+        entrypoint.outputStream().use { target -> source.copyTo(target) }
+    }
     val luaScriptEngine = LuaScriptEngine(
         LuaScriptEngine.Dependencies(
             LuaScriptEngine.globals(),
