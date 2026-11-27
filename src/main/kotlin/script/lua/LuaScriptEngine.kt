@@ -66,6 +66,7 @@ open class LuaScriptEngine(
     val colorUserdataType = ColorUserdataType()
     val colorLibrary = ColorLibrary()
     val endpointUserdataType = createEndpointUserdataType()
+    val chatPipelineUserdataType = ChatPipelineUserdataType()
 
     val engineTable = luaTable {
         "SCRIPTS_PATH"(scriptsPath)

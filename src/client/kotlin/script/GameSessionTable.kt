@@ -9,4 +9,5 @@ fun GameSessionTable(gameSession: GameSession) = luaTable {
     "main_player"(gameSession.mainPlayer.coerceToLua())
     "audio"(lua.audioLibrary.library)
     "texture"(lua.textureLibrary)
+    "chat"(ChatTable(gameSession.chat))
 }

@@ -90,7 +90,7 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
             chatPipelinesL?.toList { it.checktable() }
                 ?.mapNotNull { pipeline ->
                     compileEntry(namespaceId, ContentType.CHAT_PIPELINES, pipeline) {
-                        val id = ChatPipelineId(pipeline["id"].resolveIdReference().full)
+                        val id = ChatPipelineId(pipeline["id"].resolveIdReference())
                         id to ChatPipeline(
                             id = id,
                             name = pipeline["name"].checkjstring(),

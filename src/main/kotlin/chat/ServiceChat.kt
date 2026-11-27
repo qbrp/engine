@@ -2,6 +2,7 @@ package org.lain.engine.chat
 
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.player.PlayerId
+import org.lain.engine.script.EngineId
 import org.lain.engine.server.EngineServer
 import org.lain.engine.util.Color
 import org.lain.engine.util.LRUCache
@@ -30,7 +31,7 @@ class ServiceChat(private val server: EngineServer) {
                 null
             }
         }
-        channelsMap = settings.channels.associateBy { ChatPipelineId(it.id.toString()) }
+        channelsMap = settings.channels.associateBy { ChatPipelineId(EngineId(it.id.value)) }
     }
 
     fun getChannel(id: ChatPipelineId): ServiceChatChannel? {

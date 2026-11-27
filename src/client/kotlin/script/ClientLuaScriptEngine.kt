@@ -13,7 +13,6 @@ import org.lain.engine.script.lua.library.EndpointUserdataType
 import org.lain.engine.script.lua.library.coerceToLua
 import org.lain.engine.script.lua.library.luaEntity
 import org.lain.engine.script.lua.library.luaWorld
-import org.lain.engine.script.lua.library.toLuaValue
 import org.lain.engine.script.lua.luaTable
 import org.lain.engine.script.lua.toScriptValue
 import org.lain.engine.transport.Endpoint
@@ -46,7 +45,7 @@ class ClientLuaScriptEngine(
                 }
             }
             is ClientScriptContext.TypingIndicatorEntryResolving -> luaTable {
-                "pipeline"(context.pipeline.toLuaValue())
+                "pipeline"(context.pipeline.coerceToLua())
                 "player_id"(context.playerId.toString())
                 "player"(context.player?.coerceToLua() ?: NIL)
             }

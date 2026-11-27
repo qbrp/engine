@@ -13,7 +13,6 @@ import org.lain.engine.script.lua.library.coerceToLua
 import org.lain.engine.script.lua.library.luaId
 import org.lain.engine.script.lua.library.luaEntity
 import org.lain.engine.script.lua.library.luaWorld
-import org.lain.engine.script.lua.library.toLuaValue
 import org.lain.engine.util.math.asMutableVec3
 import org.lain.engine.util.text.asString
 import org.luaj.vm2.LuaTable
@@ -105,7 +104,7 @@ internal fun ScriptContext.toLuaValue(): LuaValue = when(this) {
     is ScriptContext.ChatInput -> luaTable {
         "player"(player.coerceToLua())
         "text"(text.asString())
-        "pipeline"(pipeline.toLuaValue())
+        "pipeline"(pipeline.coerceToLua())
     }
 
     is ScriptContext.ServerEndpointHandler -> luaTable {

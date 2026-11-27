@@ -14,12 +14,15 @@ import net.minecraft.client.gui.narration.NarrationElementOutput
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.network.chat.Style
+import net.minecraft.util.ColorRGBA
 import net.minecraft.util.StringUtil
 import org.apache.commons.lang3.StringUtils
 import org.lain.engine.chat.ChatPipelineHotkey
 import org.lain.engine.client.chat.ClientChat
 import org.lain.engine.client.chat.ClientMessage
 import org.lain.engine.client.mc.MinecraftClient
+import org.lain.engine.client.render.ui.ColorMc
+import org.lain.engine.util.Color
 
 open class ChatInputScreen(val chat: ClientChat, private var initialText: String) :
     AbstractScreen(Component.translatable("chat_screen.title")) {
@@ -38,7 +41,12 @@ open class ChatInputScreen(val chat: ClientChat, private var initialText: String
 
     private val inputHeight by lazy { font.lineHeight * VISIBLE_INPUT_LINES + 8 }
 
-    private abstract inner class InputState {
+    fun getBgPipelineColor(): Int {
+        val base = Color(MinecraftClient.options.getBackgroundColor(Int.MIN_VALUE))
+        return base.blend(chat.pipeline.color.rgb, 0.15f).integer
+    }
+
+    private abstract class InputState {
         abstract val text: String
         open val focusTarget: GuiEventListener? get() = null
         abstract fun setText(text: String): Boolean
@@ -190,7 +198,7 @@ open class ChatInputScreen(val chat: ClientChat, private var initialText: String
                 override fun renderBackground(graphics: GuiGraphics) {
                     graphics.fill(
                         -2, 0, screenWidth - 4, inputHeight,
-                        MinecraftClient.options.getBackgroundColor(Int.MIN_VALUE)
+                        getBgPipelineColor()
                     )
                     if (hasInputValidationErrors()) {
                         super.renderBackground(graphics)
@@ -323,6 +331,16 @@ open class ChatInputScreen(val chat: ClientChat, private var initialText: String
 
         if (inputState.keyPressed(keyCode, scanCode, modifiers)) return true
 
+        if (keyCode == InputConstants.KEY_TAB) {
+            val currentTabRollIdx = chat.tabRoll.indexOf(chat.pipeline).takeIf { it != -1 } ?: (chat.lastTabRollIdx - 1)
+            var tabRollIdx = currentTabRollIdx + 1
+            if (tabRollIdx > chat.tabRoll.lastIndex) {
+                tabRollIdx = 0
+            }
+            chat.pipeline = chat.tabRoll[tabRollIdx]
+            chat.lastTabRollIdx = tabRollIdx
+        }
+
         return super.keyPressed(keyCode, scanCode, modifiers)
     }
 
@@ -407,7 +425,7 @@ open class ChatInputScreen(val chat: ClientChat, private var initialText: String
 
         if (message.startsWith('/')) {
             MinecraftClient.player?.connection?.sendCommand(message.substring(1))
-            chat.history
+            chat.history.append()
         } else {
             chat.sendMessage(message)
         }

@@ -30,6 +30,8 @@ class ClientChat(
     val hud by lazy { ChatField(gameSession) }
     val typingPlayers = TypingPlayers(gameSession)
     val history = ChatHistory(this, gameSession.serverPlayState.chatHistory.toMutableList())
+    val tabRoll = mutableListOf<ChatPipeline>()
+    var lastTabRollIdx = 0
 
     override var spy: Boolean = false
         set(value) {
