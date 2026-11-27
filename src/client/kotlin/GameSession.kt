@@ -61,6 +61,7 @@ class GameSession(
     val buildCompilationSettings: BuildCompilationSettings,
     val joinType: GameSessionJoinFlow.JoinType,
     var serverPlayState: ServerPlayState,
+    val packetReceiver: SessionPacketReceiver,
     val hintState: ClientHintState = ClientHintState(),
 ) : EngineSimulation.SimulationTickExtension, EngineSimulation.Settings {
     private val systems: ClientPlatform.TickExtension = client.platform.tickExtension
@@ -178,6 +179,7 @@ class GameSession(
         luaContext.setupClientGameSession(this)
         client.audioManager.invalidateCache()
         inventoryTab = build.inventoryTab
+        sessionPackets.registerStaticEndpoints(build.namespaces.endpoints)
         client.platform.onCompiled(this, build.inventoryTab)
     }
 

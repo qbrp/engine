@@ -4,7 +4,6 @@ import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.PlayerFaceRenderer
-import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.resources.ResourceLocation
@@ -12,14 +11,15 @@ import net.minecraft.util.CommonColors
 import net.minecraft.util.FormattedCharSequence
 import org.lain.engine.chat.MessageId
 import org.lain.engine.client.GameSession
-import org.lain.engine.client.chat.ClientMessage
 import org.lain.engine.client.chat.ChatBar
+import org.lain.engine.client.chat.ClientMessage
 import org.lain.engine.client.chat.MessageText
 import org.lain.engine.client.chat.TypingPlayer
 import org.lain.engine.client.mc.MinecraftClient
 import org.lain.engine.client.mc.isControlDown
 import org.lain.engine.client.mc.isKeyDown
 import org.lain.engine.client.render.ui.ColorMc
+import org.lain.engine.client.render.ui.chat.ChatFieldMessage.Companion.CHAT_HEAD_SIZE
 import org.lain.engine.client.render.ui.fill
 import org.lain.engine.client.util.ChatOptions
 import org.lain.engine.util.math.lerp
@@ -168,10 +168,10 @@ class ChatField(val gameSession: GameSession) {
         mouseX: Float,
         mouseY: Float,
         dt: Float,
-        focused: Boolean = MinecraftClient.screen is ChatScreen,
+        focused: Boolean = MinecraftClient.screen is ChatInputScreen,
     ) {
         this.focused = focused
-        val bottomPadding = 32f
+        val bottomPadding = 44f
         val windowHeight = window.heightDp
         val areaHeight = resolveAreaHeight()
         val typingPlayers = chatManager.typingPlayers.list()

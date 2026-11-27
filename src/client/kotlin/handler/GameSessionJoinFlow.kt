@@ -286,6 +286,7 @@ class GameSessionJoinFlow(
                     joinType,
                     resourceLoad.playState.await()
                         ?: ServerPlayState(selectedCharacter?.source, emptyMap()),
+                    sessionPackets
                 )
 
                 sessionPackets.bind(gameSession)

@@ -311,6 +311,8 @@ Long-lived collections keyed by player, character, entity, chunk, request, or ex
 
 ## Testing Guidance
 
+Test scripts, including Lua scripts, must be stored in `src/test/resources` (Lua scripts normally under `src/test/resources/lua`). Load them as resource fixtures; do not embed script source in Kotlin/Java test strings or generate it in test code. Pass scenario-specific values through script arguments or globals. If a test requires filesystem-backed scripts, copy the resource fixtures into `@TempDir`.
+
 Do not add tests for simple, mechanical changes unless the user asks for them or a test is needed to verify nontrivial behavior. Avoid redundant checks and do not broaden a small task to fix unrelated tests merely to make a full suite pass.
 
 Prefer fast JVM tests for reusable logic:

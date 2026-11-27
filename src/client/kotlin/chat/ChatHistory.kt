@@ -18,7 +18,8 @@ class ChatHistory(
 
     fun append() {
         if (buffer.isEmpty() || buffer == entries.lastOrNull()?.text) return
-        entries += ChatHistoryEntry(chat.pipeline.id, buffer)
+        val isCommand = buffer.startsWith("/")
+        entries += ChatHistoryEntry(chat.pipeline.id.takeIf { !isCommand }, buffer)
         if (entries.size > maxSize) entries.removeFirst()
         resetPosition()
     }
@@ -37,6 +38,6 @@ class ChatHistory(
 
 @Serializable
 data class ChatHistoryEntry(
-    val pipeline: ChatPipelineId,
+    val pipeline: ChatPipelineId?,
     val text: String
 )

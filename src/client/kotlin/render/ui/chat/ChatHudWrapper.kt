@@ -14,7 +14,7 @@ import org.lain.engine.client.mc.ClientMixin
 import org.lain.engine.client.mc.MinecraftClient
 
 class ChatHudWrapper {
-    private val chat = ClientMixin.getEngineClient().gameSession?.chat
+    private val chat get() = ClientMixin.getEngineClient().gameSession?.chat
 
     fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, focused: Boolean) {
         val dt = MinecraftClient.timer.realtimeDeltaTicks
@@ -25,7 +25,6 @@ class ChatHudWrapper {
                 mouseX.toFloat(),
                 mouseY.toFloat(),
                 dt,
-                focused,
             )
         }
     }

@@ -23,14 +23,20 @@ data class ChatPipeline(
     @Serializable(with = AwtColorSerializer::class)
     val color: Color,
     val indicatorRange: Int?,
-    val default: Boolean
+    val default: Boolean,
+    val hotkey: ChatPipelineHotkey? = null
 )
 
+@Serializable
 data class ChatPipelineHotkey(
     val key: Int,
-    val control: Boolean,
-    val alt: Boolean
-)
+    val modifier: Modifier
+) {
+    @Serializable
+    enum class Modifier {
+        CTRL, ALT
+    }
+}
 
 @Serializable
 data class ChatPipelineAvailability(

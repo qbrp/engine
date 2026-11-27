@@ -111,5 +111,6 @@ class ChatFieldMessage(
         const val LIFETIME = 200f
         const val MAXIMUM_REPEATS_TEXT = "x999+"
         const val AFTER_HEAD_INDENT = 2f
+        const val CHAT_HEAD_SIZE = 8
     }
 }
