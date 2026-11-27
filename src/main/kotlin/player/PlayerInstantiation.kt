@@ -42,7 +42,7 @@ data class PlayerInstantiateSettings(
     val displayName: DisplayName,
     val mode: PlayerModeComponent = PlayerModeComponent(PlayerMode.SPECTATOR),
     val movementStatus: MovementStatus = MovementStatus(),
-    val attributes: PlayerAttributes = PlayerAttributes(),
+    val customAttributes: AttributeMap = mutableMapOf(),
     val developerModeStatus: DeveloperModeStatus,
     val replayViewer: Boolean = false,
     val items: Set<EngineItem> = emptySet()
@@ -90,8 +90,13 @@ fun commonPlayerInstance(
             setComponent(settings.displayName)
             setComponent(settings.movementStatus)
             setComponent(settings.mode)
-            setComponent(settings.attributes)
-            setComponent(CustomPlayerAttributes())
+            setComponent(
+                PlayerAttributes(
+                    base = mutableMapOf(),
+                    overrides = settings.customAttributes.mapValuesTo(mutableMapOf()) { (_, value) -> value.copy() },
+                    lastTick = mutableMapOf(),
+                )
+            )
             setComponent(DebugName("player-${settings.displayName.username}"))
             setComponent(ChatPipelineAvailability(mutableMapOf()))
             if (settings.replayViewer) {
@@ -113,7 +118,6 @@ fun serverPlayerInstance(
 ): EnginePlayer {
     val player = commonPlayerInstance(settings, id, entity)
     player.entity.apply {
-        persistent?.customAttributes?.let { setComponent(it.copy()) }
         setComponent(defaults)
         setComponent(PlayerChatHeadsComponent(persistent?.chatHeads ?: true))
         setComponent(PlayerInstantiationConfirmation())
@@ -303,7 +307,7 @@ class PlayerLoader(
                     intention = persistentPlayerData?.speedIntention ?: MovementStatus.DEFAULT_INTENTION,
                     stamina = persistentPlayerData?.stamina ?: MovementStatus.DEFAULT_STAMINA
                 ),
-                PlayerAttributes(),
+                persistentPlayerData?.customAttributes ?: emptyMap(),
                 settings.developerModeStatus,
                 settings.isReplayViewer,
                 items

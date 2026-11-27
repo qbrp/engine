@@ -3,10 +3,11 @@ package org.lain.engine.player
 import kotlinx.serialization.Serializable
 import org.lain.cyberia.ecs.Component
 import org.lain.cyberia.ecs.iterate
-import org.lain.engine.player.character.AppliedCharacter
+import org.lain.cyberia.ecs.getComponent
 import org.lain.engine.player.character.CharacterHeight
 import org.lain.engine.util.math.Vec3
 import org.lain.engine.util.math.EVec3
+import org.lain.engine.util.math.ImmutableVec2
 import org.lain.engine.world.Location
 import org.lain.engine.world.World
 
@@ -16,8 +17,6 @@ data class EnginePlayerModel(
     var scale: Float = 1f,
     var standingEyeHeight: Float = 0.8f,
     var height: Float = 1f,
-    var breastsSize: Float = 0f,
-    var lastBreastsSize: Float = 0f,
 ) : Component
 
 /**
@@ -95,8 +94,8 @@ private val CHARACTER_HEIGHT_TO_SCALE_MULTIPLIER = 0.5319149f
 val CharacterHeight.scale
     get() = meters * CHARACTER_HEIGHT_TO_SCALE_MULTIPLIER
 
-fun World.tickPlayerModelSystem() = iterate<EnginePlayerModel, AppliedCharacter>() { _, model, applied ->
-    val profile = applied.character.data.profile
-    model.scale = profile.height.scale
-    model.breastsSize = profile.appearance.breastSize
+fun World.tickPlayerModelSystem() = iterate<EnginePlayerModel, PlayerAttributes>() { entity, model, attributes ->
+    val height = attributes.getEffectiveFloat(AttributeType.HEIGHT)
+    val scale = attributes.getEffectiveFloat(AttributeType.SCALE)
+    model.scale = CharacterHeight(height).scale * scale
 }

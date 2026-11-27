@@ -67,14 +67,16 @@ class EngineSimulation(
         tickItemOwnershipSystem()
         tickInteractorLocations()
         tickPlayerHandSystem()
+
+        scriptEngine.tickPush(this@tick)
+
+        phases.attributes.tick(this@tick)
         tickPlayerModelSystem()
 
         // Симуляция
         beforeInteractions()
         tickInteractionPhase(callbacks, extension)
         afterInput()
-
-        scriptEngine.tickPush(this@tick)
 
         tickCallbacks(callbacks)
 
@@ -83,6 +85,7 @@ class EngineSimulation(
         tickVerbLookupApply()
 
         phases.base.tick(this@tick)
+
         scriptEngine.tickPull(this@tick)
 
         tickGunActionSystem()
@@ -101,6 +104,7 @@ class EngineSimulation(
 
         afterOperations()
 
+        tickPlayerAttributesLastTickSystem()
         confirmProcessedPlayerInputsSystem()
         cleanupInteractionPhase()
 

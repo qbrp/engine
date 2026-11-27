@@ -14,6 +14,7 @@ value class ScriptSystemId(val value: EngineId) : Identifiable {
 fun EngineId.toScriptSystemId() = ScriptSystemId(this)
 
 data class TickPhases(
+    val attributes: SystemPhase = SystemPhase(),
     val base: SystemPhase = SystemPhase(),
     val verbLookup: SystemPhase = SystemPhase(),
 )

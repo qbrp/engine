@@ -196,7 +196,7 @@ class LuaComponentBindingCacheTest : LuaScriptEngineTestBase() {
         with(world) {
             entity.setComponent(Location(Vec3(1, 2, 3)))
             entity.setComponent(MovementStatus())
-            entity.setComponent(PlayerAttributes())
+            entity.setComponent(PlayerAttributes(mutableMapOf(), mutableMapOf(), mutableMapOf()))
             entity.setComponent(ItemName("test"))
         }
         val otherBindings = listOf(LocationBinding(), MovementStatusBinding(), PlayerAttributesBinding(), ItemNameBinding())

@@ -21,7 +21,6 @@ import org.lain.engine.script.lua.library.ecs.ItemNameBinding
 import org.lain.engine.script.lua.library.ecs.LocationBinding
 import org.lain.engine.script.lua.library.ecs.MovementStatusBinding
 import org.lain.engine.script.lua.library.ecs.PlayerAttributesBinding
-import org.lain.engine.script.lua.library.ecs.PlayerCustomAttributesBinding
 import org.lain.engine.script.lua.library.ecs.VoiceImageBinding
 import org.lain.engine.script.lua.luaNum
 import org.lain.engine.util.ecs.ComponentMeta
@@ -85,7 +84,6 @@ object LuaComponentBindingRegistry {
         register(ItemBinding())
         register(AssetVariantsBinding())
         register(PlayerAttributesBinding())
-        register(PlayerCustomAttributesBinding())
         register(MovementStatusBinding())
         register(MassBinding())
         register(AppliedCharacterBinding())

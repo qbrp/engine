@@ -65,7 +65,7 @@ data class PersistentPlayerData(
     val appliedCharacter: ServerCharacterId? = null,
     @SerialName("usedCharacters") val usedCharactersLegacy: Set<BackendCharacterId> = emptySet(),
     @SerialName("used_characters") val usedCharacters: Set<OwnedCharacterId> = emptySet(),
-    @SerialName("custom_attributes") val customAttributes: CustomPlayerAttributes = CustomPlayerAttributes(),
+    @SerialName("custom_attributes_v2") val customAttributes: AttributeMap = mutableMapOf()
 )
 
 data class PersistentCharacterSnapshot(
@@ -119,7 +119,7 @@ fun EnginePlayer.snapshotPersistent(): PersistentPlayerSnapshot = with(world) {
             chatHeads = chatHeadsEnabled,
             appliedCharacter = get<AppliedCharacter>()?.id?.character,
             usedCharacters = get<UsedCharacters>()?.characters.orEmpty(),
-            customAttributes = get<CustomPlayerAttributes>()?.copy() ?: CustomPlayerAttributes(),
+            customAttributes = get<PlayerAttributes>()?.overrides?.copy() ?: emptyMap(),
         ),
         components = entity.savingSnapshot(),
     )

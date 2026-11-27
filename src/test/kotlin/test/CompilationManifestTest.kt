@@ -36,6 +36,7 @@ class CompilationManifestTest {
             callbacks = emptyMap(),
             phases = TickPhasesDraft(
                 SystemPhaseDraft("root", emptyList()),
+                null,
                 null
             ),
             inventoryTab = InventoryTab(emptyList())

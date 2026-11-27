@@ -13,7 +13,6 @@ import org.lain.engine.item.Magazine
 import org.lain.engine.item.Mass
 import org.lain.engine.item.Writable
 import org.lain.engine.player.ArmStatus
-import org.lain.engine.player.CustomPlayerAttributes
 import org.lain.engine.player.MovementStatus
 import org.lain.engine.player.PlayerAttributes
 import org.lain.engine.script.CompiledContentsAccess
@@ -72,7 +71,6 @@ fun Component.snapshot(): ComponentSnapshot = when (this) {
             is OccupiedSlots -> OccupiedSlots(slots.toMutableMap())
             is Writable -> copy()
             is ArmStatus -> copy()
-            is CustomPlayerAttributes -> copy()
             is PlayerAttributes -> copy()
             is MovementStatus -> copy()
             is Mass -> copy()

@@ -1,28 +1,15 @@
 package org.lain.engine.script.lua
 
-import org.lain.engine.script.EngineId
-import org.lain.engine.script.ScriptSource
-import org.lain.engine.script.Input
-import org.lain.engine.script.InputType
-import org.lain.engine.script.ScriptContext
-import org.lain.engine.script.ScriptValue
-import org.lain.engine.script.SelectionVariants
-import org.lain.engine.script.toSelectionEntries
+import org.lain.engine.script.*
 import org.lain.engine.util.file.FileSystem
 import org.lain.engine.world.VoxelPos
-import org.luaj.vm2.Globals
-import org.luaj.vm2.LuaFunction
-import org.luaj.vm2.LuaTable
-import org.luaj.vm2.LuaUserdata
-import org.luaj.vm2.LuaValue
+import org.luaj.vm2.*
 import java.io.File
 import kotlin.math.floor
 
 fun File.writeDefaultLuaEntrypointScript() {
     writeText(FileSystem.builtinResource(FileSystem.COMPILATION_ENTRYPOINT_NAME)?.readText() ?: "")
 }
-
-fun LuaValue.toEngineId() = EngineId(tojstring())
 
 class LuaType<T, M : LuaValue> internal constructor(
     val metaTable: LuaTable,
@@ -119,4 +106,11 @@ fun LuaTable.toOperationInput(): Input {
 
 fun Globals.loadScript(source: ScriptSource): LuaValue = source.open().use {
     load(it.reader(), source.chunkName)
+}
+
+inline fun <reified E : Enum<E>> LuaValue.checkEnum(): E {
+    val name = checkjstring()
+    return enumValues<E>()
+        .firstOrNull { it.name.equals(name, ignoreCase = true) }
+        ?: throw LuaError("Неизвестное значение ${E::class.simpleName}: '$name'")
 }

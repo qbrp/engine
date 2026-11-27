@@ -27,6 +27,7 @@ private fun resolveLuaInspectionValue(luaValue: LuaValue): ScriptValueBinding {
         is STable -> LuaTableBinding(luaValue.checktable(), scriptValue, lua)
         is SList -> LuaCollectionBinding(luaValue.checktable(), scriptValue, lua)
         is ScriptValuePrimitive  -> LuaPrimitiveBinding(luaValue, scriptValue)
+        is SVec2, is SVec3 -> LuaJvmBinding(luaValue.checkuserdata())
         is SJvm -> when (val value = scriptValue.value) {
             is LuaEntity -> LuaPrimitiveBinding(luaValue, SEntityRef(value.id))
             else -> LuaJvmBinding(value)

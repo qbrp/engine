@@ -1,6 +1,7 @@
 package org.lain.engine.script.lua.compilation
 
 import org.lain.engine.chat.ChatPipeline
+import org.lain.engine.chat.ChatPipelineHotkey
 import org.lain.engine.chat.ChatPipelineId
 import org.lain.engine.item.toItemPrefabId
 import org.lain.engine.player.EquipmentSlot
@@ -96,6 +97,12 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
                             color = pipeline["color"].asColor(),
                             indicatorRange = pipeline["indicator_range"].nullable()?.checkint(),
                             default = pipeline["default"].nullable()?.toboolean() ?: false,
+                            hotkey = pipeline["hotkey"].nullable()?.checktable()?.let { hotkeyL ->
+                                ChatPipelineHotkey(
+                                    hotkeyL["key"].checkint(),
+                                    hotkeyL["modifier"].checkEnum()
+                                )
+                            }
                         )
                     }
                 }

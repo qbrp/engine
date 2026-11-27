@@ -77,6 +77,9 @@ import org.lain.engine.player.set
 import org.lain.engine.player.tickPlayerModelSystem
 import org.lain.engine.player.toEquipmentSlotId
 import org.lain.engine.script.EngineId
+import org.lain.engine.player.AttributeType
+import org.lain.engine.player.PlayerAttributes
+import org.lain.engine.script.SNumber
 import org.lain.engine.server.EngineServer
 import org.lain.engine.server.ServerPlatform
 import org.lain.engine.server.replication.EntityStateUpdate
@@ -182,7 +185,7 @@ class CharacterInstantiationTest : EngineTest() {
     }
 
     @Test
-    fun displayNameAndModelScaleFollowAppliedCharacter() {
+    fun displayNameFollowsCharacterAndModelScaleUsesExplicitAttributes() {
         val player = createPlayer()
         player.set(DisplayName(Username("Player")))
         val model = player.set(EnginePlayerModel(scale = 0.75f))
@@ -194,13 +197,18 @@ class CharacterInstantiationTest : EngineTest() {
         )))
 
         assertEquals("Player", player.displayNameString)
+        player.set(PlayerAttributes(
+            base = mutableMapOf(AttributeType.HEIGHT.id to SNumber(1.5)),
+            overrides = mutableMapOf(),
+            lastTick = mutableMapOf(),
+        ))
         world.tickPlayerModelSystem()
-        assertEquals(0.75f, model.scale)
+        assertEquals(CharacterHeight(1.5f).scale, model.scale)
 
         apply(player, first)
         assertEquals(first.data.profile.name.gradientChars, player.displayName)
         world.tickPlayerModelSystem()
-        assertEquals(first.data.profile.height.scale, model.scale)
+        assertEquals(CharacterHeight(1.5f).scale, model.scale)
 
         val customName = CustomName("Custom", Color.WHITE)
         player.require<DisplayName>().custom = customName
@@ -210,7 +218,7 @@ class CharacterInstantiationTest : EngineTest() {
         apply(player, second)
         assertEquals(second.data.profile.name.gradientChars, player.displayName)
         world.tickPlayerModelSystem()
-        assertEquals(second.data.profile.height.scale, model.scale)
+        assertEquals(CharacterHeight(1.5f).scale, model.scale)
     }
 
     @Test

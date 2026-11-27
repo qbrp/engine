@@ -3,14 +3,13 @@ package org.lain.engine.test
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import org.lain.cyberia.ecs.getComponent
 import org.lain.cyberia.ecs.setComponent
 import org.lain.engine.EngineSimulation
 import org.lain.engine.player.MovementStatus
 import org.lain.engine.player.PlayerStorage
 import org.lain.engine.script.EngineId
-import org.lain.engine.script.FileScriptSource
+import org.lain.engine.script.ResourceScriptSource
 import org.lain.engine.script.ModuleManager
 import org.lain.engine.script.CompiledNamespaces
 import org.lain.engine.script.ScriptContext
@@ -23,31 +22,25 @@ import org.lain.engine.script.tick
 import org.lain.engine.script.lua.LuaDataStorage
 import org.lain.engine.script.lua.LuaScript
 import org.lain.engine.script.lua.LuaScriptEngine
+import org.lain.engine.script.lua.loadScript
 import org.lain.engine.script.lua.library.LuaComponentAccess
 import org.lain.engine.script.lua.library.ecs.MovementStatusBinding
 import org.lain.engine.world.World
 import org.lain.engine.world.WorldId
-import java.nio.file.Path
 
 class ScriptSystemBindingTest : EngineTest() {
-    @field:TempDir
-    lateinit var temporaryDirectory: Path
-
     @Test
     fun nativeBindingSystemUsesCurrentComponentInstance() {
         val namespaces = ThreadSafeCompiledContents(CompiledNamespaces())
-        val entrypoint = temporaryDirectory.resolve("entrypoint.lua").toFile().apply {
-            createNewFile()
-        }
         val lua = LuaScriptEngine(
             LuaScriptEngine.Dependencies(
                 globals = LuaScriptEngine.globals(),
                 namespacesStorage = namespaces,
                 dataStorage = LuaDataStorage(),
                 moduleManager = ModuleManager(),
-                scriptsPath = temporaryDirectory.toString(),
+                scriptsPath = "lua",
             ),
-            FileScriptSource(entrypoint),
+            ResourceScriptSource("lua/script_system_binding.lua"),
         )
         val simulation = EngineSimulation(
             isClient = true,
@@ -70,9 +63,7 @@ class ScriptSystemBindingTest : EngineTest() {
             entity.setComponent(current)
         }
 
-        val tickFunction = lua.globals.load(
-            "return function(_, _, movement) movement.stamina = 0.25 end"
-        ).call().checkfunction()
+        val tickFunction = lua.globals.loadScript(lua.entrypoint).call().checkfunction()
         val system = ScriptSystem(
             id = ScriptSystemId(EngineId("test/native_binding")),
             query = listOf(LuaComponentAccess.Native(MovementStatusBinding())),

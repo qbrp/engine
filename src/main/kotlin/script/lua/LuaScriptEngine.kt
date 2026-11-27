@@ -46,7 +46,6 @@ open class LuaScriptEngine(
     val playerPhysicsMetaTable = PlayerPhysicsMetaTable()
     val playerInputMetaTable = PlayerInputMetaTable()
     val playerAttributesMetaTable = PlayerAttributesMetaTable()
-    val playerCustomAttributesMetaTable = PlayerCustomAttributesMetaTable()
     val playerMovementStatusMetaTable = MovementStatusMetaTable()
     val playerVelocityMetaTable = PlayerVelocityMetaTable()
     val entityRpcReceiverMetaTable: LuaTable = EntityRpcReceiverMetaTable()

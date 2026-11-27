@@ -3,6 +3,7 @@ package org.lain.engine.script.lua.library.ecs
 import org.lain.engine.player.VoiceImage
 import org.lain.engine.player.VoiceProperties
 import org.lain.engine.player.character.AppliedCharacter
+import org.lain.engine.player.character.CharacterHeight
 import org.lain.engine.player.character.SelectedLook
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.lua.LuaUserdataType
@@ -11,12 +12,17 @@ import org.lain.engine.script.lua.library.ComponentBinding
 import org.lain.engine.script.lua.library.toLuaValue
 import org.lain.engine.script.lua.luaNum
 import org.lain.engine.script.lua.luaStr
+import org.luaj.vm2.LuaError
+import org.luaj.vm2.LuaTable
+import org.luaj.vm2.LuaUserdata
 
 fun AppliedCharacterBinding(cache: Boolean = true) = ComponentBinding(
     id = EngineId("core/character/applied"),
     componentClass = AppliedCharacter::class,
     cache = cache,
-    toLuaValue = { _, _, component -> component.character.data.toLuaValue() },
+    toLuaValue = { _, _, component ->
+        component.character.data.toLuaValue()
+    },
 )
 
 fun AppliedLookBinding(cache: Boolean = true) = ComponentBinding(

@@ -4,6 +4,9 @@ import kotlinx.serialization.Serializable
 import org.lain.engine.data.InstantSerializer
 import org.lain.cyberia.ecs.EntityId
 import org.lain.engine.util.deepCopy
+import org.lain.engine.util.math.ImmutableEVec3
+import org.lain.engine.util.math.ImmutableVec2
+import org.lain.engine.util.math.Vec2
 import java.time.Instant
 
 @Serializable
@@ -63,6 +66,16 @@ data class SList(val values: List<ScriptValue>) : ScriptValue {
 @Serializable
 data class SId(val id: EngineId) : ScriptValuePrimitive {
     override fun copy(): ScriptValue = SId(id.copy())
+}
+
+@Serializable
+data class SVec3(val vec3: ImmutableEVec3) : ScriptValue {
+    override fun copy(): ScriptValue = SVec3(vec3)
+}
+
+@Serializable
+data class SVec2(val vec2: ImmutableVec2) : ScriptValue {
+    override fun copy(): ScriptValue = SVec2(vec2)
 }
 
 data class SJvm(val value: Any) : ScriptValue {

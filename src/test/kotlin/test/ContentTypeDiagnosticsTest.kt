@@ -36,7 +36,7 @@ class ContentTypeDiagnosticsTest {
         val build = BuildDraft(
             namespaces = mapOf(NamespaceId("test") to namespace),
             callbacks = emptyMap(),
-            phases = TickPhasesDraft(null, null),
+            phases = TickPhasesDraft(null, null, null),
             inventoryTab = InventoryTab(emptyList()),
         )
         val context = CompilationContext(

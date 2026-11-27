@@ -13,11 +13,19 @@ import org.lain.engine.script.SNil
 import org.lain.engine.script.SNumber
 import org.lain.engine.script.SString
 import org.lain.engine.script.STable
+import org.lain.engine.script.SVec2
+import org.lain.engine.script.SVec3
 import org.lain.engine.script.ScriptValue
 import org.lain.engine.script.lua.library.luaId
 import org.lain.engine.script.lua.library.luaEntityRef
 import org.lain.engine.script.lua.library.luaColor
 import org.lain.engine.script.lua.library.toLuaInstant
+import org.lain.engine.script.lua.library.coerceToLua
+import org.lain.engine.util.math.Vec2
+import org.lain.engine.util.math.EVec3
+import org.lain.engine.util.math.ImmutableVec2
+import org.lain.engine.util.math.ImmutableEVec3
+import org.lain.engine.util.math.MutableEVec3
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
@@ -78,6 +86,8 @@ fun LuaValue.toScriptValue(): ScriptValue = when(type()) {
         is EntityId -> SEntityRef(userdata)
         is Instant -> SInstant(userdata)
         is EngineId -> SId(userdata)
+        is Vec2 -> SVec2(ImmutableVec2(userdata))
+        is EVec3 -> SVec3(ImmutableEVec3(userdata))
         else -> SJvm(userdata)
     }
     else -> error("Unsupported Lua type: ${typename()}")
@@ -100,8 +110,11 @@ fun ScriptValue.toLuaValue(): LuaValue = when (this) {
     is SEntityRef -> id.luaEntityRef()
     is SInstant -> instant.toLuaInstant()
     is SList -> values.toLuaList { it.toLuaValue() }
+    is SVec2 -> vec2.coerceToLua()
+    is SVec3 -> MutableEVec3(vec3).coerceToLua()
     is SJvm -> when (value) {
         is Color -> value.luaColor()
+        is Vec2 -> value.coerceToLua()
         else -> LuaUserdata(value)
     }
 }

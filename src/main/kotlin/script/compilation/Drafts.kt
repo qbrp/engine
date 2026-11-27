@@ -38,6 +38,7 @@ sealed class PhaseStepDraft {
 }
 
 data class TickPhasesDraft(
+    val attributes: SystemPhaseDraft?,
     val base: SystemPhaseDraft?,
     val afterVerbLookup: SystemPhaseDraft?,
 )

@@ -20,6 +20,7 @@ import org.lain.engine.mc.pitch
 import org.lain.engine.mc.previousGameMode
 import org.lain.engine.mc.set
 import org.lain.engine.mc.yaw
+import org.lain.engine.player.AttributeType
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.player.EnginePlayerModel
 import org.lain.engine.player.Orientation
@@ -30,8 +31,8 @@ import org.lain.engine.player.PlayerPhysics
 import org.lain.engine.player.SpawnMark
 import org.lain.engine.player.StartSpectatingMark
 import org.lain.engine.player.Velocity
+import org.lain.engine.player.attributes
 import org.lain.engine.player.displayName
-import org.lain.engine.player.effectiveAttributes
 import org.lain.engine.player.get
 import org.lain.engine.player.interaction.PlayerInput
 import org.lain.engine.player.require
@@ -183,17 +184,17 @@ private fun World.tickMinecraftPlayerAccess() {
     iterate<MinecraftPlayer, PlayerComponent>() { entity, minecraft, (player) ->
         val playerAccess = minecraft.entity.enginePlayerAccess
         val data = playerAccess.data
-        val attributes = player.effectiveAttributes
+        val attributes = player.attributes
         val model = entity.requireComponent<EnginePlayerModel>()
         val physics = entity.requireComponent<PlayerPhysics>()
         data.updateThreadSafe(entity.displayName().getText())
         data.scale = model.scale
-        data.speed = attributes.speed
-        data.jumpStrength = attributes.jumpStrength
+        data.speed = attributes.getEffectiveFloat(AttributeType.SPEED)
+        data.jumpStrength = attributes.getEffectiveFloat(AttributeType.JUMP_STRENGTH)
         data.noPhysics = physics.noClip
-        data.flyingSpeed = attributes.flyingSpeed
-        data.gravity = attributes.gravity
-        data.canJump = attributes.jumpStrength > 0f
+        data.flyingSpeed = attributes.getEffectiveFloat(AttributeType.FLYING_SPEED)
+        data.gravity = attributes.getEffectiveFloat(AttributeType.GRAVITY)
+        data.canJump = data.jumpStrength > 0f
         data.initialized = true
 
         if (playerAccess.consumeJump()) {

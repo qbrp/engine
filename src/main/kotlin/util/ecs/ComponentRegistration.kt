@@ -103,7 +103,6 @@ fun ComponentTypeRegistry.registerKotlinComponents() {
 
     registerComponent<ChatPipelineAvailability>(id = "core/player/chat_pipelines", isNetworking = true)
 
-    registerComponent<CustomPlayerAttributes>(id = "core/player/state/custom_attributes", isNetworking = true)
     registerComponent<PlayerAttributes>(id = "core/player/state/attributes", isNetworking = true)
     registerComponent<VoiceImage>(id = "core/character/voice_image", isNetworking = true)
 

@@ -119,6 +119,7 @@ fun TickPhasesDraft.link(linkedNamespaces: Map<NamespaceId, Namespace>): TickPha
 
 
     return TickPhases(
+        attributes?.toPhase() ?: SystemPhase(),
         base?.toPhase() ?: SystemPhase(),
         afterVerbLookup?.toPhase() ?: SystemPhase(),
     )
