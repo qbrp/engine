@@ -6,7 +6,7 @@ import kotlinx.coroutines.launch
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.player.Player
-import org.lain.engine.client.chat.LiteralSystemMessage
+import org.lain.engine.client.chat.SystemMessage
 import org.lain.engine.client.mc.ClientMinecraftAccess
 import org.lain.engine.client.mc.ClientMixin
 import org.lain.engine.client.mc.MinecraftClient
@@ -109,7 +109,7 @@ class MinecraftEngineClientPlatform(
 
     override fun onWorkspaceMenuOpen(gameSession: GameSession) {
         gameSession.chat.addMessage(
-            LiteralSystemMessage(
+            SystemMessage(
                 "Рабочий стол временно не поддерживается. WIP..."
             )
         )

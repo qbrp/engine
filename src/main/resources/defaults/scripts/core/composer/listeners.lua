@@ -52,6 +52,7 @@ function listeners.merge(listeners_list)
         result[name] = handlers[name] or handlers.default
     end
 
+    order_function("game_session_load")
     order_function("player_instantiate")
     order_function("player_destroy")
     order_function("player_input_tick")

@@ -1,5 +1,6 @@
 package org.lain.engine.client.chat
 
+import org.lain.engine.chat.ChatChannelId
 import org.lain.engine.chat.ChatPipeline
 import org.lain.engine.chat.ChatPipelineId
 import org.lain.engine.chat.MessageId
@@ -26,7 +27,7 @@ class ClientChat(
     private var charTypeTimer = 0
     private var typingPipeline: ChatPipelineId? = null
 
-    override val chatBar: ChatBar = ChatBar(this)
+    override val bar: ChatBar = ChatBar(this)
     val hud by lazy { ChatField(gameSession) }
     val typingPlayers = TypingPlayers(gameSession)
     val history = ChatHistory(this, gameSession.serverPlayState.chatHistory.toMutableList())
@@ -69,8 +70,7 @@ class ClientChat(
     }
 
     private val messagesMap: MutableMap<MessageId, ClientMessage> = mutableMapOf()
-    val messages
-        get() = messagesMap.values
+    val messages = mutableListOf<ClientMessage>()
 
     fun endTyping() {
         charTypeTimer = 0
@@ -114,44 +114,49 @@ class ClientChat(
 
     fun addMessage(message: ClientMessage) {
         val channel = message.channel
-
         // Если есть точно такое же сообщение
-        val similar = messages.toList()
+        val similar =  messages.toList()
             .takeLast(8)
-            .find { it.channel != SYSTEM_CHANNEL && it.channel == channel && it.text == message.text }
+            .find { it.channel != ChatChannelId("system") && it.channel == channel && it.text == message.text }
         if (similar != null) {
             similar.repeat += 1
             return
         }
 
         messagesMap[message.id] = message
+        messages.add(message)
 
         val authorId = message.player
         val mainPlayerId = gameSession.mainPlayer.id
 
         val available = canDisplayMessage(message, spy)
-        val visible = shouldDisplayMessage(message, chatBar, available)
+        val visible = shouldDisplayMessage(message, bar, available)
 
         if (visible) {
-            chatBar.markRead(channel.id)
+            bar.markRead(channel)
         } else if (available && authorId != mainPlayerId) {
-            chatBar.markUnread(channel.id)
+            bar.markUnread(channel)
         }
 
         hud.addMessage(message)
     }
 
-    fun deleteMessage(id: MessageId) {
-        val toDelete = messagesMap[id] ?: return
+    fun deleteMessage(id: MessageId): ClientMessage? {
+        val toDelete = messagesMap[id] ?: return null
         if (toDelete.player == gameSession.mainPlayer.id) {
             deleteSelfMessage(toDelete)
         }
         messagesMap.remove(id)
+        messages.removeIf { it.id == id }
         hud.removeMessage(id)
+        return toDelete
     }
+
+    fun getMessage(id: MessageId): ClientMessage? = messagesMap[id]
 
     fun clearMessages() {
         messagesMap.clear()
+        messages.clear()
         hud.clearMessages()
     }
 

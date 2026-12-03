@@ -69,7 +69,7 @@ class ChatBarWidget(val chatBar: ChatBar) : AbstractWidget(0, 0, 0, 0, literalTe
         super.clicked(mouseX, mouseY) && buttonAt(mouseX - x, mouseY - y) != null
 
     override fun onClick(mouseX: Double, mouseY: Double) {
-        buttonAt(mouseX - x, mouseY - y)?.let { chatBar.toggleHide(it.section.channel.id) }
+        buttonAt(mouseX - x, mouseY - y)?.section?.toggleHide()
     }
 
     override fun playDownSound(soundManager: SoundManager) {

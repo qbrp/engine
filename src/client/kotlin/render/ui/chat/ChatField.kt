@@ -24,6 +24,7 @@ import org.lain.engine.client.render.ui.fill
 import org.lain.engine.client.util.ChatOptions
 import org.lain.engine.util.math.lerp
 import org.lwjgl.glfw.GLFW
+import java.awt.Color
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -33,7 +34,7 @@ interface ChatState {
     val allhear: Boolean
     val tick: Long
     val spy: Boolean
-    val chatBar: ChatBar?
+    val bar: ChatBar?
 }
 
 data class ChatContext(
@@ -54,8 +55,8 @@ class ChatField(val gameSession: GameSession) {
 
     private val context = ChatContext(chatManager, options, MessageText.FONT, this)
 
-    private val messages = mutableListOf<ChatFieldMessage>()
-    private val addedTicks = mutableMapOf<MessageId, Long>()
+    private val messages = LinkedHashMap<MessageId, ChatFieldMessage>()
+    private val reversedMessages = messages.reversed()
     private val visibleMessages = mutableListOf<VisibleMessage>()
 
     private class VisibleMessage(
@@ -95,7 +96,7 @@ class ChatField(val gameSession: GameSession) {
     }
 
     private fun appendMessage(message: ChatFieldMessage) {
-        messages.addFirst(message)
+        messages.putFirst(message.message.id, message)
         totalHeight += message.height
 
         if (targetScrollY > 0f) {
@@ -104,32 +105,29 @@ class ChatField(val gameSession: GameSession) {
         }
 
         if (messages.size > options.chatSize) {
-            totalHeight -= messages.removeAt(messages.size - 1).height
+            totalHeight -= messages.pollLastEntry()!!.value.height
         }
     }
 
     fun removeMessage(id: MessageId) {
-        val index = messages.indexOfFirst { it.message.id == id }
-        if (index >= 0) {
-            totalHeight -= messages.removeAt(index).height
-            updateFades()
-        }
-        addedTicks.remove(id)
+        val message = messages.remove(id) ?: return
+        totalHeight -= message.height
+        updateFades()
         visibleMessages.clear()
     }
 
+    fun getMessage(id: MessageId) = messages[id]
+
     fun clearMessages() {
         messages.clear()
-        addedTicks.clear()
         visibleMessages.clear()
         totalHeight = 0f
         resetScroll()
     }
 
     fun invalidateMessages() {
-        val hudMessages = this.messages.reversed()
         clearMessages()
-        hudMessages.forEach { appendMessage(it.copy()) }
+        reversedMessages.forEach { (_, message) -> appendMessage(message.copy()) }
         updateFades()
     }
 
@@ -137,8 +135,7 @@ class ChatField(val gameSession: GameSession) {
 
     private fun updateFades() {
         var canFade = true
-        for (i in messages.indices.reversed()) {
-            val message = messages[i]
+        for (message in reversedMessages.values) {
             val visible = message.visible
             if (visible && message.blocksFade()) canFade = false
             message.updateFade(!visible || canFade)
@@ -175,7 +172,7 @@ class ChatField(val gameSession: GameSession) {
         val windowHeight = window.heightDp
         val areaHeight = resolveAreaHeight()
         val typingPlayers = chatManager.typingPlayers.list()
-        val typingHeight = if (typingPlayers.isEmpty()) 0f else context.font.lineHeight.toFloat()
+        val typingHeight = context.font.lineHeight.toFloat()
         viewportBottom = windowHeight - bottomPadding - typingHeight
         viewportTop = viewportBottom - areaHeight
 
@@ -205,8 +202,7 @@ class ChatField(val gameSession: GameSession) {
 
         visibleMessages.clear()
 
-        for (i in messages.indices) {
-            val message = messages[i]
+        for (message in messages.values) {
             if (!message.visible) continue
 
             val height = message.height
@@ -232,7 +228,7 @@ class ChatField(val gameSession: GameSession) {
                     0f, 0f, width, height,
                     ColorMc.color(
                         alpha * options.chatBackgroundOpacity,
-                        message.message.backgroundColorInt ?: CommonColors.BLACK
+                        message.message.background?.rgb ?: Color.BLACK.rgb
                     )
                 )
                 message.render(guiGraphics, alpha)

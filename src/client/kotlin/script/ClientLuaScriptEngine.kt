@@ -1,5 +1,6 @@
 package org.lain.engine.client.script
 
+import org.lain.engine.chat.MessageId
 import org.lain.engine.client.EngineClient
 import org.lain.engine.client.GameSession
 import org.lain.engine.client.transport.sendC2S
@@ -11,6 +12,7 @@ import org.lain.engine.script.lua.LuaType
 import org.lain.engine.script.lua.NIL
 import org.lain.engine.script.lua.library.EndpointUserdataType
 import org.lain.engine.script.lua.library.coerceToLua
+import org.lain.engine.script.lua.library.text.coerceToLua
 import org.lain.engine.script.lua.library.luaEntity
 import org.lain.engine.script.lua.library.luaWorld
 import org.lain.engine.script.lua.luaTable
@@ -28,6 +30,12 @@ class ClientLuaScriptEngine(
 ) : LuaScriptEngine(dependencies, entrypoint) {
     val audioLibrary = AudioLibrary(client.audioManager)
     val textureLibrary = TextureLibrary()
+    val lookTextureReferenceType = LookTextureReferenceType()
+    val chatChannelUserdataType = ChatChannelUserdataType()
+    val chatMessageUserdataType = ChatMessageUserdataType()
+    val voiceBlipUserdataType = VoiceBlipUserdataType()
+    val typewriterEffectUserdataType = TypewriterEffectUserdataType()
+    val coercedMessages = HashMap<MessageId, LuaValue>()
     lateinit var gameSessionTable: LuaTable
 
     override fun tickPush(world: World) = with(world) {
@@ -37,6 +45,7 @@ class ClientLuaScriptEngine(
 
     override fun mapScriptContext(context: ScriptContext): LuaValue {
         return when(context) {
+            is ClientScriptContext.GameSessionLoad -> context.gameSession.luaContext.gameSessionTable
             is ClientScriptContext.ItemTooltip -> with(context.world) {
                 luaTable {
                     "game_session"(gameSessionTable)

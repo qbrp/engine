@@ -31,7 +31,7 @@ class ContentTypeDiagnosticsTest {
             "custom_type",
         )
         val namespace = NamespaceDraft().apply {
-            access(contentType)[ChatPipelineId("other/example")] = "value"
+            access(contentType)[ChatPipelineId(EngineId("other/example"))] = "value"
         }
         val build = BuildDraft(
             namespaces = mapOf(NamespaceId("test") to namespace),

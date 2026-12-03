@@ -14,8 +14,7 @@ class ChatFieldMessage(
     private val addedTick: Long,
     private val context: ChatContext,
 ) {
-    private val gameSession = context.hud.gameSession
-    private val chatBar = context.state.chatBar
+    private val chatBar = context.state.bar
     private val font = context.font
     private val lineHeight = font.lineHeight.toFloat()
 
@@ -26,8 +25,6 @@ class ChatFieldMessage(
     private val maximumRepeatsTextWidth = font.width(MAXIMUM_REPEATS_TEXT).toFloat()
     private val availableTextWidth = computeWidth()
 
-    private val ticks
-        get() = context.state.tick - addedTick
     private var fade = MessageFade(addedTick)
 
     private fun computeWidth(): Int {
@@ -35,13 +32,17 @@ class ChatFieldMessage(
         return width.coerceAtLeast(1f).toInt()
     }
 
-    private val lines = message.text.lines(availableTextWidth)
+    private var lines = message.text.lines(availableTextWidth)
 
-    private val typewriterEffect = message.typewriterEffect
+    private val typewriterEffect get() = message.typewriterEffect
 
     val height get() = lines.size * lineHeight + indent
     val visible
         get() = chatBar == null || shouldDisplayMessage(message, context.state.spy, chatBar)
+
+    fun rebuild() {
+        lines = message.text.lines(availableTextWidth)
+    }
 
     fun copy() = ChatFieldMessage(message, addedTick, context).also {
         it.fade = fade.copy()
@@ -96,7 +97,7 @@ class ChatFieldMessage(
 
     fun calculateAlpha(): Float = fade.alpha(context.state.tick, LIFETIME, context.hud.fadeMessages)
 
-    fun blocksFade() = typewriterEffect != null && typewriterEffect.voiceBlip.active
+    fun blocksFade() = typewriterEffect?.voiceBlip?.active ?: false
 
     private fun drawHead(head: LookTextureReference, guiGraphics: GuiGraphics, textColor: Int, textAlpha: Float) {
         val shadowColor = ColorMc.color(textAlpha, 0xFF505050.toInt())

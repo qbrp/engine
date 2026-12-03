@@ -17,7 +17,7 @@ class LookTextureReference internal constructor(
     val texture: ResourceLocation? get() = lookTextureManager.getOrDownloadTextureNullable(look)
 }
 
-private fun LookTextureReferenceType() = LuaUserdataType<LookTextureReference>() {
+fun LookTextureReferenceType() = LuaUserdataType<LookTextureReference>() {
     indexSelf { self, key ->
         if (key.tojstring() == "id") self.texture?.toString()?.luaStr() ?: NIL else NIL
     }
@@ -25,11 +25,13 @@ private fun LookTextureReferenceType() = LuaUserdataType<LookTextureReference>()
 
 context(lua: ClientLuaScriptEngine)
 fun TextureLibrary(): LuaTable {
-    val type = LookTextureReferenceType()
     return luaTable {
         function1("look") { value ->
             val look = value.checktable().toLook()
-            type.newInstance(LookTextureReference(lua.client.lookTextureManager, look))
+            LookTextureReference(lua.client.lookTextureManager, look).coerceToLua()
         }
     }
 }
+
+context(lua: ClientLuaScriptEngine)
+fun LookTextureReference.coerceToLua() = lua.lookTextureReferenceType.newInstance(this)

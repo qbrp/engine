@@ -12,6 +12,7 @@ import java.awt.Color
 @JvmInline
 @Serializable
 value class ChatPipelineId(val value: EngineId) : Identifiable {
+    constructor(str: String) : this(EngineId(str))
     override val engineId: EngineId get() = value
     override fun toString(): String = value.toString()
 }

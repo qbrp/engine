@@ -20,15 +20,11 @@ data class ChatBarSection(
 }
 
 class ChatBar(val chat: ClientChat) {
-    val sections = mutableMapOf<ChatChannelId, ChatBarSection>(
-        SYSTEM_CHANNEL.id to ChatBarSection(SYSTEM_CHANNEL)
+    val sections = mutableMapOf(
+        SYSTEM_CHANNEL_ID to ChatBarSection(SYSTEM_CHANNEL)
     )
 
     fun isHidden(channelId: ChatChannelId) = sections[channelId]?.hide == true
-
-    fun toggleHide(channelId: ChatChannelId) {
-        sections[channelId]?.toggleHide()
-    }
 
     fun markUnread(channel: ChatChannelId) {
         sections[channel]?.unread = true

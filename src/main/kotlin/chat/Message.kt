@@ -107,9 +107,9 @@ data class MessageSource(
 
 @JvmInline
 @Serializable(with = MessageIdSerializer::class)
-value class MessageId(val value: UUID) {
+value class MessageId(val value: String) {
     companion object {
-        fun next() = MessageId(UUID.randomUUID())
+        fun next() = MessageId(UUID.randomUUID().toString())
     }
 }
 
@@ -117,11 +117,11 @@ object MessageIdSerializer : KSerializer<MessageId> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("MessageId", PrimitiveKind.STRING)
 
     override fun serialize(encoder: Encoder, value: MessageId) {
-        encoder.encodeString(value.value.toString())
+        encoder.encodeString(value.value)
     }
 
     override fun deserialize(decoder: Decoder): MessageId {
-        val uuid = UUID.fromString(decoder.decodeString())
+        val uuid = decoder.decodeString()
         return MessageId(uuid)
     }
 }

@@ -1,7 +1,6 @@
 package org.lain.engine.client.chat
 
 import org.lain.cyberia.ecs.Component
-import org.lain.cyberia.ecs.EntityId
 import org.lain.cyberia.ecs.iterate
 import org.lain.cyberia.ecs.removeComponent
 import org.lain.engine.client.util.EngineAudioManager
@@ -19,10 +18,8 @@ data class SyllableChar(
 data class VoiceBlipProperties(
     val syllables: List<Syllable>,
     val chars: List<SyllableChar>,
-    var processed: Int,
-    var started: Int,
+    val start: Int,
     val voice: VoiceProperties,
-    val entity: EntityId,
 )
 
 data class VoiceBlipComponent(val handle: VoiceBlip, var playing: Boolean) : Component
@@ -39,10 +36,12 @@ class VoiceBlip(
     val audioManager: EngineAudioManager,
 ) {
     val voice: VoiceProperties = properties.voice
-    val entity: EntityId = properties.entity
+    var processed: Int = properties.start
+    var started: Int = properties.start
+    var delay: Float = 0f
 
     val active: Boolean
-        get() = properties.processed < properties.syllables.size
+        get() = processed < properties.syllables.size
 
     var settled: Boolean = false
         private set
@@ -50,11 +49,11 @@ class VoiceBlip(
     fun step(dt: Float, location: Location) {
         if (active) {
             startActiveSyllable(location)
-            val syllable = properties.syllables[properties.processed]
+            val syllable = properties.syllables[processed]
 
-            syllable.delay -= dt
-            if (syllable.delay <= 0f) {
-                properties.processed++
+            delay -= dt
+            if (delay <= 0f) {
+                processed++
                 startActiveSyllable(location)
             }
         }
@@ -70,10 +69,11 @@ class VoiceBlip(
     }
 
     private fun startActiveSyllable(location: Location) {
-        if (!active || properties.started != properties.processed) return
+        if (!active || started != processed) return
 
-        val syllable = properties.syllables[properties.processed]
-        properties.started++
+        val syllable = properties.syllables[processed]
+        started++
+        delay = syllable.time
         if (syllable.playSound) {
             if (Random.nextFloat() < voice.soundFrequency) {
                 audioManager.playVoiceBlipSound(
@@ -87,8 +87,8 @@ class VoiceBlip(
 
     fun visibleSymbols(): Int {
         if (!active) return properties.chars.size
-        val syllable = properties.syllables[properties.processed]
-        val remaining = ceil(syllable.delay / syllable.charDur).toInt()
+        val syllable = properties.syllables[processed]
+        val remaining = ceil(delay / syllable.charDur).toInt()
         val visibleInSyllable = (syllable.charsCount - remaining + 1)
             .coerceIn(1, syllable.charsCount)
         return (syllable.startCharIndex + visibleInSyllable)

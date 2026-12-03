@@ -10,9 +10,9 @@ fun Char.isVowel() = lowercaseChar() in VOWELS
 data class Syllable(
     val chars: String,
     val startCharIndex: Int,
-    var delay: Float,
+    val time: Float,
     val charsCount: Int = chars.codePointCount(0, chars.length),
-    val charDur: Float = delay / charsCount,
+    val charDur: Float = time / charsCount,
     val shake: Boolean,
     val playSound: Boolean,
 )

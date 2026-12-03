@@ -50,11 +50,7 @@
 
 ---@class VoiceBlip
 ---@field syllables Syllable[]
----@field start_idx integer
 ---@field properties VoiceProperties
----@field entity Entity обязательно наличие LocationComponent
----@field play fun(self: VoiceBlip)
----@field stop fun (self: VoiceBlip)
 
 --- Индикатор набора сообщений
 

@@ -18,6 +18,8 @@ import org.lain.engine.client.render.scene.RenderScene
 import org.lain.engine.client.render.ui.TransformationEdit
 import org.lain.engine.client.render.world.extractEntityGizmos
 import org.lain.engine.client.script.ClientLuaScriptEngine
+import org.lain.engine.client.script.ClientCallbacks
+import org.lain.engine.client.script.ClientScriptContext
 import org.lain.engine.client.script.EntityInspection
 import org.lain.engine.client.script.tickEntityRpcQueueSystem
 import org.lain.engine.client.transport.ClientTransport
@@ -155,6 +157,8 @@ class GameSession(
         player.character?.let {
             this.world.emitEvent(CharacterApplyEvent(it, mainPlayer.id))
         }
+
+        simulation.callbacks.of(ClientCallbacks.GAME_SESSION_LOAD)?.execute(ClientScriptContext.GameSessionLoad(this))
     }
 
     fun logInMainThread(loggerGetter: context(World) GameSession.(tick: Long) -> Log) {

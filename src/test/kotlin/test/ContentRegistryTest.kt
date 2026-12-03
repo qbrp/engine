@@ -33,8 +33,8 @@ class ContentRegistryTest {
             return Namespace(NamespaceId("test"), registry.freeze())
         }
 
-        val first = ChatPipelineId("test/first")
-        val second = ChatPipelineId("test/second")
+        val first = ChatPipelineId(EngineId("test/first"))
+        val second = ChatPipelineId(EngineId("test/second"))
         val left = namespace(linkedMapOf(first to "one", second to "two"), includeEmpty = true)
         val right = namespace(linkedMapOf(second to "different", first to "values"), includeEmpty = false)
         val changed = namespace(mapOf(first to "one"), includeEmpty = false)

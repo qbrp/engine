@@ -155,13 +155,32 @@ fun MovementStatusBinding(cache: Boolean = false) = ComponentBinding(
 context(luaScriptEngine: LuaScriptEngine)
 fun PlayerVelocityMetaTable() = LuaUserdataType<Velocity>() {
     indexSelf { self, key ->
-        when(key.tojstring()) {
+        when (key.tojstring()) {
             "motion" -> self.motion.coerceToLua()
             "previous" -> self.prev.coerceToLua()
             else -> NIL
         }
     }
 }
+
+fun ChatPipelineAvailabilityBinding() = ComponentBinding(
+    id = EngineId("core/player/chat_pipelines"),
+    cache = true,
+    componentClass = ChatPipelineAvailability::class,
+    toLuaValue = { _, _, component ->
+        luaTable {
+            "enabled"(
+                component.pipelines.toLuaMutableMapUserdata(
+                    keyToLua = { it.engineId.luaId() },
+                    keyFromLua = { ChatPipelineId(it.asEngineId()) },
+                    valueToLua = { state -> state.luaBool() },
+                    valueFromLua = { state -> state.toboolean() }
+                )
+            )
+        }
+    }
+)
+
 
 context(luaScriptEngine: LuaScriptEngine)
 private fun LuaPlayerComponent(player: EnginePlayer) = luaTable {

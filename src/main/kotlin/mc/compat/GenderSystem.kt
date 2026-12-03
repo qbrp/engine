@@ -34,7 +34,7 @@ fun World.tickGenderSystem() {
         val currentGender = WildfireGender.getPlayerById(player.id.value)?.gender
 
         val attributes = player.attributes
-        val attributesChanged = GENDER_TYPES.all { type -> attributes.lastTickOrDefault(type) == attributes.getEffective(type) }
+        val attributesChanged = GENDER_TYPES.any { type -> attributes.lastTickOrDefault(type) != attributes.getEffective(type) }
 
         if (currentGender == sex.wildfireGender && !attributesChanged) return@iterate
         val breastsSize = attributes.getEffectiveFloat(AttributeType.BREAST_SIZE)

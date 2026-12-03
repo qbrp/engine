@@ -14,14 +14,12 @@ import net.minecraft.client.gui.narration.NarrationElementOutput
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.network.chat.Style
-import net.minecraft.util.ColorRGBA
 import net.minecraft.util.StringUtil
 import org.apache.commons.lang3.StringUtils
 import org.lain.engine.chat.ChatPipelineHotkey
 import org.lain.engine.client.chat.ClientChat
 import org.lain.engine.client.chat.ClientMessage
 import org.lain.engine.client.mc.MinecraftClient
-import org.lain.engine.client.render.ui.ColorMc
 import org.lain.engine.util.Color
 
 open class ChatInputScreen(val chat: ClientChat, private var initialText: String) :
@@ -241,7 +239,7 @@ open class ChatInputScreen(val chat: ClientChat, private var initialText: String
         commandSuggestions.setAllowHiding(false)
         commandSuggestions.updateCommandInfo()
 
-        addRenderableWidget(ChatBarWidget(chat.chatBar).also { bar ->
+        addRenderableWidget(ChatBarWidget(chat.bar).also { bar ->
             bar.setPosition(2, height - inputHeight - 2 - bar.height)
         })
         super.init()
