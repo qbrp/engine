@@ -109,6 +109,18 @@ class VoiceBlipTest {
         assertTrue(audioManager.played.isEmpty())
     }
 
+    @Test
+    fun visibleSymbolsAdvancesWithinTheCurrentSyllable() {
+        val blip = voiceBlip(
+            listOf(Syllable("abcd", 0, 1f, shake = false, playSound = false)),
+        )
+
+        blip.step(0.5f, location)
+
+        assertTrue(blip.active)
+        assertEquals(3, blip.visibleSymbols())
+    }
+
     private fun voiceBlip(
         syllables: List<Syllable>,
         processed: Int = 0,
@@ -117,10 +129,8 @@ class VoiceBlipTest {
         VoiceBlipProperties(
             syllables = syllables,
             chars = syllables.toChars(processed),
-            processed = processed,
-            started = processed,
+            start = processed,
             voice = voice,
-            entity = EntityId(1, 0),
         ),
         audioManager,
     )

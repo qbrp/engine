@@ -11,6 +11,7 @@ import org.lain.engine.client.render.scene.LightSample
 import org.lain.engine.client.render.scene.PropModel
 import org.lain.engine.client.render.scene.TransformationEditorTarget
 import org.lain.engine.client.render.world.EntityGizmo
+import org.lain.engine.client.script.ClientCoreScriptComponents
 import org.lain.engine.util.ecs.ComponentTypeRegistry
 
 fun ComponentTypeRegistry.registerComponentsClient() {
@@ -19,6 +20,7 @@ fun ComponentTypeRegistry.registerComponentsClient() {
     registerComponent<LamdLightSource>(id = "core/client/minecraft/dynamic_light")
     registerComponent<CompiledItemTooltip>(id = "core/client/item/compiled_tooltip")
     registerComponent<EnginePlayerSkin>(id = "core/client/player/skin")
+    ClientCoreScriptComponents.init()
 }
 
 fun ComponentTypeRegistry.registerSceneComponents() {

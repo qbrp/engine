@@ -43,6 +43,11 @@ class ClientLuaScriptEngine(
         applyLuaEntityRpcQueues()
     }
 
+    override fun tickPull(world: World) {
+        super.tickPull(world)
+        world.tickLuaVoiceBlipComponentPull()
+    }
+
     override fun mapScriptContext(context: ScriptContext): LuaValue {
         return when(context) {
             is ClientScriptContext.GameSessionLoad -> context.gameSession.luaContext.gameSessionTable
