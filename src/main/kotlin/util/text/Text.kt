@@ -25,6 +25,12 @@ data class Dynamic(
 
 fun TextNode.resolved(): TextNode = (this as? Dynamic)?.resolve() ?: this
 
+fun TextNode.withStyle(style: TextStyle): TextNode = when (this) {
+    is Fragment -> copy(style = style.applyTo(this.style))
+    is Literal -> Fragment(children = listOf(this), style = style)
+    is Dynamic -> resolve().withStyle(style)
+}
+
 fun TextNode.walk(consumer: (TextNode) -> Boolean): Boolean {
     val resolved = resolved()
     if (!consumer(resolved)) return false
@@ -36,6 +42,7 @@ fun TextNode.walk(consumer: (TextNode) -> Boolean): Boolean {
 
     return true
 }
+
 fun TextNode.visitText(
     consumer: (text: String) -> Boolean
 ): Boolean {
@@ -44,6 +51,7 @@ fun TextNode.visitText(
         is Fragment -> {
             children.all { child -> child.visitText(consumer) }
         }
+
         is Dynamic -> resolve().visitText(consumer)
     }
 }
@@ -55,11 +63,12 @@ fun TextNode.visitTextStyled(
     return when (this) {
         is Literal -> consumer(text, style)
         is Fragment -> {
-            val resolvedStyle = style.applyTo(this.style)
+            val resolvedStyle = this.style.applyTo(style)
             children.all { child ->
                 child.visitTextStyled(resolvedStyle, consumer)
             }
         }
+
         is Dynamic -> resolve().visitTextStyled(style, consumer)
     }
 }

@@ -19,4 +19,5 @@
 ---@field reload_script fun(filename: string)?
 ---@field time TimeLibrary
 ---@field color ColorLibrary
+---@field text TextLibrary
 engine = {}

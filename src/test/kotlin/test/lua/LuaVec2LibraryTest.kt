@@ -11,6 +11,7 @@ import org.lain.engine.script.SVec3
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.library.asEngineVec2
 import org.lain.engine.script.lua.library.coerceToLua
+import org.lain.engine.script.lua.library.text.coerceToLua
 import org.lain.engine.script.lua.loadScript
 import org.lain.engine.script.lua.toLuaValue
 import org.lain.engine.script.lua.toScriptValue
@@ -62,7 +63,7 @@ class LuaVec2LibraryTest : LuaScriptEngineTestBase() {
     fun invalidArgumentsProduceLuaErrors() {
         functions["invalid_arguments"].call()
         assertThrows(LuaError::class.java) {
-            lua.engineTable["vec_3"]["new"].call().asEngineVec2()
+            lua.engineTable["vec3"]["new"].call().asEngineVec2()
         }
     }
 

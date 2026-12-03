@@ -36,7 +36,7 @@ return {
     end,
 
     vector_copies = function(attributes)
-        local new = engine.vec_2.new
+        local new = engine.vec2.new
         local default = attributes.effective.breasts_offset
         default.x = 99
         assert(attributes.effective.breasts_offset == new())
@@ -75,7 +75,7 @@ return {
             function() attributes.custom.speed = "fast" end,
             function() attributes.base.breasts_offset = 1 end,
             function() attributes.custom.breasts_offset = {x = 1} end,
-            function() attributes.base.breasts_offset = engine.vec_3.new() end,
+            function() attributes.base.breasts_offset = engine.vec3.new() end,
         }
         for _, attempt in ipairs(attempts) do
             assert(not pcall(attempt))

@@ -63,16 +63,6 @@ fun String.parseMiniMessageLegacy(): Component {
         .getOrThrow()
 }
 
-
-fun main() {
-    println(
-        transformStringTextLines(
-            parseLinearTextNode("<red><blue>test input <bold>дополнительное форматирование <purple>еще форматирование")
-        )
-            .joinToString(separator = "\n")
-    )
-}
-
 data class Tag(
     val name: String,
     val args: List<String>,

@@ -8,11 +8,18 @@ import org.lain.engine.script.compilation.*
 import org.lain.engine.script.lua.compilation.*
 import org.lain.engine.script.lua.library.*
 import org.lain.engine.script.lua.library.ecs.*
+import org.lain.engine.script.lua.library.text.ClickEventUserdataType
+import org.lain.engine.script.lua.library.text.DynamicUserdataType
+import org.lain.engine.script.lua.library.text.FragmentUserdataType
+import org.lain.engine.script.lua.library.text.HoverEventUserdataType
+import org.lain.engine.script.lua.library.text.LiteralUserdataType
+import org.lain.engine.script.lua.library.text.TextLibrary
+import org.lain.engine.script.lua.library.text.TextNodeUserdataType
+import org.lain.engine.script.lua.library.text.TextStyleUserdataType
 import org.lain.engine.util.file.FileSystem
 import org.lain.engine.world.World
 import org.luaj.vm2.*
 import org.luaj.vm2.lib.jse.JsePlatform
-import java.io.File
 
 open class LuaScriptEngine(
     val dependencies: Dependencies,
@@ -61,12 +68,17 @@ open class LuaScriptEngine(
     val instantUserdataType = InstantUserdataType()
     val zonedDateTimeUserdataType = ZonedDateTimeUserdataType()
     val zoneUserdataType = ZoneUserdataType()
-    val timeLibrary = TimeLibraryTable()
     val acousticResultType = AcousticResultType()
     val colorUserdataType = ColorUserdataType()
-    val colorLibrary = ColorLibrary()
     val endpointUserdataType = createEndpointUserdataType()
     val chatPipelineUserdataType = ChatPipelineUserdataType()
+    val textNodeUserdataType = TextNodeUserdataType()
+    val literalUserdataType = LiteralUserdataType()
+    val fragmentUserdataType = FragmentUserdataType()
+    val dynamicUserdataType = DynamicUserdataType()
+    val textStyleUserdataType = TextStyleUserdataType()
+    val clickEventUserdataType = ClickEventUserdataType()
+    val hoverEventUserdataType = HoverEventUserdataType()
 
     val engineTable = luaTable {
         "SCRIPTS_PATH"(scriptsPath)
@@ -81,8 +93,10 @@ open class LuaScriptEngine(
         "component"(componentLibrary.library)
         "modules"(ModulesTable(dependencies.moduleManager))
         "reports_collector"(reportsCollectorUserdataType.metaTable)
-        "time"(timeLibrary)
-        "color"(colorLibrary)
+        "time"(TimeLibraryTable())
+        "color"(ColorLibrary())
+        "text"(TextLibrary())
+        "uuid"(UuidLibrary())
     }
 
     override fun loadWorld(world: World) {

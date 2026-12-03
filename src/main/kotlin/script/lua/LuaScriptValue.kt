@@ -16,16 +16,21 @@ import org.lain.engine.script.STable
 import org.lain.engine.script.SVec2
 import org.lain.engine.script.SVec3
 import org.lain.engine.script.ScriptValue
+import org.lain.engine.script.lua.library.coerceToLua
 import org.lain.engine.script.lua.library.luaId
 import org.lain.engine.script.lua.library.luaEntityRef
 import org.lain.engine.script.lua.library.luaColor
 import org.lain.engine.script.lua.library.toLuaInstant
-import org.lain.engine.script.lua.library.coerceToLua
+import org.lain.engine.script.lua.library.text.coerceToLua
 import org.lain.engine.util.math.Vec2
 import org.lain.engine.util.math.EVec3
 import org.lain.engine.util.math.ImmutableVec2
 import org.lain.engine.util.math.ImmutableEVec3
 import org.lain.engine.util.math.MutableEVec3
+import org.lain.engine.util.text.ClickEvent
+import org.lain.engine.util.text.HoverEvent
+import org.lain.engine.util.text.TextNode
+import org.lain.engine.util.text.TextStyle
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
@@ -111,10 +116,14 @@ fun ScriptValue.toLuaValue(): LuaValue = when (this) {
     is SInstant -> instant.toLuaInstant()
     is SList -> values.toLuaList { it.toLuaValue() }
     is SVec2 -> vec2.coerceToLua()
-    is SVec3 -> MutableEVec3(vec3).coerceToLua()
+    is SVec3 -> MutableEVec3(vec3).coerceToLua() // .. мутно
     is SJvm -> when (value) {
         is Color -> value.luaColor()
         is Vec2 -> value.coerceToLua()
+        is TextNode -> value.coerceToLua()
+        is TextStyle -> value.coerceToLua()
+        is ClickEvent -> value.coerceToLua()
+        is HoverEvent -> value.coerceToLua()
         else -> LuaUserdata(value)
     }
 }

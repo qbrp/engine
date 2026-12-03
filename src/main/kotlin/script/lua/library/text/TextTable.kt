@@ -1,0 +1,75 @@
+package org.lain.engine.script.lua.library.text
+
+import org.lain.engine.script.lua.LuaScriptEngine
+import org.lain.engine.script.lua.LuaUserdataType
+import org.lain.engine.script.lua.NIL
+import org.lain.engine.script.lua.luaStr
+import org.lain.engine.script.lua.oneArgFunction
+import org.lain.engine.script.lua.toLuaList
+import org.lain.engine.util.text.Dynamic
+import org.lain.engine.util.text.Fragment
+import org.lain.engine.util.text.Literal
+import org.lain.engine.util.text.TextNode
+import org.lain.engine.util.text.asString
+import org.lain.engine.util.text.split
+import org.lain.engine.util.text.walk
+import org.lain.engine.util.text.withStyle
+import org.luaj.vm2.LuaUserdata
+
+context(lua: LuaScriptEngine)
+fun TextNode.coerceToLua(): LuaUserdata = when (this) {
+    is Literal -> lua.literalUserdataType.newInstance(this)
+    is Fragment -> lua.fragmentUserdataType.newInstance(this)
+    is Dynamic -> lua.dynamicUserdataType.newInstance(this)
+}
+
+context(lua: LuaScriptEngine)
+fun TextNodeUserdataType() = LuaUserdataType<TextNode> {
+    functionSelf2("walk") { self, consumerL ->
+        val consumer = consumerL.checkfunction()
+        self.walk { consumer.call(it.coerceToLua()).checkboolean() }
+        NIL
+    }
+    functionSelf2("split") { self, delimiter ->
+        self.split(delimiter.checkjstring()).toLuaList { it.coerceToLua() }
+    }
+    functionSelf("string") { self ->
+        self.asString().luaStr()
+    }
+    functionSelf2("with_style") { self, styleL ->
+        self.withStyle(styleL.getOrCreateTextStyle()).coerceToLua()
+    }
+    indexSelf { _, _ -> NIL }
+}
+
+context(lua: LuaScriptEngine)
+fun LiteralUserdataType() = LuaUserdataType<Literal> {
+    indexSelf { self, key ->
+        when (key.tojstring()) {
+            "text" -> self.text.luaStr()
+            else -> lua.textNodeUserdataType.metaTable.rawget(key)
+        }
+    }
+}
+
+context(lua: LuaScriptEngine)
+fun FragmentUserdataType() = LuaUserdataType<Fragment> {
+    indexSelf { self, key ->
+        when (key.tojstring()) {
+            "style" -> self.style.coerceToLua()
+            "children" -> self.children.toLuaList { it.coerceToLua() }
+            "kind" -> self.kind?.luaStr() ?: NIL
+            else -> lua.textNodeUserdataType.metaTable.rawget(key)
+        }
+    }
+}
+
+context(lua: LuaScriptEngine)
+fun DynamicUserdataType() = LuaUserdataType<Dynamic> {
+    indexSelf { self, key ->
+        when (key.tojstring()) {
+            "resolve" -> oneArgFunction { _ -> self.resolve().coerceToLua() }
+            else -> lua.textNodeUserdataType.metaTable.rawget(key)
+        }
+    }
+}

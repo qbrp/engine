@@ -1,4 +1,4 @@
-local new = engine.vec_2.new
+local new = engine.vec2.new
 
 return {
     construction_and_fields = function()
@@ -11,8 +11,8 @@ return {
         value.y = -2
         assert(value == new(5, -2))
         assert(tostring(value) == "vec2(5.0, -2.0)")
-        assert(getmetatable(value) == engine.vec_2.operator_functions)
-        assert(value.copy == engine.vec_2.functions.copy)
+        assert(getmetatable(value) == engine.vec2.operator_functions)
+        assert(value.copy == engine.vec2.functions.copy)
     end,
 
     operators_preserve_operands = function()
@@ -86,7 +86,7 @@ return {
             function() new({}, 1) end,
             function() value.x = {} end,
             function() value.z = 3 end,
-            function() return value + engine.vec_3.new(1, 2, 3) end,
+            function() return value + engine.vec3.new(1, 2, 3) end,
             function() value:add({x = 1, y = 2}) end,
             function() return value * {} end,
         }
