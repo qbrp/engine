@@ -2,7 +2,6 @@ package org.lain.engine.client.render.item
 
 import org.lain.cyberia.ecs.Component
 import org.lain.cyberia.ecs.getComponent
-import org.lain.cyberia.ecs.requireComponent
 import org.lain.cyberia.ecs.setComponent
 import org.lain.engine.client.script.ClientCallbacks
 import org.lain.engine.client.script.ClientScriptContext
@@ -16,7 +15,7 @@ import org.lain.engine.item.Item
 import org.lain.engine.item.ItemTooltip
 import org.lain.engine.item.Magazine
 import org.lain.engine.script.ExecutionResult
-import org.lain.engine.script.SString
+import org.lain.engine.data.StringVariant
 import org.lain.engine.world.World
 
 fun ItemTooltip.compile() = CompiledItemTooltip(
@@ -43,7 +42,7 @@ fun EngineItem.resolveTooltip(debug: Boolean): List<String> {
     )
     if (linesS is ExecutionResult.Success) {
         val values = linesS.value.values
-        lines.addAll(values.mapNotNull { (it as? SString)?.value })
+        lines.addAll(values.mapNotNull { (it as? StringVariant)?.value })
     }
 
     getComponent<Magazine>()?.let { magazine ->

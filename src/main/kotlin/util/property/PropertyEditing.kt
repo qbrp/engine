@@ -1,6 +1,7 @@
 package org.lain.engine.util.property
 
 import kotlinx.serialization.Serializable
+import org.lain.engine.data.Variant
 import org.lain.engine.script.ScriptComponent
 import org.lain.engine.util.collectionTypeArgumentOrNull
 import kotlin.reflect.KType
@@ -18,7 +19,7 @@ interface PropertyBinding {
      */
     fun setChild(
         segment: PropertyPath.Segment,
-        newValue: PropertyInput?,
+        newValue: Variant?,
     ): PropertyEditResult
 
     fun replaceChild(
@@ -27,11 +28,11 @@ interface PropertyBinding {
     ): PropertyEditResult
 
     interface MapLike {
-        fun addEntry(key: PropertyInput, value: PropertyInput): PropertyEditResult
+        fun addEntry(key: Variant, value: Variant): PropertyEditResult
     }
 
     interface CollectionLike {
-        fun addEntry(value: PropertyInput): PropertyEditResult
+        fun addEntry(value: Variant): PropertyEditResult
     }
 }
 
@@ -43,9 +44,9 @@ sealed interface PropertyEditResult {
 @Serializable
 sealed interface PropertyEdit {
     @Serializable
-    data class Set(val value: PropertyInput) : PropertyEdit // для записей и хэш-мап
+    data class Set(val value: Variant) : PropertyEdit // для записей и хэш-мап
     @Serializable
-    data class Append(val value: PropertyInput) : PropertyEdit // для коллекций
+    data class Append(val value: Variant) : PropertyEdit // для коллекций
 }
 
 fun Any?.propertyEditNode(

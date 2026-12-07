@@ -9,7 +9,6 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.statements.api.ExposedBlob
 import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
@@ -214,21 +213,6 @@ suspend fun Database.saveEntitiesBatch(
 
         ComponentsTable.deleteWhere {
             entity inList entitiesIds and (error eq null)
-        }
-        val resolvedKotlinIds = components.asSequence()
-            .filter { it.record.error == null && it.record.payload is ComponentPayload.Kotlin }
-            .map { it.entityId.toString() to it.record.id.id }
-            .toSet()
-        // A recovered component also replaces its previously failed record under a legacy id.
-        if (resolvedKotlinIds.isNotEmpty()) {
-            ComponentsTable.select(ComponentsTable.entity, ComponentsTable.id)
-                .where { (ComponentsTable.entity inList entitiesIds) and ComponentsTable.error.isNotNull() }
-                .filter { (it[ComponentsTable.entity] to it[ComponentsTable.id].asRawEngineId().migrate().id) in resolvedKotlinIds }
-                .forEach { row ->
-                    ComponentsTable.deleteWhere {
-                        (entity eq row[entity]) and (id eq row[id])
-                    }
-                }
         }
         RelationsTable.deleteWhere {
             (parent inList entitiesIds)

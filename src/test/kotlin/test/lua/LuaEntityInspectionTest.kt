@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.lain.cyberia.ecs.setComponent
 import org.lain.engine.data.PersistentIdComponent
+import org.lain.engine.data.StringVariant
+import org.lain.engine.data.encodeToTaggedVariant
 import org.lain.engine.data.persistentId
 import org.lain.engine.player.interaction.Interactor
 import org.lain.engine.script.ComponentInspectionResult
@@ -12,12 +14,11 @@ import org.lain.engine.script.inspectionSnapshot
 import org.lain.engine.script.lua.library.ecs.pushInteractionComponents
 import org.lain.engine.test.DummyWorld
 import org.lain.engine.util.property.PropertyPathDto
-import org.lain.engine.util.property.PropertyScalar
 import org.lain.engine.util.property.PropertyValue
 
 class LuaEntityInspectionTest : LuaScriptEngineTestBase() {
     @Test
-    fun interactorOwnerIsInspectedAsEntityReference() {
+    fun interactorOwnerIsInspectedAsTaggedEntityId() {
         val world = DummyWorld()
         val owner = world.addEntity()
         val interactor = world.addEntity()
@@ -33,11 +34,11 @@ class LuaEntityInspectionTest : LuaScriptEngineTestBase() {
         val snapshot = with(world) { interactor.inspectionSnapshot() }
         val component = snapshot.data.components.single { it.type == CoreScriptComponents.INTERACTOR.id }
         val tree = (component.data as ComponentInspectionResult.Value).tree
-        val ownerKey = PropertyValue.Primitive(PropertyScalar.Str("owner"))
+        val ownerKey = PropertyValue.Scalar(StringVariant("owner"))
         val ownerPath = PropertyPathDto(listOf(PropertyPathDto.Segment.EntryValue(ownerKey)))
 
         assertEquals(
-            PropertyValue.Primitive(PropertyScalar.EntityRef(owner, ownerId, null)),
+            PropertyValue.Tagged(owner.encodeToTaggedVariant()),
             tree.properties.getValue(ownerPath).value,
         )
         assertEquals(1, tree.compounds.size)

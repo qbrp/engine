@@ -27,6 +27,7 @@ fun InstantUserdataType() = LuaUserdataType<Instant> {
     indexSelf { _, _ -> NIL }
 }
 
+context(lua: LuaScriptEngine)
 fun ZoneUserdataType() = LuaUserdataType<ZoneId>() {
     indexSelf { self, key ->
         when(key.tojstring()) {

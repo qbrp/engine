@@ -19,16 +19,18 @@ class LuaType<T, M : LuaValue> internal constructor(
         .apply { setmetatable(metaTable) }
 }
 
+context(lua: LuaScriptEngine)
 fun <T> LuaUserdataType(builder: UserdataLuaTableBuilder<T>.() -> Unit): LuaType<T, LuaUserdata> {
     return LuaType(
-        UserdataLuaTableBuilder<T>().apply(builder).build(),
+        UserdataLuaTableBuilder<T>(lua).apply(builder).build(),
         { LuaUserdata(it) }
     )
 }
 
+context(lua: LuaScriptEngine)
 fun LuaTableType(builder: LuaTableBuilder.() -> Unit): LuaType<LuaTable, LuaTable> {
     return LuaType(
-        LuaTableBuilder().apply(builder).build(),
+        LuaTableBuilder(lua).apply(builder).build(),
         { LuaTable() }
     )
 }
@@ -91,7 +93,7 @@ fun LuaTable.toOperationInput(): Input {
         "selection" -> InputType.Selection(
             when (val variants = get("variants")) {
                 is LuaTable -> SelectionVariants.Static(
-                    variants.toScriptValue().toSelectionEntries()
+                    variants.toDynamicSnapshot().toSelectionEntries()
                 )
                 is LuaFunction -> SelectionVariants.Dynamic(
                     LuaScript(lua, variants)

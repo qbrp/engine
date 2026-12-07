@@ -10,10 +10,11 @@ import org.lain.engine.script.lua.LuaUserdataType
 import org.lain.engine.script.lua.NIL
 import org.lain.engine.script.lua.UserdataLuaTableBuilder
 import org.lain.engine.script.lua.luaStr
-import org.lain.engine.script.lua.toScriptValue
+import org.lain.engine.script.lua.toDynamicSnapshot
 import org.lain.engine.transport.Endpoint
 import org.lain.engine.util.getEntityDebugNameId
 
+context(lua: LuaScriptEngine)
 fun EndpointUserdataType(build: UserdataLuaTableBuilder<Endpoint<DynamicPacket>>.() -> Unit) = LuaUserdataType<Endpoint<DynamicPacket>> {
     indexSelf { self, key ->
         when (key.tojstring()) {
@@ -39,7 +40,7 @@ fun ServerEndpointUserdataType() = EndpointUserdataType {
             else -> error("$jvmValue is not Entity or Player")
         }
         self.sendS2C(
-            DynamicPacket(value.toScriptValue()),
+            DynamicPacket(value.toDynamicSnapshot()),
             player.id
         )
         NIL

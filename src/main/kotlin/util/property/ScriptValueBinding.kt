@@ -1,14 +1,14 @@
 package org.lain.engine.util.property
 
-import org.lain.engine.script.ScriptValue
-import org.lain.engine.script.ScriptValuePrimitive
+import org.lain.engine.data.ScalarVariant
+import org.lain.engine.data.Variant
 
 interface ScriptValueBinding {
     val identity: Any
         get() = this
 
     interface Primitive : ScriptValueBinding {
-        val value: ScriptValuePrimitive
+        val value: ScalarVariant
     }
 
     interface Table : ScriptValueBinding {
@@ -19,15 +19,15 @@ interface ScriptValueBinding {
             val value: ScriptValueBinding
         )
 
-        fun replace(entry: Entry, value: ScriptValue)
-        fun set(key: ScriptValue, value: ScriptValue)
+        fun replace(entry: Entry, value: Variant)
+        fun set(key: Variant, value: Variant)
     }
 
     interface List : ScriptValueBinding {
         val values: kotlin.collections.List<ScriptValueBinding>
 
-        fun set(index: Int, value: ScriptValue)
-        fun add(value: ScriptValue)
+        fun set(index: Int, value: Variant)
+        fun add(value: Variant)
     }
 
     interface Jvm : ScriptValueBinding {

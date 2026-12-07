@@ -19,21 +19,22 @@ import org.lain.engine.script.lua.library.coerceToLua
 import org.lain.engine.script.lua.library.luaId
 import org.lain.engine.script.lua.library.luaEntity
 
-fun ItemNameBinding(cache: Boolean = false): ComponentBinding<ItemName> {
-    val userdataType = LuaUserdataType<ItemName> {
-        indexSelf { self, key ->
-            when (key.tojstring()) {
-                "text" -> self.text.luaStr()
-                else -> NIL
-            }
+context(lua: LuaScriptEngine)
+fun ItemNameUserdataType() = LuaUserdataType<ItemName> {
+    indexSelf { self, key ->
+        when (key.tojstring()) {
+            "text" -> self.text.luaStr()
+            else -> NIL
         }
     }
+}
 
+fun ItemNameBinding(cache: Boolean = false): ComponentBinding<ItemName> {
     return ComponentBinding(
         id = EngineId("core/item/name"),
         componentClass = ItemName::class,
         cache = cache,
-        toLuaValue = { _, _, component -> userdataType.newInstance(component) },
+        toLuaValue = { _, _, component -> itemNameUserdataType.newInstance(component) },
         fromLuaValue = { _, value -> ItemName(value["text"].tojstring()) },
     )
 }

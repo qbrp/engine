@@ -14,8 +14,8 @@ import org.lain.cyberia.ecs.getComponent
 import org.lain.cyberia.ecs.setComponent
 import org.lain.engine.item.ItemName
 import org.lain.engine.item.Mass
+import org.lain.engine.chat.ChatPipelineAvailability
 import org.lain.engine.player.MovementStatus
-import org.lain.engine.player.PlayerAttributes
 import org.lain.engine.script.CoreScriptComponents
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.inspectionSnapshot
@@ -28,7 +28,7 @@ import org.lain.engine.script.lua.library.checkLuaEntity
 import org.lain.engine.script.lua.library.ecs.ItemNameBinding
 import org.lain.engine.script.lua.library.ecs.LocationBinding
 import org.lain.engine.script.lua.library.ecs.MovementStatusBinding
-import org.lain.engine.script.lua.library.ecs.PlayerAttributesBinding
+import org.lain.engine.script.lua.library.ecs.ChatPipelineAvailabilityBinding
 import org.lain.engine.script.lua.library.luaEntity
 import org.lain.engine.script.lua.library.luaWorld
 import org.lain.engine.script.lua.library.setLuaScriptComponent
@@ -196,10 +196,10 @@ class LuaComponentBindingCacheTest : LuaScriptEngineTestBase() {
         with(world) {
             entity.setComponent(Location(Vec3(1, 2, 3)))
             entity.setComponent(MovementStatus())
-            entity.setComponent(PlayerAttributes(mutableMapOf(), mutableMapOf(), mutableMapOf()))
+            entity.setComponent(ChatPipelineAvailability(mutableMapOf()))
             entity.setComponent(ItemName("test"))
         }
-        val otherBindings = listOf(LocationBinding(), MovementStatusBinding(), PlayerAttributesBinding(), ItemNameBinding())
+        val otherBindings = listOf(LocationBinding(), MovementStatusBinding(), ChatPipelineAvailabilityBinding(), ItemNameBinding())
 
         for (arity in 1..5) {
             for (position in 0 until arity) {

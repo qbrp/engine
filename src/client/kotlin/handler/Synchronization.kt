@@ -50,7 +50,6 @@ fun mainClientPlayerInstance(
                     intention = data.speedIntention,
                     stamina = data.stamina
                 ),
-                data.attributes.overrides,
                 developerModeStatus = developerModeStatus,
             ),
             id

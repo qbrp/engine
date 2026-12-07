@@ -78,8 +78,7 @@ import org.lain.engine.player.tickPlayerModelSystem
 import org.lain.engine.player.toEquipmentSlotId
 import org.lain.engine.script.EngineId
 import org.lain.engine.player.AttributeType
-import org.lain.engine.player.PlayerAttributes
-import org.lain.engine.script.SNumber
+import org.lain.engine.player.Attributes
 import org.lain.engine.server.EngineServer
 import org.lain.engine.server.ServerPlatform
 import org.lain.engine.server.replication.EntityStateUpdate
@@ -197,9 +196,8 @@ class CharacterInstantiationTest : EngineTest() {
         )))
 
         assertEquals("Player", player.displayNameString)
-        player.set(PlayerAttributes(
-            base = mutableMapOf(AttributeType.HEIGHT.id to SNumber(1.5)),
-            overrides = mutableMapOf(),
+        player.set(Attributes(
+            effective = mutableMapOf(AttributeType.HEIGHT.id to 1.5f),
             lastTick = mutableMapOf(),
         ))
         world.tickPlayerModelSystem()

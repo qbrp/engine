@@ -5,7 +5,6 @@ import kotlinx.serialization.Serializable
 
 // Сохраняет сериализованное имя типа до разделения серверной модели и DTO.
 @Serializable
-@SerialName("org.lain.engine.util.property.PropertyCompound")
 sealed class PropertyCompound {
     open val isEmpty: Boolean = false
 
@@ -34,12 +33,4 @@ sealed class PropertyCompound {
         override val isEmpty: Boolean
             get() = values.isEmpty()
     }
-
-    @Serializable
-    @SerialName("player_physics")
-    data class PlayerPhysics(val noClip: Boolean, val collides: List<String>) : PropertyCompound()
-
-    @Serializable
-    @SerialName("player")
-    data class Player(val description: String) : PropertyCompound()
 }

@@ -6,9 +6,9 @@ import org.lain.cyberia.ecs.EntityId
 import org.lain.engine.chat.ChatPipeline
 import org.lain.engine.data.EntityPersistenceData
 import org.lain.engine.data.PersistentId
+import org.lain.engine.data.Variant
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.player.interaction.PlayerInput
-import org.lain.engine.transport.ServerPacketContext
 import org.lain.engine.util.text.TextNode
 import org.lain.engine.world.VoxelMeta
 import org.lain.engine.world.VoxelPos
@@ -54,11 +54,11 @@ interface ScriptContext {
         val world: EngineWorld
         val entity: EntityId
     }
-    data class ComponentMigration(val component: ScriptValue) : ScriptContext
+    data class ComponentMigration(val component: Variant) : ScriptContext
     data class ChatInput(val player: EnginePlayer, val text: TextNode, val pipeline: ChatPipeline) : ScriptContext
 
-    data class ServerEndpointHandler(val player: EnginePlayer, val message: ScriptValue) : ScriptContext
-    data class ClientEndpointHandler(val message: ScriptValue) : ScriptContext
+    data class ServerEndpointHandler(val player: EnginePlayer, val message: Variant) : ScriptContext
+    data class ClientEndpointHandler(val message: Variant) : ScriptContext
 }
 
 val EnginePlayer.scriptContext: ScriptContext.Player

@@ -120,7 +120,7 @@ fun WorldMetaTable() = luaUserdataTable<World> {
             onResult.invoke(
                 arrayOf(
                     result.getOrNull()?.let { lua.acousticResultType.newInstance(it) } ?: NIL,
-                    result.exceptionOrNull()?.message?.luaStr(),
+                    result.exceptionOrNull()?.message?.luaStr() ?: NIL,
                 )
             )
         }

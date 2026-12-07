@@ -4,12 +4,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.lain.engine.data.ObjectRef
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.library.text.coerceToLua
 import org.lain.engine.script.lua.loadScript
 import org.lain.engine.script.lua.toList
 import org.lain.engine.script.lua.toLuaValue
-import org.lain.engine.script.lua.toScriptValue
 import org.lain.engine.util.text.ClickEvent
 import org.lain.engine.util.text.Dynamic
 import org.lain.engine.util.text.Fragment
@@ -135,7 +135,7 @@ class LuaTextLibraryTest : LuaScriptEngineTestBase() {
     }
 
     @Test
-    fun preservesTextStyleAndEventBindingsThroughScriptValue() = with(lua) {
+    fun preservesTextStyleAndEventBindingsThroughDynamicValue() = with(lua) {
         val style = TextStyle(
             clickEvent = ClickEvent.Copy("copy"),
             hoverEvent = HoverEvent.ShowText("hover"),
@@ -152,7 +152,7 @@ class LuaTextLibraryTest : LuaScriptEngineTestBase() {
         )
 
         for (original in values) {
-            val restored = original.toScriptValue().toLuaValue()
+            val restored = ObjectRef(original.checkuserdata()).toLuaValue()
 
             assertSame(original.checkuserdata(), restored.checkuserdata())
             assertSame(original.getmetatable(), restored.getmetatable())

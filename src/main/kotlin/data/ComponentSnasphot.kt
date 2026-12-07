@@ -14,13 +14,11 @@ import org.lain.engine.item.Mass
 import org.lain.engine.item.Writable
 import org.lain.engine.player.ArmStatus
 import org.lain.engine.player.MovementStatus
-import org.lain.engine.player.PlayerAttributes
 import org.lain.engine.script.CompiledContentsAccess
 import org.lain.engine.script.ScriptComponent
 import org.lain.engine.script.ScriptComponentId
 import org.lain.engine.script.ScriptComponentType
 import org.lain.engine.script.ScriptEngine
-import org.lain.engine.script.ScriptValue
 import org.lain.engine.world.Luminance
 
 @Serializable
@@ -38,7 +36,7 @@ sealed interface ComponentSnapshot {
     @Serializable
     data class Script(
         val scriptId: ScriptComponentId,
-        val value: ScriptValue
+        val value: Variant
     ) : ComponentSnapshot {
         override val id: String
             get() = scriptId.toString()
@@ -47,7 +45,7 @@ sealed interface ComponentSnapshot {
 
 fun ScriptComponent.snapshot() = ComponentSnapshot.Script(
     scriptId = type.engineId,
-    value = value.copy()
+    value = value
 )
 
 class ScriptComponentFreezeException(val component: ScriptComponent, cause: Exception) : RuntimeException(cause)
@@ -71,7 +69,6 @@ fun Component.snapshot(): ComponentSnapshot = when (this) {
             is OccupiedSlots -> OccupiedSlots(slots.toMutableMap())
             is Writable -> copy()
             is ArmStatus -> copy()
-            is PlayerAttributes -> copy()
             is MovementStatus -> copy()
             is Mass -> copy()
             else -> this

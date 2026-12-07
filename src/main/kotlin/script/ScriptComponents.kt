@@ -3,6 +3,7 @@ package org.lain.engine.script
 import kotlinx.serialization.Serializable
 import org.lain.cyberia.ecs.Component
 import org.lain.cyberia.ecs.ComponentType
+import org.lain.engine.data.Variant
 import org.lain.engine.script.compilation.CompilationDiagnostic
 import org.lain.engine.script.compilation.DiagnosticContext
 import org.lain.engine.script.compilation.DiagnosticException
@@ -18,7 +19,7 @@ value class ScriptComponentId(val id: EngineId) : Identifiable {
 }
 
 interface ScriptComponent : Component {
-    val value: ScriptValue
+    val value: Variant
     val type: ScriptComponentType
     val inspectionValueNode: ScriptValueBinding
 }
@@ -37,7 +38,7 @@ class ScriptComponentType(
     val ecsType: ComponentType<ScriptComponent>,
     val meta: ComponentMeta,
     val version: Int = 0,
-    val migrations: List<Script<ScriptContext.ComponentMigration, ScriptValue>>,
+    val migrations: List<Script<ScriptContext.ComponentMigration, Variant>>,
 ) : IndexedComponentType<ScriptComponent>(ecsType.id) {
     init {
         if (migrations.size != version) throw MigrationDeclarationException(this)
@@ -56,9 +57,7 @@ object CoreScriptComponents {
     val PLAYER_PHYSICS = register("core/player/physics")
     val PLAYER_MODE = register("core/player/game_mode")
     val PLAYER_INPUT = register("core/player/input")
-    val PLAYER_ATTRIBUTES = register("core/player/attributes")
-    val PLAYER_CUSTOM_ATTRIBUTES = register("core/player/custom_attributes")
-    val PLAYER_MOVEMENT_STATUS = register("core/player/movement_status")
+    val PLAYER_ATTRIBUTES = register("core/player/effective")
     val PLAYER_VELOCITY = register("core/player/velocity")
     val PLAYER_JUMP = register("core/player/jump")
     val DYNAMIC_VOXEL = register("core/voxel/dynamic_voxel")
@@ -79,7 +78,7 @@ object CoreScriptComponents {
 
     fun getAll() = all.values.toList()
 
-    private fun register(
+    fun register(
         id: String,
         savable: Boolean = false,
         networking: Boolean = false,

@@ -90,6 +90,7 @@ fun HoverEventLibrary() = luaTable {
     }
 }
 
+context(lua: LuaScriptEngine)
 fun ClickEventUserdataType() = LuaUserdataType<ClickEvent> {
     indexSelf { self, key ->
         when (key.tojstring()) {
@@ -100,6 +101,7 @@ fun ClickEventUserdataType() = LuaUserdataType<ClickEvent> {
     }
 }
 
+context(lua: LuaScriptEngine)
 fun HoverEventUserdataType() = LuaUserdataType<HoverEvent> {
     indexSelf { self, key ->
         when (key.tojstring()) {

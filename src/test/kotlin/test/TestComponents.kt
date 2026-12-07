@@ -4,6 +4,8 @@ import org.lain.cyberia.ecs.Component
 import org.lain.engine.bootstrap
 import org.lain.engine.client.test.SnapshotTestLinks
 import org.lain.engine.client.util.registerSceneComponents
+import org.lain.engine.script.CoreScriptComponents
+import org.lain.engine.script.ScriptComponentType
 import org.lain.engine.util.ecs.ComponentTypeRegistry
 
 internal object TestComponents {
@@ -15,6 +17,8 @@ internal object TestComponents {
     data class TestPlayerInventory(val contents: String = "") : Component
 
     private var registered = false
+    lateinit var attributeOverrides: ScriptComponentType
+        private set
 
     @Synchronized
     fun register() {
@@ -30,6 +34,9 @@ internal object TestComponents {
         ComponentTypeRegistry.registerComponent<TestFourth>(id = "test/ecs/fourth")
         ComponentTypeRegistry.registerComponent<TestFifth>(id = "test/ecs/fifth")
         ComponentTypeRegistry.registerComponent<TestPlayerInventory>(id = "test/player_inventory")
+        attributeOverrides = CoreScriptComponents.register(
+            "test/player_attribute_overrides", savable = true, networking = true,
+        )
         registered = true
     }
 }

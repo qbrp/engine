@@ -34,10 +34,11 @@ import org.lain.engine.player.Velocity
 import org.lain.engine.player.attributes
 import org.lain.engine.player.displayName
 import org.lain.engine.player.get
+import org.lain.engine.player.getTyped
 import org.lain.engine.player.interaction.PlayerInput
 import org.lain.engine.player.require
 import org.lain.engine.script.CoreScriptComponents
-import org.lain.engine.script.SBool
+import org.lain.engine.data.BoolVariant
 import org.lain.engine.world.Location
 import org.lain.engine.world.World
 
@@ -189,17 +190,17 @@ private fun World.tickMinecraftPlayerAccess() {
         val physics = entity.requireComponent<PlayerPhysics>()
         data.updateThreadSafe(entity.displayName().getText())
         data.scale = model.scale
-        data.speed = attributes.getEffectiveFloat(AttributeType.SPEED)
-        data.jumpStrength = attributes.getEffectiveFloat(AttributeType.JUMP_STRENGTH)
+        data.speed = attributes.effective.getTyped(AttributeType.SPEED)
+        data.jumpStrength = attributes.effective.getTyped(AttributeType.JUMP_STRENGTH)
         data.noPhysics = physics.noClip
-        data.flyingSpeed = attributes.getEffectiveFloat(AttributeType.FLYING_SPEED)
-        data.gravity = attributes.getEffectiveFloat(AttributeType.GRAVITY)
+        data.flyingSpeed = attributes.effective.getTyped(AttributeType.FLYING_SPEED)
+        data.gravity = attributes.effective.getTyped(AttributeType.GRAVITY)
         data.canJump = data.jumpStrength > 0f
         data.initialized = true
 
         if (playerAccess.consumeJump()) {
             val jump = simulation.scriptEngine.createScriptComponent(
-                SBool(true),
+                BoolVariant(true),
                 CoreScriptComponents.PLAYER_JUMP
             )
             entity.setComponent(jump, CoreScriptComponents.PLAYER_JUMP)

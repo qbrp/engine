@@ -21,7 +21,7 @@ fun compileTickPhasesDraft(buildL: LuaTable): TickPhasesDraft {
     return try {
         val phasesL = buildL["phases"]?.nullable()?.checktable()
         TickPhasesDraft(
-            phasesL?.get("attributes")?.nullable()?.checktable()?.toPhaseDraft(),
+            phasesL?.get("effective")?.nullable()?.checktable()?.toPhaseDraft(),
             phasesL?.get("base")?.nullable()?.checktable()?.toPhaseDraft(),
             phasesL?.get("verb_lookup")?.nullable()?.checktable()?.toPhaseDraft()
         )

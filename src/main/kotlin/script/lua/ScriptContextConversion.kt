@@ -13,7 +13,7 @@ import org.lain.engine.script.lua.library.coerceToLua
 import org.lain.engine.script.lua.library.luaId
 import org.lain.engine.script.lua.library.luaEntity
 import org.lain.engine.script.lua.library.luaWorld
-import org.lain.engine.util.math.asMutableVec3
+import org.lain.engine.util.math.toMutableVec3
 import org.lain.engine.util.text.asString
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
@@ -119,6 +119,7 @@ internal fun ScriptContext.toLuaValue(): LuaValue = when(this) {
     else -> error("Контекст скрипта $this не может быть использован на стороне сервера")
 }
 
+context(lua: LuaScriptEngine)
 fun InputAction.toLuaTable() = when (this) {
     InputAction.Attack -> luaTable { "type"("attack") }
     InputAction.Base -> luaTable { "type"("base") }
@@ -129,7 +130,7 @@ context(ctx: LuaScriptEngine)
 fun OperationTarget.toLuaValue(): LuaTable = luaTableOf(
     luaValue("player"), player?.coerceToLua() ?: LuaValue.NIL,
     luaValue("voxel_pos"), voxelPos.toLuaValue(),
-    luaValue("pos"), pos.asMutableVec3().coerceToLua(),
+    luaValue("pos"), pos.toMutableVec3().coerceToLua(),
 )
 
 fun OperationSelection.toLuaValue() = luaTableOf(

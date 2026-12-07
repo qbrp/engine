@@ -1,5 +1,6 @@
 package org.lain.engine.script
 
+import org.lain.engine.data.Variant
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.script.compilation.BuildDraft
 import org.lain.engine.script.compilation.CompilationContext
@@ -7,7 +8,7 @@ import org.lain.engine.world.World
 import org.slf4j.LoggerFactory
 
 interface ScriptEngine {
-    fun createScriptComponent(value: ScriptValue, type: ScriptComponentType): ScriptComponent
+    fun createScriptComponent(value: Variant, type: ScriptComponentType): ScriptComponent
     fun reloadScript(moduleName: String)
 
     fun updateModules(modules: Modules)
@@ -16,6 +17,7 @@ interface ScriptEngine {
 
     fun tickPush(world: World)
     fun tickPull(world: World)
+    fun tickPhase(phase: SystemPhase, world: World)
     fun tickVerbLookup(world: World)
 
     fun setupPlayer(player: EnginePlayer)
@@ -24,7 +26,7 @@ interface ScriptEngine {
 
     object Dummy : ScriptEngine {
         override fun createScriptComponent(
-            value: ScriptValue,
+            value: Variant,
             type: ScriptComponentType
         ): ScriptComponent {
             throw NotImplementedError()
@@ -38,6 +40,8 @@ interface ScriptEngine {
 
         override fun tickPush(world: World) {}
         override fun tickPull(world: World) {}
+        override fun tickPhase(phase: SystemPhase, world: World) {}
+
         override fun tickVerbLookup(world: World) {}
 
         override fun setupPlayer(player: EnginePlayer) {}

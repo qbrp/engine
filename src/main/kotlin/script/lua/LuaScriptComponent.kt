@@ -1,5 +1,11 @@
 package org.lain.engine.script.lua
 
+import org.lain.engine.data.BoolVariant
+import org.lain.engine.data.IntVariant
+import org.lain.engine.data.NumVariant
+import org.lain.engine.data.StringVariant
+import org.lain.engine.data.Variant
+import org.lain.engine.data.ScalarVariant
 import org.lain.engine.script.*
 import org.lain.engine.script.lua.library.LuaEntity
 import org.lain.engine.util.property.ScriptValueBinding
@@ -11,8 +17,8 @@ class LuaScriptComponent(
     override val type: ScriptComponentType,
     private val lua: LuaScriptEngine
 ) : ScriptComponent {
-    override val value: ScriptValue
-        get() = with(lua) { luaValue.toScriptValue() }
+    override val value: Variant
+        get() = with(lua) { luaValue.toDynamicSnapshot() }
     override val inspectionValueNode: ScriptValueBinding
         get() = with(lua) { resolveLuaInspectionValue(luaValue) }
 
@@ -23,22 +29,31 @@ class LuaScriptComponent(
 
 context(lua: LuaScriptEngine)
 private fun resolveLuaInspectionValue(luaValue: LuaValue): ScriptValueBinding {
-    return when (val scriptValue = luaValue.toScriptValue()) {
-        is STable -> LuaTableBinding(luaValue.checktable(), scriptValue, lua)
-        is SList -> LuaCollectionBinding(luaValue.checktable(), scriptValue, lua)
-        is ScriptValuePrimitive  -> LuaPrimitiveBinding(luaValue, scriptValue)
-        is SVec2, is SVec3 -> LuaJvmBinding(luaValue.checkuserdata())
-        is SJvm -> when (val value = scriptValue.value) {
-            is LuaEntity -> LuaPrimitiveBinding(luaValue, SEntityRef(value.id))
-            else -> LuaJvmBinding(value)
+    return when (luaValue.type()) {
+        LuaValue.TBOOLEAN -> LuaPrimitiveBinding(luaValue, BoolVariant(luaValue.toboolean()))
+        LuaValue.TINT -> LuaPrimitiveBinding(luaValue, IntVariant(luaValue.toint()))
+        LuaValue.TNUMBER -> LuaPrimitiveBinding(luaValue, NumVariant(luaValue.todouble()))
+        LuaValue.TSTRING -> LuaPrimitiveBinding(luaValue, StringVariant(luaValue.tojstring()))
+        LuaValue.TTABLE -> {
+            val table = luaValue.checktable()
+            val keys = table.keys()
+            if (keys.all { it.isinttype() && it.toint() in 1..keys.size }) {
+                LuaCollectionBinding(table, lua)
+            } else {
+                LuaTableBinding(table, lua)
+            }
         }
-        SNil -> error("Nil does not have an inspectable value")
+        LuaValue.TUSERDATA -> when (val value = luaValue.checkuserdata()) {
+            is LuaEntity -> LuaJvmBinding(luaValue, value.id)
+            else -> LuaJvmBinding(luaValue, value)
+        }
+        LuaValue.TNIL -> error("Nil does not have an inspectable value")
+        else -> error("Unsupported Lua type: ${luaValue.typename()}")
     }
 }
 
 open class LuaValueBinding(
-    open val luaValue: LuaValue,
-    open val value: ScriptValue
+    open val luaValue: LuaValue
 ) : ScriptValueBinding {
     override val identity: Any
         get() = luaValue
@@ -46,9 +61,8 @@ open class LuaValueBinding(
 
 class LuaTableBinding(
     override val luaValue: LuaTable,
-    override val value: STable,
     private val lua: LuaScriptEngine
-) : LuaValueBinding(luaValue, value), ScriptValueBinding.Table {
+) : LuaValueBinding(luaValue), ScriptValueBinding.Table {
     override val entries: List<ScriptValueBinding.Table.Entry>
         get() = with(lua) {
             luaValue.keys().map { keyL ->
@@ -59,12 +73,12 @@ class LuaTableBinding(
             }
         }
 
-    override fun set(key: ScriptValue, value: ScriptValue) = with(lua) {
+    override fun set(key: Variant, value: Variant) = with(lua) {
         val luaKey = key.toLuaValue()
         luaValue.set(luaKey, value.toLuaValue())
     }
 
-    override fun replace(entry: ScriptValueBinding.Table.Entry, value: ScriptValue) = with(lua) {
+    override fun replace(entry: ScriptValueBinding.Table.Entry, value: Variant) = with(lua) {
         val liveKey = (entry.key as? LuaValueBinding)?.luaValue
             ?: error("Entry does not contain a Lua key")
         luaValue.set(liveKey, value.toLuaValue())
@@ -73,31 +87,36 @@ class LuaTableBinding(
 
 class LuaCollectionBinding(
     override val luaValue: LuaTable,
-    override val value: SList,
     private val lua: LuaScriptEngine
-) : LuaValueBinding(luaValue, value), ScriptValueBinding.List {
+) : LuaValueBinding(luaValue), ScriptValueBinding.List {
     override val values: List<ScriptValueBinding>
         get() = with(lua) {
-            List(value.values.size) { index ->
+            List(luaValue.keyCount()) { index ->
                 resolveLuaInspectionValue(luaValue[index + 1])
             }
         }
 
-    override fun set(index: Int, value: ScriptValue) = with(lua) {
+    override fun set(index: Int, value: Variant) = with(lua) {
         luaValue.set(index + 1, value.toLuaValue())
     }
 
-    override fun add(value: ScriptValue): Unit = with(lua) {
+    override fun add(value: Variant): Unit = with(lua) {
         luaValue.set(luaValue.keyCount() + 1, value.toLuaValue())
     }
 }
 
 class LuaPrimitiveBinding(
     override val luaValue: LuaValue,
-    override val value: ScriptValuePrimitive
-) : LuaValueBinding(luaValue, value), ScriptValueBinding.Primitive
+    override val value: ScalarVariant
+) : LuaValueBinding(luaValue), ScriptValueBinding.Primitive
 
-class LuaJvmBinding(override val value: Any) : ScriptValueBinding.Jvm
+class LuaJvmBinding(
+    override val luaValue: LuaValue,
+    override val value: Any
+) : LuaValueBinding(luaValue), ScriptValueBinding.Jvm {
+    override val identity: Any
+        get() = value
+}
 
 fun ScriptComponent.castLua() = this as LuaScriptComponent
 

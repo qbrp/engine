@@ -42,13 +42,10 @@ data class PlayerInstantiateSettings(
     val displayName: DisplayName,
     val mode: PlayerModeComponent = PlayerModeComponent(PlayerMode.SPECTATOR),
     val movementStatus: MovementStatus = MovementStatus(),
-    val customAttributes: AttributeMap = mutableMapOf(),
     val developerModeStatus: DeveloperModeStatus,
     val replayViewer: Boolean = false,
     val items: Set<EngineItem> = emptySet()
 )
-
-data class DefaultPlayerAttributes(val gravity: Float = 0.087f) : Component
 
 context(write: WriteComponentAccess)
 fun commonPlayerInstance(
@@ -90,13 +87,7 @@ fun commonPlayerInstance(
             setComponent(settings.displayName)
             setComponent(settings.movementStatus)
             setComponent(settings.mode)
-            setComponent(
-                PlayerAttributes(
-                    base = mutableMapOf(),
-                    overrides = settings.customAttributes.mapValuesTo(mutableMapOf()) { (_, value) -> value.copy() },
-                    lastTick = mutableMapOf(),
-                )
-            )
+            setComponent(Attributes())
             setComponent(DebugName("player-${settings.displayName.username}"))
             setComponent(ChatPipelineAvailability(mutableMapOf()))
             if (settings.replayViewer) {
@@ -112,18 +103,15 @@ context(write: WriteComponentAccess)
 fun serverPlayerInstance(
     settings: PlayerInstantiateSettings,
     persistent: PersistentPlayerData? = null,
-    defaults: DefaultPlayerAttributes,
     id: PlayerId,
     entity: EntityId,
 ): EnginePlayer {
     val player = commonPlayerInstance(settings, id, entity)
     player.entity.apply {
-        setComponent(defaults)
         setComponent(PlayerChatHeadsComponent(persistent?.chatHeads ?: true))
         setComponent(PlayerInstantiationConfirmation())
         setComponent(PlayerReplicationState())
         setComponent(Interests())
-        //require<PlayerAttributes>().gravity.default = defaults.gravity
         setComponent(AcousticMessageQueue(LinkedList()))
         setComponent(UsedCharacters(persistent?.usedCharacters.orEmpty().toMutableSet()))
         setComponent(EntityInspectionComponent(mutableMapOf()))
@@ -307,13 +295,11 @@ class PlayerLoader(
                     intention = persistentPlayerData?.speedIntention ?: MovementStatus.DEFAULT_INTENTION,
                     stamina = persistentPlayerData?.stamina ?: MovementStatus.DEFAULT_STAMINA
                 ),
-                persistentPlayerData?.customAttributes ?: emptyMap(),
                 settings.developerModeStatus,
                 settings.isReplayViewer,
                 items
             ),
             persistentPlayerData,
-            server.globals.defaultPlayerAttributes,
             settings.playerId,
             entity
         )

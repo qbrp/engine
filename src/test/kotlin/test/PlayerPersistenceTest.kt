@@ -10,9 +10,8 @@ import org.lain.engine.data.PersistentPlayerSnapshot
 import org.lain.engine.data.playerData
 import org.lain.engine.data.snapshotPersistent
 import org.lain.engine.player.AttributeType
-import org.lain.engine.player.PlayerAttributes
-import org.lain.engine.player.copy
-import org.lain.engine.player.DefaultPlayerAttributes
+import org.lain.engine.player.Attributes
+import org.lain.engine.player.getTyped
 import org.lain.engine.player.DisplayName
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.player.PlayerId
@@ -20,15 +19,20 @@ import org.lain.engine.player.PlayerInstantiateSettings
 import org.lain.engine.player.Username
 import org.lain.engine.player.require
 import org.lain.engine.player.serverPlayerInstance
-import org.lain.engine.player.character.BackendCharacterId
 import org.lain.engine.player.character.OwnedCharacterId
 import org.lain.engine.player.character.ServerCharacterId
-import org.lain.engine.script.SInt
-import org.lain.engine.script.EngineId
-import org.lain.engine.script.SNumber
-import org.lain.engine.script.SString
-import org.lain.engine.script.STable
-import org.lain.engine.script.ScriptValue
+import org.lain.engine.data.ComponentReviveSettings
+import org.lain.engine.data.ComponentSnapshot
+import org.lain.engine.data.EntityResolver
+import org.lain.cyberia.ecs.setComponent
+import org.lain.engine.data.decode
+import org.lain.engine.data.loadEntity
+import org.lain.engine.data.revive
+import org.lain.engine.script.lua.LuaScriptComponent
+import org.lain.engine.script.lua.LuaScriptEngine
+import org.lain.engine.script.lua.castedLuaValue
+import org.lain.engine.script.lua.luaNum
+import org.lain.engine.script.lua.luaTable
 import org.lain.engine.transport.packet.DeveloperModeStatus
 import org.lain.engine.util.math.MutableEVec3
 import org.lain.engine.world.World
@@ -40,42 +44,41 @@ class PlayerPersistenceTest : EngineTest() {
     lateinit var tempDir: Path
 
     @Test
-    fun customAttributesSurviveSnapshotSaveLoadAndInstantiation() = runBlocking {
+    fun luaOverridesPersistAsAnOrdinaryScriptComponent() = runBlocking {
         val server = setupTestEngineServer(tempDir)
         try {
             val world = server.simulation.defaultWorld
             val player = createPlayer(world)
-            val nestedValues = mutableMapOf<ScriptValue, ScriptValue>(SString("level") to SInt(7))
-            val attributes = player.require<PlayerAttributes>()
-            attributes.base[AttributeType.SPEED.id] = SNumber(9.0)
-            val custom = attributes.overrides
-            val statsId = EngineId("test/stats")
-            custom.putAll(mapOf(
-                AttributeType.SPEED.id to SNumber(0.15),
-                AttributeType.JUMP_STRENGTH.id to SNumber(0.5),
-                AttributeType.GRAVITY.id to SNumber(0.08),
-                EngineId("test/mana") to SNumber(42.5),
-                statsId to STable(nestedValues),
-            ))
-            val expected = custom.copy()
+            val lua = server.simulation.scriptEngine as LuaScriptEngine
+            val type = TestComponents.attributeOverrides
+            val overrides = with(lua) {
+                luaTable {
+                    "speed"(0.0)
+                    "breasts_offset" {
+                        "x"(0.2)
+                        "y"(-0.1)
+                    }
+                }
+            }
+            val component = LuaScriptComponent(overrides, type, lua)
+            with(world) { player.entity.setComponent(component, type) }
+            val expected = component.value
             val snapshot = player.snapshotPersistent()
-
-            custom.clear()
-            nestedValues[SString("level")] = SInt(99)
+            overrides.set("speed", 99.luaNum())
+            overrides["breasts_offset"].set("x", 99.luaNum())
             server.playerPersistence.save(snapshot)
 
-            val loaded = requireNotNull(server.playerPersistence.loadRecord(player.id))
-            assertEquals(expected, loaded.data.customAttributes)
-            assertEquals(
-                STable(mapOf(SString("level") to SInt(7))),
-                loaded.data.customAttributes[statsId],
+            requireNotNull(server.playerPersistence.loadRecord(player.id))
+            val record = requireNotNull(server.database.loadEntity(player.id.asPersistentId()))
+                .components.single { it.id.id == type.id }
+            val restored = (record.decode() as ComponentSnapshot.Script).revive(
+                EntityResolver.EMPTY, ComponentReviveSettings(lua.namespacedStorage, lua), type,
             )
-
-            val restored = createPlayer(world, loaded.data).require<PlayerAttributes>().overrides
-            assertEquals(expected, restored)
-            assertNotSame(loaded.data.customAttributes[statsId], restored[statsId])
-            restored.clear()
-            assertEquals(expected, loaded.data.customAttributes)
+            assertEquals(expected, restored.value)
+            val table = restored.castedLuaValue.checktable()
+            assertEquals(0.0, table["speed"].checkdouble())
+            assertEquals(0.2, table["breasts_offset"]["x"].checkdouble())
+            assertNotSame(overrides, table)
         } finally {
             server.playerPersistence.close()
             server.chunkPersistence.close()
@@ -84,7 +87,7 @@ class PlayerPersistenceTest : EngineTest() {
     }
 
     @Test
-    fun legacyPlayerRecordWithoutCustomAttributesLoadsWithDefaults() = runBlocking {
+    fun legacyPlayerRecordLoadsWithoutApplyingNativeOverrides() = runBlocking {
         val server = setupTestEngineServer(tempDir)
         try {
             val playerId = PlayerId(UUID.randomUUID())
@@ -96,6 +99,7 @@ class PlayerPersistenceTest : EngineTest() {
                     "custom_name": null,
                     "speed_intention": 0.0,
                     "stamina": 1.0,
+                    "custom_attributes_v2": {"core/speed": {"type": "number", "value": 99}},
                     "voiceApparatus": {"inputVolume": 1.0},
                     "voiceLoose": null
                   }
@@ -104,9 +108,8 @@ class PlayerPersistenceTest : EngineTest() {
             )
 
             val loaded = requireNotNull(server.playerPersistence.loadRecord(playerId))
-            assertEquals(emptyMap<EngineId, ScriptValue>(), loaded.data.customAttributes)
             val restored = createPlayer(server.simulation.defaultWorld, loaded.data)
-            assertEquals(emptyMap<EngineId, ScriptValue>(), restored.require<PlayerAttributes>().overrides)
+            assertEquals(AttributeType.SPEED.default, restored.require<Attributes>().effective.getTyped(AttributeType.SPEED))
         } finally {
             server.playerPersistence.close()
             server.chunkPersistence.close()
@@ -150,10 +153,8 @@ class PlayerPersistenceTest : EngineTest() {
                 pos = MutableEVec3(),
                 displayName = DisplayName(Username("TestPlayer")),
                 developerModeStatus = DeveloperModeStatus(),
-                customAttributes = persistent?.customAttributes ?: emptyMap(),
             ),
             persistent = persistent,
-            defaults = DefaultPlayerAttributes(),
             id = PlayerId(UUID.randomUUID()),
             entity = world.addEntity(),
         )

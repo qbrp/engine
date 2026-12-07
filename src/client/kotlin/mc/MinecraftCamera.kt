@@ -6,7 +6,6 @@ import org.lain.engine.Constants.CAMERA_OVERHAUL_AVAILABLE
 import org.lain.engine.client.mc.compat.createCameraOverhaulShakeSlot
 import org.lain.engine.client.render.Camera
 import org.lain.engine.client.render.ShakeEffect
-import org.lain.engine.mc.ecs.engine
 import org.lain.engine.mc.engine
 import org.lain.engine.util.math.*
 import kotlin.math.absoluteValue
@@ -68,7 +67,7 @@ class MinecraftCamera(
             } else {
                 var intensity = effect.trauma * (1f - progress).pow(2)
                 effect.location?.let { loc ->
-                    val distance = pos.asVec3().distance(loc.position)
+                    val distance = pos.toVec3().distance(loc.position)
                     val distanceFactor = 1f - (distance / (loc.radius)).coerceAtMost(1f)
                     intensity *= distanceFactor * distanceFactor
                 }

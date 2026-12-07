@@ -13,7 +13,7 @@ import org.lain.engine.script.lua.castedLuaValue
 import org.lain.engine.script.lua.library.coerceToLua
 import org.lain.engine.script.lua.library.setLuaScriptComponent
 import org.lain.engine.script.lua.luaTable
-import org.lain.engine.script.lua.toScriptValue
+import org.lain.engine.script.lua.toDynamicSnapshot
 import org.lain.engine.script.lua.toLuaList
 import org.lain.engine.script.lua.toLuaValue
 import org.lain.engine.world.DynamicVoxelInterest
@@ -87,7 +87,7 @@ private fun LuaValue.asLuaEntityRpcQueue() = checkuserdata() as LuaEntityRpcQueu
 context(lua: LuaScriptEngine)
 fun EntityRpcQueueMetaTable() = luaTable {
     function2("send") { self, value ->
-        self.asLuaEntityRpcQueue().queue.values.add(value.checktable().toScriptValue())
+        self.asLuaEntityRpcQueue().queue.values.add(value.checktable().toDynamicSnapshot())
         NIL
     }
 }

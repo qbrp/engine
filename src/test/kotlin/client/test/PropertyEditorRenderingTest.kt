@@ -1,17 +1,20 @@
 package org.lain.engine.client.test
 
 import imgui.ImGui
+import imgui.flag.ImGuiKey
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.lain.engine.client.render.ui.property.PropertyEditor
+import org.lain.engine.data.BoolVariant
+import org.lain.engine.data.Nil
+import org.lain.engine.data.NumVariant
+import org.lain.engine.data.StringVariant
 import org.lain.engine.util.property.Property
 import org.lain.engine.util.property.PropertyCompound
 import org.lain.engine.util.property.PropertyEdit
-import org.lain.engine.util.property.PropertyInput
 import org.lain.engine.util.property.PropertyPathDto
 import org.lain.engine.util.property.PropertyReference
-import org.lain.engine.util.property.PropertyScalar
 import org.lain.engine.util.property.PropertyTree
 import org.lain.engine.util.property.PropertyTypeDescriptor
 import org.lain.engine.util.property.PropertyTypeDescriptorId
@@ -32,7 +35,7 @@ class PropertyEditorRenderingTest {
         val missingPath = rootPath.withSegment(PropertyPathDto.Segment.Field("optional"))
         val root = Property(PropertyValue.Reference(rootRef), rootPath, recordType)
         val child = Property(PropertyValue.Reference(childRef), childPath, recordType)
-        val flag = Property(PropertyValue.Primitive(PropertyScalar.Bool(true)), flagPath, boolType)
+        val flag = Property(PropertyValue.Scalar(BoolVariant(true)), flagPath, boolType)
         val parent = Property(PropertyValue.Reference(rootRef), parentPath, recordType)
         val missing = Property(null, missingPath, boolType)
         val tree = PropertyTree(
@@ -53,7 +56,7 @@ class PropertyEditorRenderingTest {
             editor.expandAll = false
             renderFrame(editor, expectedLastRow = 0)
 
-            val replacementRoot = Property(PropertyValue.Primitive(PropertyScalar.Bool(false)), rootPath, boolType)
+            val replacementRoot = Property(PropertyValue.Scalar(BoolVariant(false)), rootPath, boolType)
             editor.update(replacementRoot, PropertyTree(mapOf(rootPath to replacementRoot), emptyMap(), tree.types))
             renderFrame(editor, expectedLastRow = 0)
         }
@@ -61,19 +64,85 @@ class PropertyEditorRenderingTest {
 
     @Test
     fun editingBooleanInTableSendsUpdatedValue() {
+        assertBooleanEdit(PropertyTypeDescriptor.Scalar(ScalarKind.BOOL))
+    }
+
+    @Test
+    fun unknownBooleanTypeUsesCheckbox() {
+        assertBooleanEdit(PropertyTypeDescriptor.Unknown)
+    }
+
+    @Test
+    fun floatDescriptorEditsNumberUsingFloatPrecision() {
+        val type = PropertyTypeDescriptorId(1)
+        val path = PropertyPathDto(emptyList())
+        val property = Property(PropertyValue.Scalar(NumVariant(0.0)), path, type)
+        val tree = PropertyTree(mapOf(path to property), emptyMap(), mapOf(type to PropertyTypeDescriptor.Scalar(ScalarKind.FLOAT)))
+        val edits = mutableListOf<PropertyEdit>()
+        val editor = PropertyEditor("test", property, tree) { _, edit -> edits += edit }
+        withImGui {
+            val (x, y) = renderInputFrame(editor)
+            val io = ImGui.getIO()
+            io.addMousePosEvent(x, y)
+            renderInputFrame(editor)
+            io.addMouseButtonEvent(0, true)
+            renderInputFrame(editor)
+            io.addMouseButtonEvent(0, false)
+            renderInputFrame(editor)
+            io.addKeyEvent(ImGuiKey.LeftCtrl, true)
+            io.addKeyEvent(ImGuiKey.A, true)
+            renderInputFrame(editor)
+            io.addKeyEvent(ImGuiKey.A, false)
+            io.addKeyEvent(ImGuiKey.LeftCtrl, false)
+            io.addInputCharactersUTF8("1.2")
+            renderInputFrame(editor)
+            io.addKeyEvent(ImGuiKey.Enter, true)
+            renderInputFrame(editor)
+            io.addKeyEvent(ImGuiKey.Enter, false)
+            renderInputFrame(editor)
+            assertEquals(PropertyEdit.Set(NumVariant(1.2f.toDouble())), edits.lastOrNull())
+        }
+    }
+
+    @Test
+    fun nullablePropertySendsNilWhenCleared() {
+        val boolType = PropertyTypeDescriptorId(1)
+        val nullableType = PropertyTypeDescriptorId(2)
+        val path = PropertyPathDto(emptyList())
+        val property = Property(PropertyValue.Scalar(BoolVariant(true)), path, nullableType)
+        val tree = PropertyTree(mapOf(path to property), emptyMap(), mapOf(
+            boolType to PropertyTypeDescriptor.Scalar(ScalarKind.BOOL),
+            nullableType to PropertyTypeDescriptor.Nullable(boolType),
+        ))
+        val edits = mutableListOf<PropertyEdit>()
+        val editor = PropertyEditor("test", property, tree) { _, edit -> edits += edit }
+        withImGui {
+            val (x, y) = renderInputFrame(editor, nullButton = true)
+            val io = ImGui.getIO()
+            io.addMousePosEvent(x, y)
+            renderInputFrame(editor, nullButton = true)
+            io.addMouseButtonEvent(0, true)
+            renderInputFrame(editor, nullButton = true)
+            io.addMouseButtonEvent(0, false)
+            renderInputFrame(editor, nullButton = true)
+            assertEquals(listOf(PropertyEdit.Set(Nil)), edits)
+        }
+    }
+
+    private fun assertBooleanEdit(descriptor: PropertyTypeDescriptor) {
         val reference = PropertyReference(1)
         val recordType = PropertyTypeDescriptorId(1)
         val boolType = PropertyTypeDescriptorId(2)
         val rootPath = PropertyPathDto(emptyList())
         val flagPath = rootPath.withSegment(PropertyPathDto.Segment.Field("enabled"))
         val root = Property(PropertyValue.Reference(reference), rootPath, recordType)
-        val flag = Property(PropertyValue.Primitive(PropertyScalar.Bool(false)), flagPath, boolType)
+        val flag = Property(PropertyValue.Scalar(BoolVariant(false)), flagPath, boolType)
         val tree = PropertyTree(
             mapOf(rootPath to root, flagPath to flag),
             mapOf(reference to PropertyCompound.Record(mapOf("enabled" to flag))),
             mapOf(
                 recordType to PropertyTypeDescriptor.Record("test.Node", emptyList()),
-                boolType to PropertyTypeDescriptor.Scalar(ScalarKind.BOOL),
+                boolType to descriptor,
             ),
         )
         var editedProperty: Property? = null
@@ -85,17 +154,17 @@ class PropertyEditorRenderingTest {
         editor.expandAll = true
 
         withImGui {
-            val (x, y) = renderCheckboxFrame(editor)
+            val (x, y) = renderInputFrame(editor)
             val io = ImGui.getIO()
             io.addMousePosEvent(x, y)
-            renderCheckboxFrame(editor)
+            renderInputFrame(editor)
             io.addMouseButtonEvent(0, true)
-            renderCheckboxFrame(editor)
+            renderInputFrame(editor)
             io.addMouseButtonEvent(0, false)
-            renderCheckboxFrame(editor)
+            renderInputFrame(editor)
 
             assertEquals(flag, editedProperty)
-            assertEquals(PropertyEdit.Set(PropertyInput.Scalar(PropertyScalar.Bool(true))), edit)
+            assertEquals(PropertyEdit.Set(BoolVariant(true)), edit)
         }
     }
 
@@ -109,8 +178,8 @@ class PropertyEditorRenderingTest {
         val enumPath = rootPath.withSegment(PropertyPathDto.Segment.Field("mode"))
         val flagPath = rootPath.withSegment(PropertyPathDto.Segment.Field("enabled"))
         val root = Property(PropertyValue.Reference(reference), rootPath, recordType)
-        val mode = Property(PropertyValue.Primitive(PropertyScalar.Enum("FIRST")), enumPath, enumType)
-        val flag = Property(PropertyValue.Primitive(PropertyScalar.Bool(true)), flagPath, boolType)
+        val mode = Property(PropertyValue.Scalar(StringVariant("FIRST")), enumPath, enumType)
+        val flag = Property(PropertyValue.Scalar(BoolVariant(true)), flagPath, boolType)
         val tree = PropertyTree(
             listOf(root, mode, flag).associateBy { it.path },
             mapOf(reference to PropertyCompound.Record(linkedMapOf("mode" to mode, "enabled" to flag))),
@@ -132,13 +201,26 @@ class PropertyEditorRenderingTest {
 
     @Test
     fun selectingEnumValueSendsOneEdit() {
+        assertEnumEdit(nullable = false)
+    }
+
+    @Test
+    fun nullableEnumDescriptorUsesComboForStringVariant() {
+        assertEnumEdit(nullable = true)
+    }
+
+    private fun assertEnumEdit(nullable: Boolean) {
         val enumType = PropertyTypeDescriptorId(1)
+        val nullableType = PropertyTypeDescriptorId(2)
         val path = PropertyPathDto(emptyList())
-        val property = Property(PropertyValue.Primitive(PropertyScalar.Enum("FIRST")), path, enumType)
+        val property = Property(PropertyValue.Scalar(StringVariant("FIRST")), path, if (nullable) nullableType else enumType)
         val tree = PropertyTree(
             mapOf(path to property),
             emptyMap(),
-            mapOf(enumType to PropertyTypeDescriptor.Enum("test.Mode", listOf("FIRST", "SECOND"))),
+            mapOf(
+                enumType to PropertyTypeDescriptor.Enum("test.Mode", listOf("FIRST", "SECOND")),
+                nullableType to PropertyTypeDescriptor.Nullable(enumType),
+            ),
         )
         val edits = mutableListOf<Pair<Property, PropertyEdit>>()
         val editor = PropertyEditor("test", property, tree) { editedProperty, edit ->
@@ -163,7 +245,7 @@ class PropertyEditorRenderingTest {
             renderEnumFrame(editor)
 
             assertEquals(
-                listOf(property to PropertyEdit.Set(PropertyInput.Scalar(PropertyScalar.Enum("SECOND")))),
+                listOf(property to PropertyEdit.Set(StringVariant("SECOND"))),
                 edits,
             )
         }
@@ -184,7 +266,7 @@ class PropertyEditorRenderingTest {
         }
     }
 
-    private fun renderCheckboxFrame(editor: PropertyEditor): Pair<Float, Float> {
+    private fun renderInputFrame(editor: PropertyEditor, nullButton: Boolean = false): Pair<Float, Float> {
         ImGui.newFrame()
         ImGui.setNextWindowPos(0f, 0f)
         ImGui.setNextWindowSize(700f, 500f)
@@ -193,8 +275,13 @@ class PropertyEditorRenderingTest {
         editor.renderRoot("root")
         val min = ImGui.getItemRectMin()
         val max = ImGui.getItemRectMax()
-        // EndTable оставляет прямоугольник вложенной таблицы; checkbox находится у её левого края.
-        val center = min.x + ImGui.getStyle().cellPaddingX + ImGui.getFrameHeight() / 2f to (min.y + max.y) / 2f
+        // EndTable оставляет прямоугольник вложенной таблицы; кнопка null находится у её правого края.
+        val centerX = if (nullButton) {
+            max.x - ImGui.getStyle().cellPaddingX - ImGui.calcTextSize("null").x / 2f - ImGui.getStyle().framePaddingX
+        } else {
+            min.x + ImGui.getStyle().cellPaddingX + ImGui.getFrameHeight() / 2f
+        }
+        val center = centerX to (min.y + max.y) / 2f
         ImGui.endTable()
         ImGui.end()
         ImGui.render()

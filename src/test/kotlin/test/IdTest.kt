@@ -9,12 +9,12 @@ import org.lain.engine.script.EngineId
 import org.lain.engine.script.EngineIdentifierException
 import org.lain.engine.script.Module
 import org.lain.engine.script.NamespaceId
-import org.lain.engine.script.lua.library.IdLibrary
+import org.lain.engine.test.lua.LuaScriptEngineTestBase
 import org.lain.engine.script.lua.library.resolveIdReference
 import org.lain.engine.script.resolveId
 import org.luaj.vm2.LuaValue
 
-class IdTest {
+class IdTest : LuaScriptEngineTestBase() {
     @Test
     fun testEngineIdValidation() {
         val withoutNamespace = EngineId("id_without_namespace")
@@ -47,7 +47,7 @@ class IdTest {
 
     @Test
     fun idLibraryReturnsEngineIdsAndNilOnParseFailure() {
-        val library = IdLibrary().library
+        val library = createLuaEngine("lua/empty.lua").idLibrary.library
         val parse = library.get("parse")
 
         val successful = parse.invoke(LuaValue.valueOf("bodies/body"))

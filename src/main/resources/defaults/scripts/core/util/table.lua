@@ -148,7 +148,7 @@ end
 
 ---@generic T
 ---@param list T[]
----@param values T[]
+---@param entries T[]
 ---@return T[]
 function table.insert_all(list, values)
     local list_len = #list

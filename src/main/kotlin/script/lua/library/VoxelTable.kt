@@ -14,6 +14,7 @@ import org.lain.engine.world.VoxelTag
 import org.lain.engine.world.World
 import org.luaj.vm2.LuaUserdata
 
+context(lua: LuaScriptEngine)
 fun VoxelMetaUserdataType() = LuaUserdataType<VoxelMeta> {
     functionSelf2("has_tag") { self, tag ->
         self.hasTag(VoxelTag(tag.tojstring())).luaBool()

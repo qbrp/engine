@@ -98,7 +98,6 @@ object ComponentTypeRegistry : KClassComponentTypeProvider {
         entriesByClassName[className] = entry
     }
 
-    // Динамические типы регистрируются по id, без привязки к Kotlin-классу.
     fun <T : Component> registerComponentType(
         type: IndexedComponentType<T>,
         meta: ComponentMeta,
@@ -107,7 +106,7 @@ object ComponentTypeRegistry : KClassComponentTypeProvider {
         require(EngineId(type.id).full == type.id) { "Component id must include a namespace: ${type.id}" }
         check(type.id !in entriesByTypeId) { "Component id ${type.id} is already registered" }
         val entry = Entry(type, meta)
-        SerializationRegistry.register(type.id, replicationClass)
+        ComponentSerializerRegistry.register(type.id, replicationClass)
         entriesByTypeId[type.id] = entry
         return entry
     }

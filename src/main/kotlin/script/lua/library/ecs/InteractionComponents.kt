@@ -50,6 +50,7 @@ private fun InputAction.id(): String = when (this) {
     InputAction.TakeOff -> "take_off"
 }
 
+context(lua: LuaScriptEngine)
 private fun Verb.toLuaVerb(): LuaTable = luaTable {
     "id"(id.value)
     "name"(name)
@@ -79,9 +80,10 @@ private fun LuaTable.toVerb(): Verb {
     }
 }
 
+context(lua: LuaScriptEngine)
 private fun VerbLookup.toLuaComponent(): LuaTable = luaTable {
-    "input"(input.toLuaList(InputAction::toLuaTable))
-    "verbs"(verbs.toLuaList(Verb::toLuaVerb))
+    "input"(input.toLuaList { it.toLuaTable() })
+    "verbs"(verbs.toLuaList { it.toLuaVerb() })
 }
 
 context(lua: LuaScriptEngine, world: World)

@@ -1,8 +1,8 @@
 package org.lain.engine.util.property
 
-import org.lain.engine.script.SJvm
-import org.lain.engine.script.SNil
-import org.lain.engine.script.ScriptValue
+import org.lain.engine.data.Nil
+import org.lain.engine.data.Variant
+import org.lain.engine.data.ObjectRef
 
 class ScriptTableProperyBinding(
     private val table: ScriptValueBinding.Table,
@@ -12,8 +12,8 @@ class ScriptTableProperyBinding(
     override val mapLike: PropertyBinding.MapLike
         get() = this
 
-    override fun addEntry(key: PropertyInput, value: PropertyInput): PropertyEditResult {
-        table.set(key.toScriptValue(), value.toScriptValue())
+    override fun addEntry(key: Variant, value: Variant): PropertyEditResult {
+        table.set(key, value)
         return PropertyEditResult.MutatedInPlace
     }
 
@@ -23,16 +23,16 @@ class ScriptTableProperyBinding(
 
     override fun setChild(
         segment: PropertyPath.Segment,
-        newValue: PropertyInput?,
+        newValue: Variant?,
     ): PropertyEditResult {
-        return replaceChild(segment, newValue?.toScriptValue())
+        return replaceChild(segment, newValue)
     }
 
     override fun replaceChild(
         segment: PropertyPath.Segment,
         newValue: Any?,
     ): PropertyEditResult {
-        table.replace(entry(segment), newValue.toResolvedScriptValue())
+        table.replace(entry(segment), newValue.inputVariant())
         return PropertyEditResult.MutatedInPlace
     }
 
@@ -53,8 +53,8 @@ class ScriptListPropertyBinding(
     override val collectionLike: PropertyBinding.CollectionLike
         get() = this
 
-    override fun addEntry(value: PropertyInput): PropertyEditResult {
-        list.add(value.toScriptValue())
+    override fun addEntry(value: Variant): PropertyEditResult {
+        list.add(value)
         return PropertyEditResult.MutatedInPlace
     }
 
@@ -66,9 +66,9 @@ class ScriptListPropertyBinding(
 
     override fun setChild(
         segment: PropertyPath.Segment,
-        newValue: PropertyInput?,
+        newValue: Variant?,
     ): PropertyEditResult {
-        return replaceChild(segment, newValue?.toScriptValue())
+        return replaceChild(segment, newValue)
     }
 
     override fun replaceChild(
@@ -77,7 +77,7 @@ class ScriptListPropertyBinding(
     ): PropertyEditResult {
         val index = segment.listIndex()
         require(index in list.values.indices) { "Script list element $index not found" }
-        list.set(index, newValue.toResolvedScriptValue())
+        list.set(index, newValue.inputVariant())
         return PropertyEditResult.MutatedInPlace
     }
 }
@@ -94,7 +94,7 @@ class ScriptJvmPropertyBinding(
 
     override fun setChild(
         segment: PropertyPath.Segment,
-        newValue: PropertyInput?,
+        newValue: Variant?,
     ): PropertyEditResult {
         return jvm.value.propertyEditNode().setChild(segment, newValue)
     }
@@ -107,10 +107,10 @@ class ScriptJvmPropertyBinding(
     }
 }
 
-private fun Any?.toResolvedScriptValue(): ScriptValue = when (this) {
-    null -> SNil
-    is ScriptValue -> this
-    else -> SJvm(this)
+private fun Any?.inputVariant(): Variant = when (this) {
+    null -> Nil
+    is Variant -> this
+    else -> ObjectRef(this)
 }
 
 private fun PropertyPath.Segment.listIndex(): Int {

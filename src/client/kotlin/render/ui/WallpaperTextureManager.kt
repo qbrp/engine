@@ -75,7 +75,7 @@ class WallpaperTextureManager(
             .toList()
 
         if (sources.isEmpty()) {
-            LOGGER.warn("В директории {} не найдено обоев", directory.absolutePath)
+            LOGGER.warn("В директории {} не найдены обои", directory.absolutePath)
             return
         }
 

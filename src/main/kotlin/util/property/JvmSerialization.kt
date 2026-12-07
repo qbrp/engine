@@ -1,30 +1,17 @@
 package org.lain.engine.util.property
 
 import org.lain.cyberia.ecs.EntityId
-import org.lain.engine.data.Uuid as EngineUuid
+import org.lain.engine.data.*
 import org.lain.engine.player.EnginePlayer
-import org.lain.engine.player.PlayerPhysics
 import org.lain.engine.script.EngineId
-import org.lain.engine.util.collectionTypeArgumentOrNull
-import org.lain.engine.util.constructorProperties
-import org.lain.engine.util.mapTypeArgumentsOrNull
-import org.lain.engine.util.property.PropertyScalar.Bool
-import org.lain.engine.util.property.PropertyScalar.Char
-import org.lain.engine.util.property.PropertyScalar.Double
-import org.lain.engine.util.property.PropertyScalar.Float
-import org.lain.engine.util.property.PropertyScalar.Id
-import org.lain.engine.util.property.PropertyScalar.Instant
-import org.lain.engine.util.property.PropertyScalar.Int
-import org.lain.engine.util.property.PropertyScalar.Str
-import org.lain.engine.util.property.PropertyScalar.Uuid
-import org.lain.engine.util.property.PropertyValue.Primitive
-import org.lain.engine.util.propertyClassifier
-import org.lain.engine.util.valueClassProperty
-import java.util.UUID
+import org.lain.engine.util.*
+import org.lain.engine.util.property.PropertyValue.Scalar
+import org.lain.engine.util.property.PropertyValue.Tagged
+import java.util.*
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
-import kotlin.reflect.full.isSubclassOf
 import kotlin.reflect.full.starProjectedType
+import org.lain.engine.data.Uuid as EngineUuid
 
 data class JvmProperty(
     val type: KType,
@@ -63,8 +50,6 @@ private fun JvmProperty.snapshotPropertyValue(): PropertyValue? {
 
     snapshotScalar(typeClass, value)?.let { return it }
     return when (value) {
-        is EnginePlayer -> value.reference { PropertyCompound.Player(value.toString()) }
-        is PlayerPhysics -> value.compoundSnapshot()
         is Map<*, *> -> compoundSnapshot(value)
         is Collection<*> -> compoundSnapshot(value)
         else -> value.compoundSnapshot(location)
@@ -73,17 +58,18 @@ private fun JvmProperty.snapshotPropertyValue(): PropertyValue? {
 
 context(builder: PropertyTreeBuilder)
 private fun snapshotScalar(typeClass: KClass<*>, value: Any): PropertyValue? = when {
-    typeClass == String::class -> Primitive(Str(value as String))
-    typeClass == kotlin.Int::class -> Primitive(Int(value as kotlin.Int))
-    typeClass == Boolean::class -> Primitive(Bool(value as Boolean))
-    typeClass == kotlin.Char::class -> Primitive(Char(value as kotlin.Char))
-    typeClass == kotlin.Double::class -> Primitive(Double(value as kotlin.Double))
-    typeClass == kotlin.Float::class -> Primitive(Float(value as kotlin.Float))
-    typeClass == UUID::class || typeClass == EngineUuid::class -> Primitive(Uuid(value.toString()))
-    typeClass == EngineId::class -> Primitive(Id(value as EngineId))
-    typeClass == java.time.Instant::class -> Primitive(Instant((value as java.time.Instant).toEpochMilli()))
-    typeClass == EntityId::class -> Primitive((value as EntityId).serializeEntityRef())
-    typeClass.java.isEnum -> Primitive(PropertyScalar.Enum((value as Enum<*>).name))
+    typeClass == String::class -> Scalar(StringVariant(value as String))
+    typeClass == kotlin.Int::class -> Scalar(IntVariant(value as kotlin.Int))
+    typeClass == Boolean::class -> Scalar(BoolVariant(value as Boolean))
+    typeClass == kotlin.Char::class -> Scalar(StringVariant((value as kotlin.Char).toString()))
+    typeClass == kotlin.Double::class -> Scalar(NumVariant(value as kotlin.Double))
+    typeClass == kotlin.Float::class -> Scalar(NumVariant((value as kotlin.Float).toDouble()))
+    typeClass == UUID::class || typeClass == EngineUuid::class -> Scalar(StringVariant(value.toString()))
+    typeClass == EngineId::class -> Scalar(IdVariant(value.toString()))
+    typeClass == java.time.Instant::class -> Tagged((value as java.time.Instant).encodeToTaggedVariant())
+    typeClass == EntityId::class -> Tagged((value as EntityId).encodeToTaggedVariant())
+    typeClass == EnginePlayer::class -> Tagged((value as EnginePlayer).entity.encodeToTaggedVariant())
+    typeClass.java.isEnum -> Scalar(StringVariant((value as Enum<*>).name))
     else -> null
 }
 
@@ -97,14 +83,6 @@ internal fun prepareJvmKey(value: Any?, declaredType: KType?): PropertyValue? {
         return prepareJvmKey(property.get(value), property.returnType)
     }
     return snapshotScalar(typeClass, value) ?: ctx.reserveReference(value)
-}
-
-context(ctx: PropertyTreeBuilder)
-private fun PlayerPhysics.compoundSnapshot(): PropertyValue.Reference = reference {
-    PropertyCompound.PlayerPhysics(
-        noClip = noClip,
-        collides = collides.map { it.toString() },
-    )
 }
 
 context(ctx: PropertyTreeBuilder)

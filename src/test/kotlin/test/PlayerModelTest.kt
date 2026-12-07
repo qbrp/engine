@@ -1,13 +1,12 @@
 package org.lain.engine.test
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.lain.cyberia.ecs.setComponent
 import org.lain.engine.player.EnginePlayerModel
-import org.lain.engine.player.PlayerAttributes
+import org.lain.engine.player.Attributes
 import org.lain.engine.player.AttributeType
-import org.lain.engine.script.SNumber
+import org.lain.engine.player.getTyped
 import org.lain.engine.player.character.AppliedCharacter
 import org.lain.engine.player.character.BiologicalCategory
 import org.lain.engine.player.character.BiologicalSex
@@ -36,16 +35,16 @@ class PlayerModelTest : EngineTest() {
             val model = EnginePlayerModel()
             val first = character(0.5f)
             val second = character(0.8f)
-            val attributes = PlayerAttributes(
-                base = mutableMapOf(
-                    AttributeType.HEIGHT.id to SNumber(2.0),
-                    AttributeType.SCALE.id to SNumber(1.2),
-                    AttributeType.BREAST_SIZE.id to SNumber(0.6),
+            val attributes = Attributes(
+                effective = mutableMapOf(
+                    AttributeType.HEIGHT.id to 2f,
+                    AttributeType.SCALE.id to 1.2f,
+                    AttributeType.BREAST_SIZE.id to 0.6f,
                 ),
-                overrides = mutableMapOf(),
-                lastTick = mutableMapOf(AttributeType.BREAST_SIZE.id to SNumber(0.2)),
+                lastTick = mutableMapOf(AttributeType.BREAST_SIZE.id to 0.2f),
             )
-            val originalAttributes = attributes.copy()
+            val originalEffective = attributes.effective.toMap()
+            val originalLastTick = attributes.lastTick.toMap()
             val entity = with(world) {
                 world.addEntity {
                     setComponent(model)
@@ -57,29 +56,29 @@ class PlayerModelTest : EngineTest() {
             world.tickPlayerModelSystem()
 
             assertEquals(CharacterHeight(2f).scale * 1.2f, model.scale)
-            assertEquals(originalAttributes, attributes)
-            assertEquals(0.6f, attributes.getEffectiveFloat(AttributeType.BREAST_SIZE))
-            assertEquals(SNumber(0.2), attributes.lastTickOrDefault(AttributeType.BREAST_SIZE))
+            assertEquals(originalEffective, attributes.effective)
+            assertEquals(originalLastTick, attributes.lastTick)
+            assertEquals(0.6f, attributes.effective.getTyped(AttributeType.BREAST_SIZE))
+            assertEquals(0.2f, attributes.lastTick.getTyped(AttributeType.BREAST_SIZE))
             with(world) { entity.setComponent(second) }
             world.tickPlayerModelSystem()
 
-            assertEquals(0.6f, attributes.getEffectiveFloat(AttributeType.BREAST_SIZE))
+            assertEquals(0.6f, attributes.effective.getTyped(AttributeType.BREAST_SIZE))
             assertEquals(CharacterHeight(2f).scale * 1.2f, model.scale)
-            assertEquals(SNumber(0.2), attributes.lastTickOrDefault(AttributeType.BREAST_SIZE))
+            assertEquals(0.2f, attributes.lastTick.getTyped(AttributeType.BREAST_SIZE))
 
-            val custom = attributes.overrides
-            custom[AttributeType.HEIGHT.id] = SNumber(2.5)
+            attributes.effective[AttributeType.HEIGHT.id] = 2.5f
             world.tickPlayerModelSystem()
             assertEquals(CharacterHeight(2.5f).scale * 1.2f, model.scale)
-            custom[AttributeType.SCALE.id] = SNumber(1.5)
+            attributes.effective[AttributeType.SCALE.id] = 1.5f
             world.tickPlayerModelSystem()
             assertEquals(CharacterHeight(2.5f).scale * 1.5f, model.scale)
-            custom.remove(AttributeType.SCALE.id)
-            custom.remove(AttributeType.HEIGHT.id)
+            attributes.effective[AttributeType.SCALE.id] = 1.2f
+            attributes.effective[AttributeType.HEIGHT.id] = 2f
             world.tickPlayerModelSystem()
             assertEquals(CharacterHeight(2f).scale * 1.2f, model.scale)
-            assertEquals(originalAttributes, attributes)
-            assertTrue(custom.isEmpty())
+            assertEquals(originalEffective, attributes.effective)
+            assertEquals(originalLastTick, attributes.lastTick)
         }
     }
 

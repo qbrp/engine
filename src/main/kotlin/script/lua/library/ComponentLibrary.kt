@@ -27,36 +27,38 @@ class ComponentLibrary(
         }
     }
 
-    val library = luaTable {
-        "component_state"(componentState)
-        functionV("get_type") { varargs ->
-            if (!ready) {
-                LuaValue.varargsOf(NIL, false.luaBool())
-            } else {
-                val idRef = varargs.arg1()
-                val id = idRef.resolveIdReference().toScriptComponentId()
-                LuaValue.varargsOf(
-                    scriptComponentAccess(resolveComponentType(id)),
-                    true.luaBool()
-                )
+    val library = with(lua) {
+        luaTable {
+            "component_state"(componentState)
+            functionV("get_type") { varargs ->
+                if (!ready) {
+                    LuaValue.varargsOf(NIL, false.luaBool())
+                } else {
+                    val idRef = varargs.arg1()
+                    val id = idRef.resolveIdReference().toScriptComponentId()
+                    LuaValue.varargsOf(
+                        scriptComponentAccess(resolveComponentType(id)),
+                        true.luaBool()
+                    )
+                }
             }
-        }
 
-        functionV("get_binding") { varargs ->
-            if (!ready) {
-                LuaValue.varargsOf(NIL, false.luaBool())
-            } else {
-                val idRef = varargs.arg1()
-                val id = LuaComponentBindingId(idRef.resolveIdReference())
-                LuaValue.varargsOf(
-                    bindingComponentAccess(LuaComponentBindingRegistry.get(id)),
-                    true.luaBool()
-                )
+            functionV("get_binding") { varargs ->
+                if (!ready) {
+                    LuaValue.varargsOf(NIL, false.luaBool())
+                } else {
+                    val idRef = varargs.arg1()
+                    val id = LuaComponentBindingId(idRef.resolveIdReference())
+                    LuaValue.varargsOf(
+                        bindingComponentAccess(LuaComponentBindingRegistry.get(id)),
+                        true.luaBool()
+                    )
+                }
             }
-        }
 
-        function0("state") {
-            componentState.newInstance(ComponentState())
+            function0("state") {
+                componentState.newInstance(ComponentState())
+            }
         }
     }
 

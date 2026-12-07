@@ -44,7 +44,7 @@ fun ComponentTypeRegistry.registerKotlinComponents() {
 
     registerComponent<Networked>(id = "core/networking/networked")
     registerComponent<PersistentIdComponent>(id = "core/entity/persistent_id")
-    registerComponent<EntityRpcReceiver>(id = "core/networking/rpc_receiver", isNetworking = true, isSavable = true, replicationClass = null)
+    registerComponent<EntityRpcReceiver>(id = "core/networking/rpc_receiver", isNetworking = true, replicationClass = null)
     registerComponent<DebugName>(id = "core/entity/debug_name", isNetworking = true, isSavable = true)
 
     // Containers
@@ -103,7 +103,7 @@ fun ComponentTypeRegistry.registerKotlinComponents() {
 
     registerComponent<ChatPipelineAvailability>(id = "core/player/chat_pipelines", isNetworking = true)
 
-    registerComponent<PlayerAttributes>(id = "core/player/state/attributes", isNetworking = true)
+    registerComponent<Attributes>(id = "core/player/state/effective")
     registerComponent<VoiceImage>(id = "core/character/voice_image", isNetworking = true)
 
     registerComponent<AppliedCharacter>(id = "core/character/applied", isNetworking = true)
@@ -147,7 +147,6 @@ fun ComponentTypeRegistry.registerKotlinComponents() {
     // Player runtime state
     registerComponent<AcousticMessageQueue>(id = "core/player/acoustic_messages")
     registerComponent<DecrementItem>(id = "core/item/decrement")
-    registerComponent<DefaultPlayerAttributes>(id = "core/player/default_attributes")
     registerComponent<DeveloperMode>(id = "core/player/developer_mode")
     registerComponent<EnginePlayerModel>(id = "core/player/model")
     registerComponent<GiveItemEvent>(id = "core/player/event/give_item")

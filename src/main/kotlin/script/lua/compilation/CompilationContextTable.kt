@@ -64,6 +64,7 @@ private fun LuaTable.toCompilationDiagnostic() = CompilationDiagnostic(
     target = get("target").nullable()?.checktable()?.toReportTarget(),
 )
 
+context(lua: LuaScriptEngine)
 fun ReportsCollectorUserdataType() = LuaUserdataType<CompilationReportBuilder> {
     functionSelf2("report") { self, report ->
         self.report(report.checktable().toCompilationDiagnostic())

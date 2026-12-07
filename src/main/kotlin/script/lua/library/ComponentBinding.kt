@@ -16,11 +16,11 @@ import org.lain.engine.script.lua.library.ecs.EquipmentBinding
 import org.lain.engine.script.lua.library.ecs.EquippableBinding
 import org.lain.engine.script.lua.library.ecs.GiveItemBinding
 import org.lain.engine.script.lua.library.ecs.AssetVariantsBinding
+import org.lain.engine.script.lua.library.ecs.ChatPipelineAvailabilityBinding
 import org.lain.engine.script.lua.library.ecs.ItemBinding
 import org.lain.engine.script.lua.library.ecs.ItemNameBinding
 import org.lain.engine.script.lua.library.ecs.LocationBinding
 import org.lain.engine.script.lua.library.ecs.MovementStatusBinding
-import org.lain.engine.script.lua.library.ecs.PlayerAttributesBinding
 import org.lain.engine.script.lua.library.ecs.VoiceImageBinding
 import org.lain.engine.script.lua.luaNum
 import org.lain.engine.util.ecs.ComponentMeta
@@ -83,12 +83,12 @@ object LuaComponentBindingRegistry {
         register(GiveItemBinding())
         register(ItemBinding())
         register(AssetVariantsBinding())
-        register(PlayerAttributesBinding())
         register(MovementStatusBinding())
         register(MassBinding())
         register(AppliedCharacterBinding())
         register(AppliedLookBinding())
         register(VoiceImageBinding())
+        register(ChatPipelineAvailabilityBinding())
     }
 
     fun get(id: LuaComponentBindingId): ComponentBinding<*> {
@@ -125,27 +125,28 @@ object LuaComponentBindingRegistry {
     }
 }
 
-fun MassBinding(cache: Boolean = true): ComponentBinding<Mass> {
-    val userdataType = LuaUserdataType<Mass> {
-        indexSelf { self, key ->
-            if (key.tojstring() == "kg") {
-                self.mass.toDouble().luaNum()
-            } else {
-                NIL
-            }
-        }
-        newIndexSelf { self, key, value ->
-            if (key.tojstring() == "kg") {
-                self.mass = value.tofloat()
-            }
+context(lua: LuaScriptEngine)
+fun MassUserdataType() = LuaUserdataType<Mass> {
+    indexSelf { self, key ->
+        if (key.tojstring() == "kg") {
+            self.mass.toDouble().luaNum()
+        } else {
+            NIL
         }
     }
+    newIndexSelf { self, key, value ->
+        if (key.tojstring() == "kg") {
+            self.mass = value.tofloat()
+        }
+    }
+}
 
+fun MassBinding(cache: Boolean = true): ComponentBinding<Mass> {
     return ComponentBinding(
         id = EngineId("core/mass"),
         componentClass = Mass::class,
         cache = cache,
-        toLuaValue = { _, _, component -> userdataType.newInstance(component) },
+        toLuaValue = { _, _, component -> massUserdataType.newInstance(component) },
         fromLuaValue = { _, value -> Mass(value["kg"].tofloat()) },
     )
 }

@@ -10,19 +10,19 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.lain.engine.script.SInt
-import org.lain.engine.script.SString
-import org.lain.engine.script.ScriptValue
-import org.lain.engine.script.ScriptValuePrimitive
+import org.lain.engine.data.IntVariant
+import org.lain.engine.data.StringVariant
+import org.lain.engine.data.ScalarVariant
+import org.lain.engine.data.Variant
 import org.lain.engine.util.property.PropertyCompound
 import org.lain.engine.util.property.PropertyLocation
 import org.lain.engine.util.property.PropertyPath
 import org.lain.engine.util.property.PropertyPathDto
-import org.lain.engine.util.property.PropertyScalar
 import org.lain.engine.util.property.PropertyTreeBuilder
 import org.lain.engine.util.property.PropertyTree
 import org.lain.engine.util.property.PropertyTypeDescriptor
 import org.lain.engine.util.property.PropertyValue
+import org.lain.engine.util.property.ScalarKind
 import org.lain.engine.util.property.ScriptValueBinding
 import org.lain.engine.util.property.inspectScriptValue
 import org.lain.engine.util.property.jvmProperty
@@ -67,10 +67,10 @@ class PropertySnapshotTest : EngineTest() {
         val root = mapOf("name" to 7).jvmProperty(typeOf<Map<String, Int>>(), PropertyLocation())
         val table = compound(root.value) as PropertyCompound.Table
         val entry = table.entries.single()
-        val keyValue = PropertyValue.Primitive(PropertyScalar.Str("name"))
+        val keyValue = PropertyValue.Scalar(StringVariant("name"))
 
         assertEquals(keyValue, entry.key.value)
-        assertEquals(PropertyValue.Primitive(PropertyScalar.Int(7)), entry.value.value)
+        assertEquals(PropertyValue.Scalar(IntVariant(7)), entry.value.value)
         assertEquals(listOf(PropertyPathDto.Segment.EntryKey(keyValue)), entry.key.path.segments)
         assertEquals(listOf(PropertyPathDto.Segment.EntryValue(keyValue)), entry.value.path.segments)
         assertEquals(listOf(PropertyPath.Segment.EntryKey("name")), livePaths.getValue(entry.key.path).segments)
@@ -80,12 +80,16 @@ class PropertySnapshotTest : EngineTest() {
     }
 
     @Test
-    fun charKeyUsesScalarRepresentation() = with(PropertyTreeBuilder(TestComponentWorld())) {
+    fun charKeyUsesStringVariantAndRetainsItsType() = with(PropertyTreeBuilder(TestComponentWorld())) {
         val root = mapOf('x' to 7).jvmProperty(typeOf<Map<Char, Int>>(), PropertyLocation())
         val entry = (compound(root.value) as PropertyCompound.Table).entries.single()
-        val keyValue = PropertyValue.Primitive(PropertyScalar.Char('x'))
+        val keyValue = PropertyValue.Scalar(StringVariant("x"))
 
         assertEquals(keyValue, entry.key.value)
+        assertEquals(
+            PropertyTypeDescriptor.Scalar(ScalarKind.CHAR),
+            typeDescriptors.getValue(entry.key.type),
+        )
         assertEquals(listOf(PropertyPathDto.Segment.EntryKey(keyValue)), entry.key.path.segments)
         assertEquals(listOf(PropertyPathDto.Segment.EntryValue(keyValue)), entry.value.path.segments)
     }
@@ -104,7 +108,7 @@ class PropertySnapshotTest : EngineTest() {
             listOf(PropertyPathDto.Segment.EntryKey(keyReference), PropertyPathDto.Segment.Field("name")),
             record.fields.getValue("name").path.segments,
         )
-        assertEquals(PropertyValue.Primitive(PropertyScalar.Str("name")), record.fields.getValue("name").value)
+        assertEquals(PropertyValue.Scalar(StringVariant("name")), record.fields.getValue("name").value)
     }
 
     @Test
@@ -157,7 +161,7 @@ class PropertySnapshotTest : EngineTest() {
 
     @Test
     fun indistinguishableSerializedKeysAreRejected() = with(PropertyTreeBuilder(TestComponentWorld())) {
-        val map: Map<*, *> = linkedMapOf<Any, Int>(1L to 1, 1.0 to 2)
+        val map: Map<*, *> = linkedMapOf<Any, Int>(1f to 1, 1.0 to 2)
 
         assertThrows(IllegalStateException::class.java) {
             map.jvmProperty(typeOf<Map<*, *>>(), PropertyLocation())
@@ -182,26 +186,26 @@ class PropertySnapshotTest : EngineTest() {
 
     @Test
     fun scriptTableUsesDistinctPathsForKeysAndValues() = with(PropertyTreeBuilder(TestComponentWorld())) {
-        val key = TestPrimitive(SString("name"))
-        val value = TestPrimitive(SInt(7))
+        val key = TestPrimitive(StringVariant("name"))
+        val value = TestPrimitive(IntVariant(7))
         val table = TestTable(listOf(ScriptValueBinding.Table.Entry(key, value)))
         val root = table.inspectScriptValue(PropertyLocation())
         val entry = (compound(root.value) as PropertyCompound.Table).entries.single()
-        val keyValue = PropertyValue.Primitive(PropertyScalar.Str("name"))
+        val keyValue = PropertyValue.Scalar(StringVariant("name"))
 
         assertEquals(listOf(PropertyPathDto.Segment.EntryKey(keyValue)), entry.key.path.segments)
         assertEquals(listOf(PropertyPathDto.Segment.EntryValue(keyValue)), entry.value.path.segments)
-        assertEquals(PropertyValue.Primitive(PropertyScalar.Int(7)), entry.value.value)
+        assertEquals(PropertyValue.Scalar(IntVariant(7)), entry.value.value)
         assertSame(entry.key, properties.getValue(entry.key.path))
         assertSame(entry.value, properties.getValue(entry.value.path))
     }
 
     @Test
     fun scriptTableKeyIsReservedBeforeItsChildrenAreBuilt() = with(PropertyTreeBuilder(TestComponentWorld())) {
-        val innerKey = TestPrimitive(SString("inner"))
-        val innerValue = TestPrimitive(SInt(1))
+        val innerKey = TestPrimitive(StringVariant("inner"))
+        val innerValue = TestPrimitive(IntVariant(1))
         val tableKey = TestTable(listOf(ScriptValueBinding.Table.Entry(innerKey, innerValue)))
-        val table = TestTable(listOf(ScriptValueBinding.Table.Entry(tableKey, TestPrimitive(SInt(2)))))
+        val table = TestTable(listOf(ScriptValueBinding.Table.Entry(tableKey, TestPrimitive(IntVariant(2)))))
         val root = table.inspectScriptValue(PropertyLocation())
         val outerEntry = (compound(root.value) as PropertyCompound.Table).entries.single()
         val keyReference = outerEntry.key.value as PropertyValue.Reference
@@ -212,7 +216,7 @@ class PropertySnapshotTest : EngineTest() {
         assertEquals(
             listOf(
                 PropertyPathDto.Segment.EntryKey(keyReference),
-                PropertyPathDto.Segment.EntryValue(PropertyValue.Primitive(PropertyScalar.Str("inner"))),
+                PropertyPathDto.Segment.EntryValue(PropertyValue.Scalar(StringVariant("inner"))),
             ),
             innerEntry.value.path.segments,
         )
@@ -227,12 +231,12 @@ class PropertySnapshotTest : EngineTest() {
 
     class CyclicKey(var next: CyclicKey?)
 
-    private class TestPrimitive(override val value: ScriptValuePrimitive) : ScriptValueBinding.Primitive
+    private class TestPrimitive(override val value: ScalarVariant) : ScriptValueBinding.Primitive
 
     private class TestTable(
         override val entries: List<ScriptValueBinding.Table.Entry>,
     ) : ScriptValueBinding.Table {
-        override fun replace(entry: ScriptValueBinding.Table.Entry, value: ScriptValue) = error("Not used")
-        override fun set(key: ScriptValue, value: ScriptValue) = error("Not used")
+        override fun replace(entry: ScriptValueBinding.Table.Entry, value: Variant) = error("Not used")
+        override fun set(key: Variant, value: Variant) = error("Not used")
     }
 }

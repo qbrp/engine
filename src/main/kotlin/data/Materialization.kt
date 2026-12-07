@@ -7,11 +7,6 @@ import org.lain.cyberia.ecs.componentTypeOf
 import org.lain.cyberia.ecs.setComponent
 import org.lain.engine.item.setRequiredItemComponents
 import org.lain.engine.item.toItemPrefabId
-import org.lain.engine.script.ExecutionResult
-import org.lain.engine.script.ScriptComponent
-import org.lain.engine.script.ScriptComponentType
-import org.lain.engine.script.ScriptContext
-import org.lain.engine.script.ScriptValue
 import org.lain.cyberia.ecs.EntityId
 
 data class MaterializedComponents(

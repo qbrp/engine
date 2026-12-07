@@ -1,0 +1,81 @@
+package org.lain.engine.data
+
+import kotlinx.serialization.InternalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.serializer
+import org.lain.cyberia.ecs.EntityId
+import org.lain.engine.player.PlayerId
+import org.lain.engine.script.EngineId
+import org.lain.engine.util.TypedHashMap
+import org.lain.engine.util.TypedKey
+import org.lain.engine.util.math.ImmutableEVec3
+import org.lain.engine.util.math.ImmutableVec2
+import org.lain.engine.util.text.AwtColorSerializer
+import org.lain.engine.util.text.ClickEvent
+import org.lain.engine.util.text.HoverEvent
+import org.lain.engine.util.text.TextNode
+import org.lain.engine.util.text.TextStyle
+import java.awt.Color
+import java.time.Instant
+import kotlin.reflect.KClass
+
+object VariantTagSerializerRegistry {
+    private val serializersByTypeId = HashMap<VariantTag, KSerializer<out Any>>()
+    private val serializersByKClass = TypedHashMap()
+    private val serializersByDescriptor = HashMap<SerialDescriptor, Entry<*>>()
+
+    object ClassSerializers : ClassValue<Entry<*>>() {
+        override fun computeValue(type: Class<*>): Entry<*> {
+            return serializersByKClass[KClassKey(type.kotlin)]
+                ?: error("There is not any serializer associated with dynamic typed class $type")
+        }
+    }
+
+    init {
+        register<ImmutableEVec3>("vec3")
+        register<ImmutableVec2>("vec2")
+        register<TextNode>("text_node")
+        register<TextStyle>("text_style")
+        register<ClickEvent>("click_event")
+        register<HoverEvent>("hover_event")
+        register<EngineId>("id")
+        register<EntityId>("entity_id")
+        register("color", Color::class, AwtColorSerializer)
+        register("instant", Instant::class, InstantSerializer)
+    }
+
+    fun get(id: VariantTag): KSerializer<out Any>? = serializersByTypeId[id]
+
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> getEntryTyped(kClass: KClass<T>): Entry<T> = ClassSerializers.get(kClass.java) as Entry<T>
+
+    fun getEntry(kClass: KClass<*>): Entry<*> = ClassSerializers.get(kClass.java)
+
+    fun <T : Any> getEntryOrNull(kClass: KClass<T>): Entry<T>? = serializersByKClass[KClassKey(kClass)]
+
+    fun getEntry(descriptor: SerialDescriptor): Entry<*> = serializersByDescriptor[descriptor]
+        ?: error("There is not any serializer associated with variant descriptor $descriptor")
+
+    @OptIn(InternalSerializationApi::class)
+    fun <T : Any> register(id: String, kClass: KClass<T>): KSerializer<T> =
+        register(id, kClass, kClass.serializer())
+
+    fun <T : Any> register(id: String, kClass: KClass<T>, serializer: KSerializer<T>): KSerializer<T> {
+        val tag = VariantTag(id)
+        val entry = Entry(tag, serializer, kClass)
+        serializersByTypeId[tag] = serializer
+        serializersByKClass[KClassKey(kClass)] = entry
+        serializersByDescriptor[serializer.descriptor] = entry
+        return serializer
+    }
+
+    inline fun <reified T : Any> register(id: String): KSerializer<T> {
+        return register(id, T::class)
+    }
+
+    data class Entry<T : Any>(val id: VariantTag, val serializer: KSerializer<T>, val kclass: KClass<T>)
+
+    @JvmInline
+    private value class KClassKey<T : Any>(val kClass: KClass<T>) : TypedKey<Entry<T>>
+}

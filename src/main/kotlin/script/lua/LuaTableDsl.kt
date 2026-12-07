@@ -1,5 +1,20 @@
 package org.lain.engine.script.lua
 
+import org.lain.cyberia.ecs.EntityId
+import org.lain.engine.script.EngineId
+import org.lain.engine.script.lua.library.coerceToLua
+import org.lain.engine.script.lua.library.luaColor
+import org.lain.engine.script.lua.library.luaEntityRef
+import org.lain.engine.script.lua.library.luaId
+import org.lain.engine.script.lua.library.text.coerceToLua
+import org.lain.engine.script.lua.library.toLuaInstant
+import org.lain.engine.util.math.EVec3
+import org.lain.engine.util.math.Vec2
+import org.lain.engine.util.math.asMutable
+import org.lain.engine.util.text.ClickEvent
+import org.lain.engine.util.text.HoverEvent
+import org.lain.engine.util.text.TextNode
+import org.lain.engine.util.text.TextStyle
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
 import org.luaj.vm2.Varargs
@@ -7,21 +22,24 @@ import org.luaj.vm2.lib.OneArgFunction
 import org.luaj.vm2.lib.ThreeArgFunction
 import org.luaj.vm2.lib.TwoArgFunction
 import org.luaj.vm2.lib.VarArgFunction
+import java.awt.Color
+import java.time.Instant
 
+context(lua: LuaScriptEngine)
 fun luaTable(block: LuaTableBuilder.() -> Unit): LuaTable =
-    LuaTableBuilder().apply(block).build()
+    LuaTableBuilder(lua).apply(block).build()
 
-open class LuaTableBuilder {
+open class LuaTableBuilder(private val context: LuaScriptEngine) {
     protected val table = LuaTable()
 
     fun build(): LuaTable = table
 
     operator fun String.invoke(value: Any?) {
-        table.set(this, value.toLua())
+        table.set(this, with(context) { value.toLua() })
     }
 
     operator fun String.invoke(block: LuaTableBuilder.() -> Unit) {
-        table.set(this, luaTable(block))
+        table.set(this, with(context) { luaTable(block) })
     }
 
     fun function(
@@ -94,7 +112,7 @@ open class LuaTableBuilder {
 
     fun metatable(block: LuaTableBuilder.() -> Unit) {
         table.setmetatable(
-            LuaTableBuilder().apply(block).build()
+            LuaTableBuilder(context).apply(block).build()
         )
     }
 
@@ -103,7 +121,7 @@ open class LuaTableBuilder {
     }
 
     fun index(block: LuaTableBuilder.() -> Unit) {
-        table.set("__index", luaTable(block))
+        table.set("__index", with(context) { luaTable(block) })
     }
 
     fun index(fn: (LuaValue, LuaValue) -> LuaValue) {
@@ -152,20 +170,7 @@ open class LuaTableBuilder {
     }
 }
 
-private fun Any?.toLua(): LuaValue = when (this) {
-    null -> LuaValue.NIL
-    is LuaValue -> this
-
-    is String -> LuaValue.valueOf(this)
-    is Int -> LuaValue.valueOf(this)
-    is Double -> LuaValue.valueOf(this)
-    is Float -> LuaValue.valueOf(this.toDouble())
-    is Boolean -> LuaValue.valueOf(this)
-
-    else -> LuaValue.userdataOf(this)
-}
-
-class UserdataLuaTableBuilder<T> : LuaTableBuilder() {
+class UserdataLuaTableBuilder<T>(context: LuaScriptEngine) : LuaTableBuilder(context) {
     @Suppress("UNCHECKED_CAST")
     fun LuaValue.cast() = checkuserdata() as T
 
@@ -209,5 +214,6 @@ class UserdataLuaTableBuilder<T> : LuaTableBuilder() {
     }
 }
 
+context(lua: LuaScriptEngine)
 fun <T> luaUserdataTable(builder: UserdataLuaTableBuilder<T>.() -> Unit) =
-    UserdataLuaTableBuilder<T>().apply(builder).build()
+    UserdataLuaTableBuilder<T>(lua).apply(builder).build()

@@ -1,5 +1,6 @@
 package org.lain.engine.script.lua.library
 
+import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.Constants
 import org.lain.engine.script.ScriptEngine
 import org.lain.engine.script.lua.NIL
@@ -23,6 +24,7 @@ private fun log(varargs: Varargs, builder: LoggingEventBuilder) {
     builder.log()
 }
 
+context(lua: LuaScriptEngine)
 fun LoggerTable() = luaTable {
     function("info") { varargs ->
         log(varargs, ScriptEngine.LOGGER.atInfo())

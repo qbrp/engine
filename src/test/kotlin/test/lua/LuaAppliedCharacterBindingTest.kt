@@ -82,7 +82,7 @@ class LuaAppliedCharacterBindingTest : LuaScriptEngineTestBase() {
     }
 
     @Test
-    fun characterDataMappingIncludesEveryLookAndItsNestedFieldsInOrder() {
+    fun characterDataMappingIncludesEveryLookAndItsNestedFieldsInOrder() = with(lua) {
         val data = appliedCharacter(profile()).character.data
 
         val character = data.toLuaValue()
@@ -102,7 +102,7 @@ class LuaAppliedCharacterBindingTest : LuaScriptEngineTestBase() {
     }
 
     @Test
-    fun emptyLookListDoesNotDiscardTheExplicitBaseLook() {
+    fun emptyLookListDoesNotDiscardTheExplicitBaseLook() = with(lua) {
         val data = appliedCharacter(profile()).character.data.copy(looks = emptyList())
 
         val character = data.toLuaValue()
@@ -134,7 +134,7 @@ class LuaAppliedCharacterBindingTest : LuaScriptEngineTestBase() {
     }
 
     @Test
-    fun gradientNameWithoutSecondColorRepeatsTheFirstColor() {
+    fun gradientNameWithoutSecondColorRepeatsTheFirstColor() = with(lua) {
         val name = CharacterGradientName("Одноцветное имя", Color.WHITE).toLuaValue()
 
         assertEquals("Одноцветное имя", name.get("text").checkjstring())
@@ -143,7 +143,7 @@ class LuaAppliedCharacterBindingTest : LuaScriptEngineTestBase() {
     }
 
     @Test
-    fun appearanceCanBeConvertedIndependentlyWithItsDescription() {
+    fun appearanceCanBeConvertedIndependentlyWithItsDescription() = with(lua) {
         val appearance = CharacterAppearance(breastSize = 0f, eyeLevel = 2).toLuaValue("Описание")
 
         assertEquals(0.0, appearance.get("breastSize").checkdouble())
@@ -193,7 +193,7 @@ class LuaAppliedCharacterBindingTest : LuaScriptEngineTestBase() {
     }
 
     @Test
-    fun convertedTablesDoNotMutateTheOriginalProfileOrOtherConversions() {
+    fun convertedTablesDoNotMutateTheOriginalProfileOrOtherConversions() = with(lua) {
         val profile = profile()
         val first = profile.toLuaValue()
         val second = profile.toLuaValue()

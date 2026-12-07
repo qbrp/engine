@@ -48,7 +48,6 @@ class PropertyTreeBuilder(
             }
     }
 
-    // После сборки построитель и его коллекции больше не изменяются.
     fun build(): ServerPropertyTree = ServerPropertyTree(
         PropertyTree(properties, compounds, typeDescriptors),
         livePaths,

@@ -5,10 +5,12 @@ import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.LuaUserdataType
 import org.lain.engine.script.lua.NIL
 import org.lain.engine.script.lua.luaNum
+import org.lain.engine.script.lua.luaStr
 import org.lain.engine.script.lua.luaTable
 import org.luaj.vm2.LuaError
 import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
+import org.luaj.vm2.Varargs
 import java.awt.Color
 import java.util.Locale
 
@@ -57,6 +59,16 @@ fun ColorLibrary() = luaTable {
             blue.colorFloat("blue"),
             if (alpha.isnil()) 1f else alpha.colorFloat("alpha"),
         ).luaColor()
+    }
+
+    functionV("parse_hex") { strL ->
+        val result = runCatching { Color(Integer.parseInt(strL.arg1().tojstring(), 16)) }
+        LuaValue.varargsOf(
+            arrayOf(
+                result.getOrNull()?.luaColor() ?: NIL,
+                result.exceptionOrNull()?.message?.luaStr() ?: NIL
+            )
+        )
     }
 }
 

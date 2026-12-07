@@ -14,15 +14,21 @@ import org.lain.cyberia.ecs.EntityId
 import org.lain.cyberia.ecs.componentTypeOf
 import org.lain.cyberia.ecs.setComponent
 import org.lain.engine.data.persistentId
+import org.lain.engine.data.BoolVariant
+import org.lain.engine.data.DictionaryVariant
+import org.lain.engine.data.ListVariant
+import org.lain.engine.data.Nil
+import org.lain.engine.data.TaggedVariant
+import org.lain.engine.data.VariantTag
 import org.lain.engine.player.DeveloperMode
 import org.lain.engine.player.PlayerChatHeadsComponent
 import org.lain.engine.script.CoreScriptComponents
-import org.lain.engine.script.SInt
-import org.lain.engine.script.SString
+import org.lain.engine.data.IntVariant
+import org.lain.engine.data.StringVariant
 import org.lain.engine.script.ScriptComponent
 import org.lain.engine.script.ScriptComponentType
-import org.lain.engine.script.ScriptValue
-import org.lain.engine.script.ScriptValuePrimitive
+import org.lain.engine.data.Variant
+import org.lain.engine.data.ScalarVariant
 import org.lain.engine.script.ComponentInspectionResult
 import org.lain.engine.script.EntityInspection
 import org.lain.engine.script.EntityInspectionSnapshot
@@ -31,11 +37,9 @@ import org.lain.engine.script.edit
 import org.lain.engine.script.inspectionSnapshot
 import org.lain.engine.transport.packet.EntityInspectionValueEditPacket
 import org.lain.engine.util.property.PropertyEdit
-import org.lain.engine.util.property.PropertyInput
 import org.lain.engine.util.property.PropertyPath
 import org.lain.engine.util.property.PropertyPathDto
 import org.lain.engine.util.property.PropertyReference
-import org.lain.engine.util.property.PropertyScalar
 import org.lain.engine.util.property.PropertyValue
 import org.lain.engine.util.property.ScriptValueBinding
 
@@ -45,18 +49,18 @@ class EntityInspectionTest : EngineTest() {
         val world = DummyWorld()
         val entity = world.addEntity()
         val badType = CoreScriptComponents.PLAYER_ATTRIBUTES
-        val goodType = CoreScriptComponents.PLAYER_CUSTOM_ATTRIBUTES
+        val goodType = CoreScriptComponents.PLAYER_INPUT
         val badValue = object : ScriptValueBinding.Primitive {
-            override val value: ScriptValuePrimitive get() = error("test failure")
+            override val value: ScalarVariant get() = error("test failure")
         }
         val badTable = TestTable(
             listOf(
-                ScriptValueBinding.Table.Entry(TestPrimitive(SString("first")), TestPrimitive(SInt(1))),
-                ScriptValueBinding.Table.Entry(TestPrimitive(SString("second")), badValue),
+                ScriptValueBinding.Table.Entry(TestPrimitive(StringVariant("first")), TestPrimitive(IntVariant(1))),
+                ScriptValueBinding.Table.Entry(TestPrimitive(StringVariant("second")), badValue),
             ),
         )
         val goodTable = TestTable(
-            listOf(ScriptValueBinding.Table.Entry(TestPrimitive(SString("value")), TestPrimitive(SInt(7))))
+            listOf(ScriptValueBinding.Table.Entry(TestPrimitive(StringVariant("value")), TestPrimitive(IntVariant(7))))
         )
         with(world) {
             entity.setComponent(TestScriptComponent(badType, badTable), badType)
@@ -66,12 +70,12 @@ class EntityInspectionTest : EngineTest() {
         val snapshot = with(world) { entity.inspectionSnapshot() }
         val bad = snapshot.data.components.single { it.type == badType.id }
         val good = snapshot.data.components.single { it.type == goodType.id }.data as ComponentInspectionResult.Value
-        val key = PropertyValue.Primitive(PropertyScalar.Str("value"))
+        val key = PropertyValue.Scalar(StringVariant("value"))
         val path = PropertyPathDto(listOf(PropertyPathDto.Segment.EntryValue(key)))
 
         assertTrue(bad.data is ComponentInspectionResult.Error)
         assertNull(snapshot.livePaths[badType.id])
-        assertEquals(PropertyValue.Primitive(PropertyScalar.Int(7)), good.tree.properties.getValue(path).value)
+        assertEquals(PropertyValue.Scalar(IntVariant(7)), good.tree.properties.getValue(path).value)
         assertTrue(snapshot.livePaths.getValue(goodType.id).containsKey(path))
     }
 
@@ -93,12 +97,12 @@ class EntityInspectionTest : EngineTest() {
         val developerTree = (snapshot.data.components.single { it.type == developerType }.data as ComponentInspectionResult.Value).tree
         val chatHeadsTree = (snapshot.data.components.single { it.type == chatHeadsType }.data as ComponentInspectionResult.Value).tree
 
-        assertEquals(PropertyValue.Primitive(PropertyScalar.Bool(false)), developerTree.properties.getValue(path).value)
-        assertEquals(PropertyValue.Primitive(PropertyScalar.Bool(false)), chatHeadsTree.properties.getValue(path).value)
+        assertEquals(PropertyValue.Scalar(BoolVariant(false)), developerTree.properties.getValue(path).value)
+        assertEquals(PropertyValue.Scalar(BoolVariant(false)), chatHeadsTree.properties.getValue(path).value)
 
         val inspection = EntityInspection(entity, rate = 20)
         inspection.remember(snapshot)
-        val operation = PropertyEdit.Set(PropertyInput.Scalar(PropertyScalar.Bool(true)))
+        val operation = PropertyEdit.Set(BoolVariant(true))
         val packet = EntityInspectionValueEditPacket(
             persistentId("test-entity"), snapshot.data.snapshotId, developerType, path, operation,
         )
@@ -145,14 +149,15 @@ class EntityInspectionTest : EngineTest() {
     }
 
     @Test
-    fun editPacketSerializesNestedPropertyInput() {
-        val scalar = PropertyInput.Scalar(PropertyScalar.Int(3))
-        val input = PropertyInput.Record(
-            listOf(
-                PropertyInput.Record.Field(
-                    "items",
-                    PropertyInput.Collection(
-                        listOf(PropertyInput.Map(listOf(PropertyInput.Map.Entry(scalar, scalar))))
+    fun editPacketSerializesNestedVariants() {
+        val scalar = IntVariant(3)
+        val input = DictionaryVariant(
+            mapOf(
+                StringVariant("items") to ListVariant(
+                    listOf(
+                        DictionaryVariant(mapOf(scalar to scalar)),
+                        Nil,
+                        TaggedVariant(VariantTag("custom"), StringVariant("value")),
                     ),
                 ),
             ),
@@ -165,17 +170,17 @@ class EntityInspectionTest : EngineTest() {
         assertEquals(packet, ProtoBuf.decodeFromByteArray(EntityInspectionValueEditPacket.serializer(), encoded))
     }
 
-    private class TestPrimitive(override val value: ScriptValuePrimitive) : ScriptValueBinding.Primitive
+    private class TestPrimitive(override val value: ScalarVariant) : ScriptValueBinding.Primitive
 
     private class TestTable(override val entries: List<ScriptValueBinding.Table.Entry>) : ScriptValueBinding.Table {
-        override fun replace(entry: ScriptValueBinding.Table.Entry, value: ScriptValue) = error("Not used")
-        override fun set(key: ScriptValue, value: ScriptValue) = error("Not used")
+        override fun replace(entry: ScriptValueBinding.Table.Entry, value: Variant) = error("Not used")
+        override fun set(key: Variant, value: Variant) = error("Not used")
     }
 
     private class TestScriptComponent(
         override val type: ScriptComponentType,
         override val inspectionValueNode: ScriptValueBinding,
     ) : ScriptComponent {
-        override val value: ScriptValue = SString("test")
+        override val value: Variant = StringVariant("test")
     }
 }

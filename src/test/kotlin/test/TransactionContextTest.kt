@@ -25,7 +25,7 @@ import org.lain.engine.data.persistentId
 import org.lain.engine.script.CallbackType
 import org.lain.engine.script.Callbacks
 import org.lain.engine.script.ExecutionResult
-import org.lain.engine.script.SNil
+import org.lain.engine.data.Nil
 import org.lain.engine.script.Script
 import org.lain.engine.script.ScriptContext
 import org.lain.engine.server.EngineServer
@@ -165,12 +165,12 @@ class TransactionContextTest : EngineTest() {
         server.simulation.callbacks = Callbacks(
             mapOf<CallbackType<*, *>, Script<*, *>>(
                 CallbackType.ENTITY_MATERIALIZATION to object :
-                    Script<ScriptContext.EntityMaterialization, SNil> {
+                    Script<ScriptContext.EntityMaterialization, Nil> {
                     override fun execute(
                         context: ScriptContext.EntityMaterialization,
-                    ): ExecutionResult<SNil> {
+                    ): ExecutionResult<Nil> {
                         materializationContext = context
-                        return ExecutionResult.Success(SNil)
+                        return ExecutionResult.Success(Nil)
                     }
                 }
             )
@@ -241,10 +241,10 @@ class TransactionContextTest : EngineTest() {
         server.simulation.callbacks = Callbacks(
             mapOf<CallbackType<*, *>, Script<*, *>>(
                 CallbackType.ENTITY_MATERIALIZATION to object :
-                    Script<ScriptContext.EntityMaterialization, SNil> {
+                    Script<ScriptContext.EntityMaterialization, Nil> {
                     override fun execute(
                         context: ScriptContext.EntityMaterialization,
-                    ): ExecutionResult<SNil> = throw expectedFailure
+                    ): ExecutionResult<Nil> = throw expectedFailure
                 }
             )
         )

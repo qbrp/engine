@@ -15,14 +15,14 @@ import org.lain.engine.script.EngineId
 import org.lain.engine.script.ExecutionResult
 import org.lain.engine.script.NamespaceId
 import org.lain.engine.script.PhaseStep
-import org.lain.engine.script.SInt
-import org.lain.engine.script.SNumber
+import org.lain.engine.data.IntVariant
+import org.lain.engine.data.NumVariant
 import org.lain.engine.script.Script
 import org.lain.engine.script.ScriptComponentId
 import org.lain.engine.script.ScriptContext
 import org.lain.engine.script.ScriptId
 import org.lain.engine.script.ScriptSystemId
-import org.lain.engine.script.ScriptValue
+import org.lain.engine.data.Variant
 import org.lain.engine.script.SystemSide
 import org.lain.engine.script.compilation.CompilationOutcome
 import org.lain.engine.script.compilation.CompilationPhase
@@ -67,10 +67,10 @@ class LuaBuildCompilationTest : LuaScriptEngineTestBase() {
 
         @Suppress("UNCHECKED_CAST")
         val script = namespace[ContentType.SCRIPTS].getValue(ScriptId(EngineId("lua_test/answer")))
-            as Script<ScriptContext.ComponentMigration, ScriptValue>
+            as Script<ScriptContext.ComponentMigration, Variant>
         assertEquals(
-            ExecutionResult.Success(SNumber(42.0)),
-            script.execute(ScriptContext.ComponentMigration(SInt(40))),
+            ExecutionResult.Success(NumVariant(42.0)),
+            script.execute(ScriptContext.ComponentMigration(IntVariant(40))),
         )
     }
 

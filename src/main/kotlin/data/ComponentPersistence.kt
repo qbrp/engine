@@ -6,9 +6,8 @@ import kotlinx.serialization.cbor.Cbor
 import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.encodeToByteArray
 import org.lain.cyberia.ecs.componentTypeOf
-import org.lain.engine.script.ScriptValue
 import org.lain.engine.script.toScriptComponentId
-import org.lain.engine.util.ecs.SerializationRegistry
+import org.lain.engine.util.ecs.ComponentSerializerRegistry
 
 private val CBOR = Cbor { ignoreUnknownKeys = true }
 
@@ -30,7 +29,7 @@ fun decodeComponentPayload(array: ByteArray, id: RawEngineId): ComponentPayload 
 fun ComponentPayload.decode(id: RawEngineId): ComponentSnapshot = when (this) {
     is ComponentPayload.Kotlin -> {
         val componentId = id.migrate()
-        val entry = SerializationRegistry.get(componentId.id)
+        val entry = ComponentSerializerRegistry.get(componentId.id)
             ?: error("Serialization entry for component type $id does not exist")
         val serializer = entry.serializer
             ?: error("Serializer for component type $id is not registered")
@@ -39,29 +38,29 @@ fun ComponentPayload.decode(id: RawEngineId): ComponentSnapshot = when (this) {
         )
     }
 
-    is ComponentPayload.Script.Json -> {
+    is ComponentPayload.Script.Inline -> {
         ComponentSnapshot.Script(id.parse().toScriptComponentId(), value)
     }
 
     is ComponentPayload.Script.Cbor -> {
         ComponentSnapshot.Script(
             id.parse().toScriptComponentId(),
-            CBOR.decodeFromByteArray<ScriptValue>(cbor.array)
+            CBOR.decodeFromByteArray<Variant>(cbor.array)
         )
     }
 }
 
-fun ComponentSnapshot.Script.toJsonComponentPayload(): ComponentPayload.Script.Json =
-    ComponentPayload.Script.Json(value)
+fun ComponentSnapshot.Script.toJsonComponentPayload(): ComponentPayload.Script.Inline =
+    ComponentPayload.Script.Inline(value)
 
 fun ComponentSnapshot.serializeToComponentPayload(): ComponentPayload = when (this) {
     is ComponentSnapshot.Script -> ComponentPayload.Script.Cbor(
-        ComponentByteArray(CBOR.encodeToByteArray<ScriptValue>(value))
+        ComponentByteArray(CBOR.encodeToByteArray<Variant>(value))
     )
 
     is ComponentSnapshot.Kotlin<*> -> {
         val id = componentTypeOf(component).id
-        val entry = SerializationRegistry.get(id)
+        val entry = ComponentSerializerRegistry.get(id)
             ?: error("Serialization entry for component type $id does not exist")
         val serializer = entry.serializer
             ?: error("Serializer for component type $id is not registered")

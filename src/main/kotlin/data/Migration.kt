@@ -3,7 +3,6 @@ package org.lain.engine.data
 import org.lain.engine.script.ExecutionResult
 import org.lain.engine.script.ScriptComponent
 import org.lain.engine.script.ScriptContext
-import org.lain.engine.script.ScriptValue
 
 data class PlannedMigration(val component: ScriptComponent, val baseVersion: Int, val targetVersion: Int)
 
@@ -20,15 +19,15 @@ class MigrationException(val version: Int, val targetVersion: Int, cause: Throwa
     RuntimeException("Не удалось выполнить миграцию с версии $version до $targetVersion", cause)
 
 fun PlannedMigration.migrate() {
-    var value: ScriptValue = component.value
+    var value: Variant = component.value
     var version = baseVersion
     while (version < targetVersion) {
         val result = component.type.migrations[version].execute(
             ScriptContext.ComponentMigration(value)
         )
         value = when (result) {
-            is ExecutionResult.Failure<ScriptValue> -> throw MigrationException(version, targetVersion, result.error)
-            is ExecutionResult.Success<ScriptValue> -> result.value
+            is ExecutionResult.Failure<Variant> -> throw MigrationException(version, targetVersion, result.error)
+            is ExecutionResult.Success<Variant> -> result.value
         }
         version++
     }

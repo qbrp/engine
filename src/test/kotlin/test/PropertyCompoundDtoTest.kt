@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.lain.cyberia.ecs.EntityId
+import org.lain.engine.data.IntVariant
+import org.lain.engine.data.StringVariant
 import org.lain.engine.script.ComponentInspectionResult
 import org.lain.engine.script.ComponentInspectionSnapshot
 import org.lain.engine.script.EntityInspectionSnapshot
@@ -20,7 +22,6 @@ import org.lain.engine.util.property.PropertyLocation
 import org.lain.engine.util.property.PropertyPath
 import org.lain.engine.util.property.PropertyPathDto
 import org.lain.engine.util.property.PropertyReference
-import org.lain.engine.util.property.PropertyScalar
 import org.lain.engine.util.property.PropertyTree
 import org.lain.engine.util.property.PropertyTreeBuilder
 import org.lain.engine.util.property.PropertyTypeDescriptor
@@ -42,7 +43,7 @@ class PropertyCompoundDtoTest : EngineTest() {
     @Test
     fun treeSerializesAllCompoundsWithoutLivePaths() {
         val liveKey = Any()
-        val keyValue = PropertyValue.Primitive(PropertyScalar.Str("key"))
+        val keyValue = PropertyValue.Scalar(StringVariant("key"))
         val keyLocation = PropertyLocation(
             PropertyPath(listOf(PropertyPath.Segment.Field("table"), PropertyPath.Segment.EntryKey(liveKey))),
             PropertyPathDto(listOf(PropertyPathDto.Segment.Field("table"), PropertyPathDto.Segment.EntryKey(keyValue))),
@@ -54,24 +55,21 @@ class PropertyCompoundDtoTest : EngineTest() {
         val type = PropertyTypeDescriptorId(1)
         val builder = PropertyTreeBuilder(TestComponentWorld())
         val key = builder.property(keyValue, keyLocation, type)
-        val value = builder.property(PropertyValue.Primitive(PropertyScalar.Int(7)), valueLocation, type)
+        val value = builder.property(PropertyValue.Scalar(IntVariant(7)), valueLocation, type)
         val recordProperty = builder.property(
-            PropertyValue.Primitive(PropertyScalar.Str("record")),
+            PropertyValue.Scalar(StringVariant("record")),
             PropertyLocation().field("record").field("field"),
             type,
         )
         val collectionProperty = builder.property(
-            PropertyValue.Primitive(PropertyScalar.Int(8)),
+            PropertyValue.Scalar(IntVariant(8)),
             PropertyLocation().field("collection").index(0),
             type,
         )
-        val collides = listOf("wall")
         val compounds = mapOf(
             PropertyReference(1) to PropertyCompound.Record(mapOf("field" to recordProperty)),
             PropertyReference(2) to PropertyCompound.Table(listOf(PropertyCompound.Table.Entry(key, value))),
             PropertyReference(3) to PropertyCompound.Collection(listOf(collectionProperty)),
-            PropertyReference(4) to PropertyCompound.PlayerPhysics(true, collides),
-            PropertyReference(5) to PropertyCompound.Player("player"),
         )
         builder.compounds.putAll(compounds)
         builder.typeDescriptors[type] = PropertyTypeDescriptor.Scalar(ScalarKind.STRING)
@@ -85,8 +83,6 @@ class PropertyCompoundDtoTest : EngineTest() {
             tree.compounds[PropertyReference(2)],
         )
         assertEquals(PropertyCompound.Collection(listOf(collectionProperty)), tree.compounds[PropertyReference(3)])
-        assertEquals(PropertyCompound.PlayerPhysics(true, listOf("wall")), tree.compounds[PropertyReference(4)])
-        assertEquals(PropertyCompound.Player("player"), tree.compounds[PropertyReference(5)])
 
         val encoded = ProtoBuf.encodeToByteArray(PropertyTree.serializer(), tree)
         assertEquals(tree, ProtoBuf.decodeFromByteArray(PropertyTree.serializer(), encoded))
@@ -103,7 +99,7 @@ class PropertyCompoundDtoTest : EngineTest() {
 
         val reference = root.value as PropertyValue.Reference
         val collection = tree.compounds.getValue(reference.objectId) as PropertyCompound.Collection
-        assertEquals(listOf(PropertyValue.Primitive(PropertyScalar.Int(1))), collection.values.map { it.value })
+        assertEquals(listOf(PropertyValue.Scalar(IntVariant(1))), collection.values.map { it.value })
     }
 
     @Test
@@ -127,10 +123,10 @@ class PropertyCompoundDtoTest : EngineTest() {
     @Test
     fun inspectionSnapshotKeepsLivePathsOnTheServer() {
         val liveKey = Any()
-        val keyValue = PropertyValue.Primitive(PropertyScalar.Str("key"))
+        val keyValue = PropertyValue.Scalar(StringVariant("key"))
         val location = PropertyLocation().entryValue(liveKey, keyValue)
         val type = PropertyTypeDescriptorId(1)
-        val property = Property(PropertyValue.Primitive(PropertyScalar.Int(7)), location.dto, type)
+        val property = Property(PropertyValue.Scalar(IntVariant(7)), location.dto, type)
         val tree = PropertyTree(
             properties = mapOf(location.dto to property),
             compounds = mapOf(PropertyReference(3) to PropertyCompound.Record(mapOf("field" to property))),
@@ -153,7 +149,7 @@ class PropertyCompoundDtoTest : EngineTest() {
     @Test
     fun compoundWireFormatRemainsCompatibleWithPreviousDtoShape() {
         val property = Property(
-            PropertyValue.Primitive(PropertyScalar.Str("value")),
+            PropertyValue.Scalar(StringVariant("value")),
             PropertyPathDto(emptyList()),
             PropertyTypeDescriptorId(1),
         )
@@ -162,8 +158,6 @@ class PropertyCompoundDtoTest : EngineTest() {
             LegacyCompound.Table(listOf(LegacyCompound.Table.Entry(property, property))) to
                 PropertyCompound.Table(listOf(PropertyCompound.Table.Entry(property, property))),
             LegacyCompound.Collection(listOf(property)) to PropertyCompound.Collection(listOf(property)),
-            LegacyCompound.PlayerPhysics(true, listOf("wall")) to PropertyCompound.PlayerPhysics(true, listOf("wall")),
-            LegacyCompound.Player("player") to PropertyCompound.Player("player"),
         )
 
         for ((legacy, current) in cases) {
@@ -204,13 +198,5 @@ class PropertyCompoundDtoTest : EngineTest() {
         data class Collection(val values: List<Property>) : LegacyCompound() {
             override val isEmpty: Boolean get() = values.isEmpty()
         }
-
-        @Serializable
-        @SerialName("player_physics")
-        data class PlayerPhysics(val noClip: Boolean, val collides: List<String>) : LegacyCompound()
-
-        @Serializable
-        @SerialName("player")
-        data class Player(val description: String) : LegacyCompound()
     }
 }

@@ -2,6 +2,8 @@ package org.lain.engine.util.property
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.lain.engine.data.ScalarVariant
+import org.lain.engine.data.TaggedVariant
 
 @JvmInline
 @Serializable
@@ -15,6 +17,9 @@ sealed class PropertyValue {
 
     @Serializable
     @SerialName("scalar")
-    data class Primitive(val primitive: PropertyScalar) : PropertyValue()
+    data class Scalar(val value: ScalarVariant) : PropertyValue()
 
+    @Serializable
+    @SerialName("tagged")
+    data class Tagged(val value: TaggedVariant) : PropertyValue()
 }

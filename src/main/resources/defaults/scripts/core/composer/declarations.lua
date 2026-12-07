@@ -39,14 +39,14 @@ function declarations.single(value)
 end
 
 ---@generic T : table
----@param values T
+---@param entries T
 ---@return T
 function declarations.multiple(values)
     return explicit("multiple", values)
 end
 
 ---@generic T : table
----@param values T
+---@param entries T
 ---@return T
 function declarations.various(values)
     return explicit("various", values)
@@ -64,7 +64,7 @@ end
 
 local draft_mapping = {}
 
----@param values table<any, RawScriptDeclaration>
+---@param entries table<any, RawScriptDeclaration>
 ---@param category Category
 ---@param path string
 ---@return OrderedDeclarations
@@ -211,7 +211,7 @@ function declarations.parse(files)
         local result = require_caching(script)
         local declaration = type(result) == "table" and result[DECLARATION_KEY] or nil
 
-        -- Helper scripts may return ordinary values without declaring content.
+        -- Helper scripts may return ordinary entries without declaring content.
         if declaration and type(declaration) == "table" and getmetatable(declaration) == script_declarations then
             sources.scripts[script.file] = {
                 result = {

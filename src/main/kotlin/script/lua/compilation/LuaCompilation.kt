@@ -3,7 +3,8 @@ package org.lain.engine.script.lua.compilation
 import org.lain.engine.chat.ChatPipeline
 import org.lain.engine.chat.ChatPipelineHotkey
 import org.lain.engine.chat.ChatPipelineId
-import org.lain.engine.item.toItemPrefabId
+import org.lain.engine.data.Nil
+import org.lain.engine.data.Variant
 import org.lain.engine.player.EquipmentSlot
 import org.lain.engine.player.EquipmentSlotId
 import org.lain.engine.player.PlayerPart
@@ -131,7 +132,7 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
                     ) {
                         val id = script.get("id")
                         val function = script.get("execute").checkfunction()
-                        id.resolveIdReference().toScriptId() to LuaScript<ScriptContext, ScriptValue>(
+                        id.resolveIdReference().toScriptId() to LuaScript<ScriptContext, Variant>(
                             luaScriptEngine,
                             function
                         )
@@ -158,7 +159,7 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
                         val version = componentType["version"].nullable()?.toint() ?: 0
                         val migrations = componentType["migrations"].nullable()?.checktable()
                             ?.toList { it.checkfunction() }
-                            ?.map { LuaScript<ScriptContext.ComponentMigration, ScriptValue>(luaScriptEngine, it) }
+                            ?.map { LuaScript<ScriptContext.ComponentMigration, Variant>(luaScriptEngine, it) }
                             ?: emptyList()
                         componentId to ScriptComponentType(
                             componentId,
@@ -184,7 +185,7 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
                         operation
                     ) {
                         val id = operation.get("id").resolveIdReference().toOperationId()
-                        val script = LuaScript<ScriptContext.OperationExecution, SNil>(
+                        val script = LuaScript<ScriptContext.OperationExecution, Nil>(
                             luaScriptEngine,
                             operation.get("execute").checkfunction()
                         )
@@ -215,7 +216,7 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
                         systemL
                     ) {
                         val id = systemL["id"].resolveIdReference().toScriptSystemId()
-                        val script = LuaScript<ScriptContext.SystemEntityHandle, ScriptValue>(
+                        val script = LuaScript<ScriptContext.SystemEntityHandle, Variant>(
                             luaScriptEngine,
                             systemL["tick"].checkfunction()
                         )
@@ -239,11 +240,11 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
                         endpointL
                     ) {
                         val id = endpointL["id"].resolveIdReference().toStaticEndpointId()
-                        val serverHandler = endpointL["server_handler"]?.let {
-                            LuaScript<ScriptContext.ServerEndpointHandler, ScriptValue>(luaScriptEngine, it.checkfunction())
+                        val serverHandler = endpointL["server_handler"]?.nullable()?.let {
+                            LuaScript<ScriptContext.ServerEndpointHandler, Variant>(luaScriptEngine, it.checkfunction())
                         }
-                        val clientHandler = endpointL["client_handler"]?.let {
-                            LuaScript<ScriptContext.ClientEndpointHandler, ScriptValue>(luaScriptEngine, it.checkfunction())
+                        val clientHandler = endpointL["client_handler"]?.nullable()?.let {
+                            LuaScript<ScriptContext.ClientEndpointHandler, Variant>(luaScriptEngine, it.checkfunction())
                         }
                         id to StaticEndpoint(id, serverHandler, clientHandler)
                     }
@@ -357,7 +358,7 @@ fun LuaTable.retrieveCallbacks(
     val table = this
     return callbackTypes.mapNotNull { type ->
         val script = table.get(type.id).nullable()?.checkfunction()
-            ?.let { function -> LuaScript<ScriptContext, ScriptValue>(ctx, function) }
+            ?.let { function -> LuaScript<ScriptContext, Variant>(ctx, function) }
             ?: return@mapNotNull null
         type to script
     }

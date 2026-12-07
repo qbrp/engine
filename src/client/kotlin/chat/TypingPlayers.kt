@@ -10,6 +10,11 @@ import org.lain.engine.client.render.player.getSkin
 import org.lain.engine.client.script.ClientCallbacks
 import org.lain.engine.client.script.ClientScriptContext
 import org.lain.engine.client.script.LookTextureReference
+import org.lain.engine.data.ObjectRef
+import org.lain.engine.data.Nil
+import org.lain.engine.data.StringVariant
+import org.lain.engine.data.DictionaryVariant
+import org.lain.engine.data.Variant
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.player.PlayerId
 import org.lain.engine.script.*
@@ -80,12 +85,12 @@ class TypingPlayers(private val gameSession: GameSession) {
     }
 }
 
-internal fun ScriptValue.toTypingIndicatorEntry(): TypingIndicatorEntry? {
-    if (this === SNil) return null
-    require(this is STable) { "Обработчик индикатора набора должен вернуть таблицу или nil" }
-    val text = (values[SString("text")] as? SString)?.value
+internal fun Variant.toTypingIndicatorEntry(): TypingIndicatorEntry? {
+    if (this === Nil) return null
+    require(this is DictionaryVariant) { "Обработчик индикатора набора должен вернуть таблицу или nil" }
+    val text = (entries[StringVariant("text")] as? StringVariant)?.value
     requireNotNull(text) { "Поле text индикатора набора должно быть строкой" }
-    val head = (values[SString("head")] as? SJvm)?.value as? LookTextureReference
+    val head = (entries[StringVariant("head")] as? ObjectRef)?.value as? LookTextureReference
     requireNotNull(head) { "Поле head индикатора набора должно быть LookTextureReference" }
     return TypingIndicatorEntry(text, head)
 }

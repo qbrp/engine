@@ -4,7 +4,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.lain.engine.player.EquipmentSlotId
 import org.lain.engine.script.EngineId
-import org.lain.engine.script.ScriptValue
 import org.lain.engine.util.ecs.EntityRelation
 import org.lain.engine.util.ecs.RelationTypeId
 
@@ -73,15 +72,11 @@ sealed interface ComponentPayload {
     sealed interface Script : ComponentPayload {
         @Serializable
         @SerialName("script_json")
-        data class Json(
-            val value: ScriptValue,
-        ) : Script
+        data class Inline(val value: Variant) : Script
 
         @Serializable
         @SerialName("script_cbor")
-        data class Cbor(
-            val cbor: ComponentByteArray,
-        ) : Script
+        data class Cbor(val cbor: ComponentByteArray) : Script
     }
 }
 

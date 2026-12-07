@@ -74,7 +74,6 @@ data class InitialReplicationState(
 data class ServerPlayerData(
     val id: PlayerId,
     val displayName: DisplayName,
-    val attributes: PlayerAttributes,
     val speedIntention: Float,
     val stamina: Float,
     val replicationSnapshot: InitialReplicationState,
@@ -86,7 +85,6 @@ data class ServerPlayerData(
             return ServerPlayerData(
                 player.id,
                 player.require(),
-                player.require<PlayerAttributes>().copy(),
                 movementStatus.intention,
                 movementStatus.stamina,
                 composeInitialReplicationState(player),

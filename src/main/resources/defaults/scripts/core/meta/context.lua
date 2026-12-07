@@ -69,7 +69,7 @@
 ---@field actor OperationActor
 ---@field operation_id string
 ---@field input_id string
----@field inputs table<string, ScriptValue> Previously resolved input values
+---@field inputs table<string, ScriptValue> Previously resolved input entries
 
 
 ---@class OperationActor

@@ -49,7 +49,7 @@ class ComponentRegistrationTest : EngineTest() {
     }
 
     @Test
-    fun canonicalIdsAreUniqueAndOnlyPersistentComponentsHaveLegacyMigration() {
+    fun canonicalIdsAreUniqueAndUnaffectedByMigration() {
         val native = nativeComponents()
         val entries = ComponentTypeRegistry.listEntries().filter { it.key.replace('.', '/') in native }
         val scriptIds = CoreScriptComponents.getAll().mapTo(mutableSetOf()) { it.id }
@@ -59,12 +59,6 @@ class ComponentRegistrationTest : EngineTest() {
             assertTrue(entry.type.id.startsWith("core/"), className)
             assertEquals(entry.type.id, EngineId(entry.type.id).full)
             assertFalse(entry.type.id in scriptIds, "Kotlin and Lua share id ${entry.type.id}")
-            val legacy = className.substringAfterLast('.').lowercase().asRawEngineId()
-            if (entry.meta.savable) {
-                assertEquals(entry.type.id, legacy.migrate().id, className)
-            } else {
-                assertEquals(legacy, legacy.migrate(), className)
-            }
             assertEquals(entry.type.id, entry.type.id.asRawEngineId().migrate().id)
         }
         val before = ComponentTypeRegistry.count

@@ -29,8 +29,8 @@ class LuaAudioLibraryTest : LuaScriptEngineTestBase() {
     fun setUp() {
         val lua = createLuaEngine("lua/audio_library.lua")
         audioManager = RecordingAudioManager()
-        val audio = AudioLibrary(audioManager)
-        lua.engineTable.set("game_session", luaTable { "audio"(audio.library) })
+        val audio = AudioLibrary(audioManager, lua)
+        lua.engineTable.set("game_session", with(lua) { luaTable { "audio"(audio.library) } })
         functions = lua.globals.loadScript(lua.entrypoint).call().checktable()
     }
 

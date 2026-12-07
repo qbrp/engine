@@ -13,7 +13,7 @@ import org.lain.engine.player.character.Look
 import org.lain.engine.player.character.Skin
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.loadScript
-import org.lain.engine.script.lua.toScriptValue
+import org.lain.engine.script.lua.toDynamicSnapshot
 import org.lain.engine.test.lua.LuaScriptEngineTestBase
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaUserdata
@@ -32,7 +32,7 @@ class LuaTypingIndicatorTest : LuaScriptEngineTestBase() {
     @Test
     fun acceptsTextAndPreservesHeadReference() = withHeadReference { head ->
         val result = functions.get("entry").call(LuaUserdata(head))
-        val entry = with(lua) { result.toScriptValue() }.toTypingIndicatorEntry()!!
+        val entry = with(lua) { result.toDynamicSnapshot() }.toTypingIndicatorEntry()!!
 
         assertEquals("<gold>Typing speaker</gold>", entry.text)
         assertSame(head, entry.head)
@@ -40,7 +40,7 @@ class LuaTypingIndicatorTest : LuaScriptEngineTestBase() {
 
     @Test
     fun acceptsNilToHideIndicator() {
-        val hidden = with(lua) { functions.get("hide").call().toScriptValue() }
+        val hidden = with(lua) { functions.get("hide").call().toDynamicSnapshot() }
         assertNull(hidden.toTypingIndicatorEntry())
     }
 
@@ -48,7 +48,7 @@ class LuaTypingIndicatorTest : LuaScriptEngineTestBase() {
     fun rejectsMalformedEntries() = withHeadReference { head ->
         val invalid = functions.get("invalid_results").call(LuaUserdata(head), LuaUserdata(head.look)).checktable()
         for (key in invalid.keys()) {
-            val value = with(lua) { invalid.get(key).toScriptValue() }
+            val value = with(lua) { invalid.get(key).toDynamicSnapshot() }
             assertThrows(IllegalArgumentException::class.java, { value.toTypingIndicatorEntry() }, key.tojstring())
         }
     }

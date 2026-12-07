@@ -20,7 +20,7 @@ internal fun decodeLegacyWorldPersistent(value: String): WorldPersistent {
             ComponentPersistentRecord(
                 component.id.asRawEngineId(),
                 0,
-                ComponentPayload.Script.Json(component.value),
+                ComponentPayload.Script.Inline(component.value),
                 null,
             )
         }

@@ -6,7 +6,7 @@ import kotlinx.serialization.serializer
 import org.lain.cyberia.ecs.Component
 import kotlin.reflect.KClass
 
-object SerializationRegistry {
+object ComponentSerializerRegistry {
     private val entriesByTypeId = HashMap<String, Entry>()
 
     fun get(id: String): Entry? = entriesByTypeId[id]

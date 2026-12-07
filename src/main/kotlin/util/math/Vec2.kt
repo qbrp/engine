@@ -17,6 +17,11 @@ interface Vec2 {
         return if (length < 1.0E-4f) Vec2(0f, 0f) else divide(length)
     }
 
+    fun normalize(dest: MutableVec2): MutableVec2 {
+        val length = length()
+        return if (length < 1.0E-4f) dest.also { it.set(0f, 0f) } else divide(length, dest)
+    }
+
     fun dot(other: Vec2): Float = x * other.x + y * other.y
 
     fun squaredDistanceTo(other: Vec2): Float {
@@ -30,33 +35,53 @@ interface Vec2 {
     fun lerp(other: Vec2, alpha: Float): Vec2 =
         Vec2(x + (other.x - x) * alpha, y + (other.y - y) * alpha)
 
+    fun lerp(other: Vec2, alpha: Float, dest: MutableVec2): MutableVec2 =
+        dest.also { it.set(x + (other.x - x) * alpha, y + (other.y - y) * alpha) }
+
     fun scale(factor: Float): Vec2 {
         return MutableVec2(x * factor, y * factor)
     }
+
+    fun scale(factor: Float, dest: MutableVec2): MutableVec2 =
+        dest.also { it.set(x * factor, y * factor) }
+
     fun scale(vec2: Vec2): Vec2 {
         return MutableVec2(this.x * vec2.x, this.y * vec2.y)
     }
+
+    fun scale(vec2: Vec2, dest: MutableVec2): MutableVec2 =
+        dest.also { it.set(x * vec2.x, y * vec2.y) }
+
     fun divide(factor: Float): Vec2 {
         return MutableVec2(x / factor, y / factor)
     }
+
+    fun divide(factor: Float, dest: MutableVec2): MutableVec2 =
+        dest.also { it.set(x / factor, y / factor) }
+
     fun add(x: Float, y: Float): Vec2 {
         return MutableVec2(this.x + x, this.y + y)
     }
+
+    fun add(x: Float, y: Float, dest: MutableVec2): MutableVec2 =
+        dest.also { it.set(this.x + x, this.y + y) }
+
     fun sub(x: Float, y: Float): Vec2 {
         return add(-x, -y)
     }
+
+    fun sub(x: Float, y: Float, dest: MutableVec2): MutableVec2 = add(-x, -y, dest)
+
     fun add(vec2: Vec2): Vec2 {
         return add(vec2.x, vec2.y)
     }
 
+    fun add(vec2: Vec2, dest: MutableVec2): MutableVec2 = add(vec2.x, vec2.y, dest)
+
     fun sub(vec2: Vec2): Vec2 = sub(vec2.x, vec2.y)
+
+    fun sub(vec2: Vec2, dest: MutableVec2): MutableVec2 = sub(vec2.x, vec2.y, dest)
 }
-
-fun Vec2(x: Float = 0f, y: Float = x): Vec2 = MutableVec2(x, y)
-
-fun ZeroMutableVec2() = MutableVec2(0f, 0f)
-
-fun ZeroVec2(): Vec2 = ZeroMutableVec2()
 
 @Serializable
 data class ImmutableVec2(override val x: Float = 0f, override val y: Float = 0f) : Vec2 {
@@ -68,7 +93,7 @@ data class ImmutableVec2(override val x: Float = 0f, override val y: Float = 0f)
 // Имя сериализуемого типа сохраняется для совместимости с прежним форматом Vec2.
 @Serializable
 @SerialName("org.lain.engine.util.math.Vec2")
-data class MutableVec2(override var x: Float, override var y: Float): Vec2 {
+data class MutableVec2(override var x: Float = 0f, override var y: Float = x): Vec2 {
     constructor(vec2: Vec2) : this(vec2.x, vec2.y)
 
     override fun toString(): String {
@@ -97,3 +122,7 @@ data class MutableVec2(override var x: Float, override var y: Float): Vec2 {
         set(vec2.x, vec2.y)
     }
 }
+
+fun Vec2(x: Float = 0f, y: Float = x): Vec2 = MutableVec2(x, y)
+
+fun Vec2.asMutable() = (this as? MutableVec2) ?: MutableVec2(this)

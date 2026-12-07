@@ -51,7 +51,8 @@ class LuaMutableMap<K : Any, V : Any>(
         }
     }
 
-    fun toLuaValue(): LuaUserdata = LUA_MUTABLE_MAP_TYPE.newInstance(this)
+    context(lua: LuaScriptEngine)
+    fun toLuaValue(): LuaUserdata = lua.mutableMapUserdataType.newInstance(this)
 }
 
 class LuaList<T>(
@@ -68,7 +69,8 @@ class LuaList<T>(
 
     fun toTable(): LuaTable = values.toLuaList(valueToLua)
 
-    fun toLuaValue(): LuaUserdata = LUA_LIST_TYPE.newInstance(this)
+    context(lua: LuaScriptEngine)
+    fun toLuaValue(): LuaUserdata = lua.listUserdataType.newInstance(this)
 }
 
 class LuaMutableList<T>(
@@ -130,7 +132,8 @@ class LuaMutableList<T>(
 
     fun toTable(): LuaTable = values.toLuaList(valueToLua)
 
-    fun toLuaValue(): LuaUserdata = LUA_MUTABLE_LIST_TYPE.newInstance(this)
+    context(lua: LuaScriptEngine)
+    fun toLuaValue(): LuaUserdata = lua.mutableListUserdataType.newInstance(this)
 }
 
 class LuaQueue<T : Any>(
@@ -168,10 +171,12 @@ class LuaQueue<T : Any>(
 
     fun toTable(): LuaTable = values.toLuaList(valueToLua)
 
-    fun toLuaValue(): LuaUserdata = LUA_QUEUE_TYPE.newInstance(this)
+    context(lua: LuaScriptEngine)
+    fun toLuaValue(): LuaUserdata = lua.queueUserdataType.newInstance(this)
 }
 
-private val LUA_MUTABLE_MAP_TYPE = LuaUserdataType<LuaMutableMap<*, *>> {
+context(lua: LuaScriptEngine)
+internal fun LuaMutableMapUserdataType() = LuaUserdataType<LuaMutableMap<*, *>> {
     indexSelf { self, key ->
         when (key.tojstring()) {
             "size" -> luaValue(self.size)
@@ -188,7 +193,8 @@ private val LUA_MUTABLE_MAP_TYPE = LuaUserdataType<LuaMutableMap<*, *>> {
     lengthSelf(LuaMutableMap<*, *>::size)
 }
 
-private val LUA_LIST_TYPE = LuaUserdataType<LuaList<*>> {
+context(lua: LuaScriptEngine)
+internal fun LuaListUserdataType() = LuaUserdataType<LuaList<*>> {
     indexSelf { self, key ->
         when (key.tojstring()) {
             "size" -> luaValue(self.size)
@@ -201,7 +207,8 @@ private val LUA_LIST_TYPE = LuaUserdataType<LuaList<*>> {
     lengthSelf(LuaList<*>::size)
 }
 
-private val LUA_MUTABLE_LIST_TYPE = LuaUserdataType<LuaMutableList<*>> {
+context(lua: LuaScriptEngine)
+internal fun LuaMutableListUserdataType() = LuaUserdataType<LuaMutableList<*>> {
     indexSelf { self, key ->
         when (key.tojstring()) {
             "size" -> luaValue(self.size)
@@ -219,7 +226,8 @@ private val LUA_MUTABLE_LIST_TYPE = LuaUserdataType<LuaMutableList<*>> {
     lengthSelf(LuaMutableList<*>::size)
 }
 
-private val LUA_QUEUE_TYPE = LuaUserdataType<LuaQueue<*>> {
+context(lua: LuaScriptEngine)
+internal fun LuaQueueUserdataType() = LuaUserdataType<LuaQueue<*>> {
     indexSelf { self, key ->
         when (key.tojstring()) {
             "size" -> luaValue(self.size)
@@ -235,6 +243,7 @@ private val LUA_QUEUE_TYPE = LuaUserdataType<LuaQueue<*>> {
     lengthSelf(LuaQueue<*>::size)
 }
 
+context(lua: LuaScriptEngine)
 fun <K : Any, V : Any> MutableMap<K, V>.toLuaMutableMapUserdata(
     keyToLua: (K) -> LuaValue,
     keyFromLua: (LuaValue) -> K,
@@ -250,10 +259,12 @@ fun <K : Any, V : Any> MutableMap<K, V>.toLuaMutableMapUserdata(
     onChanged,
 ).toLuaValue()
 
+context(lua: LuaScriptEngine)
 fun <T> List<T>.toLuaListUserdata(
     valueToLua: (T) -> LuaValue,
 ): LuaUserdata = LuaList(this, valueToLua).toLuaValue()
 
+context(lua: LuaScriptEngine)
 fun <T> MutableList<T>.toLuaMutableListUserdata(
     valueToLua: (T) -> LuaValue,
     valueFromLua: (LuaValue) -> T,
@@ -265,6 +276,7 @@ fun <T> MutableList<T>.toLuaMutableListUserdata(
     onChanged,
 ).toLuaValue()
 
+context(lua: LuaScriptEngine)
 fun <T : Any> Queue<T>.toLuaQueueUserdata(
     valueToLua: (T) -> LuaValue,
     valueFromLua: (LuaValue) -> T,

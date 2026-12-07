@@ -1,9 +1,26 @@
 package org.lain.engine.script.lua
 
-import org.luaj.vm2.Lua
+import org.lain.cyberia.ecs.EntityId
+import org.lain.engine.script.EngineId
+import org.lain.engine.script.lua.library.coerceToLua
+import org.lain.engine.script.lua.library.luaColor
+import org.lain.engine.script.lua.library.luaEntityRef
+import org.lain.engine.script.lua.library.luaId
+import org.lain.engine.script.lua.library.text.coerceToLua
+import org.lain.engine.script.lua.library.toLuaInstant
+import org.lain.engine.util.math.EVec3
+import org.lain.engine.util.math.Vec2
+import org.lain.engine.util.math.asMutable
+import org.lain.engine.util.text.ClickEvent
+import org.lain.engine.util.text.HoverEvent
+import org.lain.engine.util.text.TextNode
+import org.lain.engine.util.text.TextStyle
 import org.luaj.vm2.LuaInteger
+import org.luaj.vm2.LuaNumber
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
+import java.awt.Color
+import java.time.Instant
 
 // Типы данных
 
@@ -15,6 +32,8 @@ fun luaValue(boolean: Boolean) = LuaValue.valueOf(boolean)
 
 fun luaValue(double: Double) = LuaValue.valueOf(double)
 
+fun luaValue(long: Long) = LuaInteger.valueOf(long)
+
 fun String.luaStr(): LuaValue = luaValue(this)
 
 fun Boolean.luaBool(): LuaValue = luaValue(this)
@@ -22,6 +41,8 @@ fun Boolean.luaBool(): LuaValue = luaValue(this)
 fun Double.luaNum(): LuaValue = luaValue(this)
 
 fun Int.luaNum(): LuaInteger = luaValue(this)
+
+fun Long.luaNum(): LuaNumber = luaValue(this)
 
 inline fun <reified T : Any> LuaValue.asUserdata() = checkuserdata(T::class.java) as? T
 
@@ -55,7 +76,7 @@ fun <K, V> Map<K, V>.toLuaTable(
     valueTransform: (V) -> LuaValue
 ): LuaTable {
     val table = LuaTable()
-    entries.forEach { (key, value) ->
+    this@toLuaTable.entries.forEach { (key, value) ->
         table[keyTransform(key)] = valueTransform(value)
     }
     return table
@@ -79,4 +100,31 @@ fun <T> LuaTable.toList(valueTransform: (LuaValue) -> T): List<T> {
         list.add(valueTransform(this.get(i)))
     }
     return list
+}
+
+/// Any
+
+context(lua: LuaScriptEngine)
+fun Any?.toLua(): LuaValue = when (this) {
+    null -> LuaValue.NIL
+    is LuaValue -> this
+
+    is String -> LuaValue.valueOf(this)
+    is Int -> LuaValue.valueOf(this)
+    is Double -> LuaValue.valueOf(this)
+    is Float -> LuaValue.valueOf(this.toDouble())
+    is Boolean -> LuaValue.valueOf(this)
+
+    is Instant -> toLuaInstant()
+    is EntityId -> luaEntityRef()
+    is EngineId -> luaId()
+    is Color -> luaColor()
+    is Vec2 -> asMutable().coerceToLua()
+    is EVec3 -> asMutable().coerceToLua()
+    is TextNode -> coerceToLua()
+    is TextStyle -> coerceToLua()
+    is ClickEvent -> coerceToLua()
+    is HoverEvent -> coerceToLua()
+
+    else -> LuaValue.userdataOf(this)
 }

@@ -12,11 +12,10 @@ import org.lain.engine.script.lua.LuaType
 import org.lain.engine.script.lua.NIL
 import org.lain.engine.script.lua.library.EndpointUserdataType
 import org.lain.engine.script.lua.library.coerceToLua
-import org.lain.engine.script.lua.library.text.coerceToLua
 import org.lain.engine.script.lua.library.luaEntity
 import org.lain.engine.script.lua.library.luaWorld
 import org.lain.engine.script.lua.luaTable
-import org.lain.engine.script.lua.toScriptValue
+import org.lain.engine.script.lua.toDynamicSnapshot
 import org.lain.engine.transport.Endpoint
 import org.lain.engine.world.World
 import org.luaj.vm2.LuaTable
@@ -28,7 +27,7 @@ class ClientLuaScriptEngine(
     entrypoint: ScriptSource,
     dependencies: Dependencies,
 ) : LuaScriptEngine(dependencies, entrypoint) {
-    val audioLibrary = AudioLibrary(client.audioManager)
+    val audioLibrary = AudioLibrary(client.audioManager, this)
     val textureLibrary = TextureLibrary()
     val lookTextureReferenceType = LookTextureReferenceType()
     val chatChannelUserdataType = ChatChannelUserdataType()
@@ -69,7 +68,7 @@ class ClientLuaScriptEngine(
 
     override fun createEndpointUserdataType(): LuaType<Endpoint<DynamicPacket>, LuaUserdata> = EndpointUserdataType {
         functionSelf2("send_serverbound") { self, value ->
-            self.sendC2S(DynamicPacket(value.toScriptValue()))
+            self.sendC2S(DynamicPacket(value.toDynamicSnapshot()))
             NIL
         }
     }

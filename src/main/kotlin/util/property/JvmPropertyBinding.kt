@@ -1,5 +1,6 @@
 package org.lain.engine.util.property
 
+import org.lain.engine.data.Variant
 import org.lain.engine.util.copyWith
 import kotlin.collections.get
 import kotlin.collections.set
@@ -19,10 +20,10 @@ class JvmObjectPropertyBinding(
 
     override fun setChild(
         segment: PropertyPath.Segment,
-        newValue: PropertyInput?
+        newValue: Variant?
     ): PropertyEditResult {
         val property = liveProperty(segment).second
-        return replaceChild(segment, newValue?.toJvmValue(property.returnType))
+        return replaceChild(segment, newValue?.decodeTyped(property.returnType))
     }
 
     override fun replaceChild(
@@ -60,9 +61,9 @@ class JvmListPropertyBinding(
     override val collectionLike: PropertyBinding.CollectionLike?
         get() = this
 
-    override fun addEntry(value: PropertyInput): PropertyEditResult {
+    override fun addEntry(value: Variant): PropertyEditResult {
         val elementType = elementType ?: error("Unsupported element type: $elementType")
-        val element = value.toJvmValue(elementType)
+        val element = value.decodeTyped(elementType)
         return editList { it.add(element) }
     }
 
@@ -75,10 +76,10 @@ class JvmListPropertyBinding(
 
     override fun setChild(
         segment: PropertyPath.Segment,
-        newValue: PropertyInput?
+        newValue: Variant?
     ): PropertyEditResult {
         val elementType = elementType ?: error("Unsupported element type: $elementType")
-        return replaceChild(segment, newValue?.toJvmValue(elementType))
+        return replaceChild(segment, newValue?.decodeTyped(elementType))
     }
 
     override fun replaceChild(
@@ -126,20 +127,20 @@ class JvmMapPropertyBinding(
             ?: error("Map value for key $key is null")
     }
 
-    override fun addEntry(key: PropertyInput, value: PropertyInput): PropertyEditResult {
+    override fun addEntry(key: Variant, value: Variant): PropertyEditResult {
         val keyType = keyType ?: error("Unsupported key type: $keyType")
         val valueType = valueType ?: error("Unsupported value type: $valueType")
-        val keyValue = key.toJvmValue(keyType)
-        val entryValue = value.toJvmValue(valueType)
+        val keyValue = key.decodeTyped(keyType)
+        val entryValue = value.decodeTyped(valueType)
         return edit { it[keyValue] = entryValue }
     }
 
     override fun setChild(
         segment: PropertyPath.Segment,
-        newValue: PropertyInput?,
+        newValue: Variant?,
     ): PropertyEditResult {
         val valueType = valueType ?: error("Unsupported value type: $valueType")
-        return replaceChild(segment, newValue?.toJvmValue(valueType))
+        return replaceChild(segment, newValue?.decodeTyped(valueType))
     }
 
     override fun replaceChild(

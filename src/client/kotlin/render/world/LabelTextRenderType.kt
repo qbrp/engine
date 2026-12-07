@@ -19,7 +19,7 @@ private val LABEL_TEXT_SHADER_ID = engineId("label_text")
 private val LABEL_TEXT_INTENSITY_SHADER_ID = engineId("label_text_intensity")
 
 object LabelTextRenderTypes {
-    // Coplanar mask and glyph triangles can round to different depth values.
+    // Coplanar mask and glyph triangles can round to different depth entries.
     // Bias only the mask away, independently of label scale and camera zoom.
     private val depthMaskLayering = RenderStateShard.LayeringStateShard(
         "engine_label_depth_mask_offset",

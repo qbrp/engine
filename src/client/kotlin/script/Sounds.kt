@@ -10,87 +10,92 @@ import org.luaj.vm2.LuaValue
 import org.luaj.vm2.LuaValue.NIL
 
 class AudioLibrary(
-    private val audioManager: EngineAudioManager
+    private val audioManager: EngineAudioManager,
+    private val lua: LuaScriptEngine
 ) {
     var lastAudioSlotId = 0
-    private val audioSource = LuaUserdataType<AudioSource> {
-        functionSelf("stop") { self ->
-            audioManager.stopAudioSource(self)
-            NIL
-        }
+    private val audioSource = with(lua) {
+        LuaUserdataType<AudioSource> {
+            functionSelf("stop") { self ->
+                audioManager.stopAudioSource(self)
+                NIL
+            }
 
-        functionSelf("play") { self ->
-            audioManager.addAudioSource(
-                self,
-                lastAudioSlotId++.toString()
-            )
-            NIL
-        }
+            functionSelf("play") { self ->
+                audioManager.addAudioSource(
+                    self,
+                    lastAudioSlotId++.toString()
+                )
+                NIL
+            }
 
-        indexSelf { self, key ->
-            when (key.tojstring()) {
-                "x" -> self.x.toDouble().luaNum()
-                "y" -> self.y.toDouble().luaNum()
-                "z" -> self.z.toDouble().luaNum()
+            indexSelf { self, key ->
+                when (key.tojstring()) {
+                    "x" -> self.x.toDouble().luaNum()
+                    "y" -> self.y.toDouble().luaNum()
+                    "z" -> self.z.toDouble().luaNum()
 
-                "volume" -> self.volume.toDouble().luaNum()
-                "pitch" -> self.pitch.toDouble().luaNum()
+                    "volume" -> self.volume.toDouble().luaNum()
+                    "pitch" -> self.pitch.toDouble().luaNum()
 
-                "spatial" -> luaValue(self.spatial)
-                "ended" -> luaValue(self.isEnded)
+                    "spatial" -> luaValue(self.spatial)
+                    "ended" -> luaValue(self.isEnded)
 
-                "radius" -> luaValue(self.radius)
+                    "radius" -> luaValue(self.radius)
 
-                "slot" -> self.slot?.luaStr() ?: NIL
+                    "slot" -> self.slot?.luaStr() ?: NIL
 
-                "looping" -> self.looping.luaBool()
+                    "looping" -> self.looping.luaBool()
 
-                "sound" -> self.sound.id.toString().luaStr()
-                "category" -> self.category.name.luaStr()
-                else -> NIL
+                    "sound" -> self.sound.id.toString().luaStr()
+                    "category" -> self.category.name.luaStr()
+                    else -> NIL
+                }
             }
         }
     }
 
-    val library = luaTable {
-        function1("ui_signal") { _ ->
-            audioManager.playUiNotificationSound()
-            NIL
-        }
-
-        function1("create") { parametersL ->
-            fun LuaValue.toSoundId() = SoundId(this.tojstring())
-
-            val soundL = parametersL.get("sound")
-            val soundParameters = when (soundL.type()) {
-                LuaValue.TTABLE -> SoundParameters(
-                    soundL.get("id").toSoundId(),
-                    soundL.get("stream").toboolean(),
-                )
-
-                LuaValue.TSTRING -> SoundParameters(
-                    soundL.toSoundId(),
-                    false
-                )
-
-                else -> error("invalid sound type: ${soundL.type()}")
+    val library = with(lua) {
+        luaTable {
+            function1("ui_signal") { _ ->
+                audioManager.playUiNotificationSound()
+                NIL
             }
 
-            audioSource.newInstance(
-                AudioSource(
-                    soundParameters,
-                    parametersL["category"].nullable()?.tojstring()?.uppercase()
-                        ?.let { EngineSoundCategory.valueOf(it) } ?: EngineSoundCategory.AMBIENT,
-                    parametersL["x"].nullable()?.tofloat() ?: 0f,
-                    parametersL["y"].nullable()?.tofloat() ?: 0f,
-                    parametersL["z"].nullable()?.tofloat() ?: 0f,
-                    parametersL["volume"]?.nullable()?.tofloat() ?: 1f,
-                    parametersL["pitch"]?.nullable()?.tofloat() ?: 1f,
-                    parametersL["spatial"]?.nullable()?.toboolean() ?: false,
-                    parametersL["radius"]?.nullable()?.toint() ?: 16,
-                    parametersL["looping"]?.nullable()?.toboolean() ?: false
+            function1("create") { parametersL ->
+                fun LuaValue.toSoundId() = SoundId(this.tojstring())
+
+                val soundL = parametersL.get("sound")
+                val soundParameters = when (soundL.type()) {
+                    LuaValue.TTABLE -> SoundParameters(
+                        soundL.get("id").toSoundId(),
+                        soundL.get("stream").toboolean(),
+                    )
+
+                    LuaValue.TSTRING -> SoundParameters(
+                        soundL.toSoundId(),
+                        false
+                    )
+
+                    else -> error("invalid sound type: ${soundL.type()}")
+                }
+
+                audioSource.newInstance(
+                    AudioSource(
+                        soundParameters,
+                        parametersL["category"].nullable()?.tojstring()?.uppercase()
+                            ?.let { EngineSoundCategory.valueOf(it) } ?: EngineSoundCategory.AMBIENT,
+                        parametersL["x"].nullable()?.tofloat() ?: 0f,
+                        parametersL["y"].nullable()?.tofloat() ?: 0f,
+                        parametersL["z"].nullable()?.tofloat() ?: 0f,
+                        parametersL["volume"]?.nullable()?.tofloat() ?: 1f,
+                        parametersL["pitch"]?.nullable()?.tofloat() ?: 1f,
+                        parametersL["spatial"]?.nullable()?.toboolean() ?: false,
+                        parametersL["radius"]?.nullable()?.toint() ?: 16,
+                        parametersL["looping"]?.nullable()?.toboolean() ?: false
+                    )
                 )
-            )
+            }
         }
     }
 }

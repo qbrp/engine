@@ -6,7 +6,6 @@ import net.minecraft.core.registries.Registries
 import org.lain.engine.mc.server.EngineMinecraftServer
 import org.lain.engine.chat.*
 import org.lain.engine.mc.*
-import org.lain.engine.player.*
 import org.lain.engine.server.ServerGlobals
 import org.lain.engine.util.Color
 import java.io.File
@@ -105,7 +104,6 @@ fun EngineMinecraftServer.applyConfig(config: ServerConfig) {
             it.savePath,
             it.playerSynchronizationRadius,
             it.playerDesynchronizationThreshold,
-            DefaultPlayerAttributes(),
             chatSettings,
             config.requireIdenticalNamespaces,
             config.player.spectateOnJoin,

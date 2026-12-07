@@ -6,12 +6,11 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.lain.engine.script.SJvm
+import org.lain.engine.data.ObjectRef
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.library.asColor
 import org.lain.engine.script.lua.loadScript
 import org.lain.engine.script.lua.toLuaValue
-import org.lain.engine.script.lua.toScriptValue
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
 import java.awt.Color
@@ -69,10 +68,10 @@ class LuaColorLibraryTest : LuaScriptEngineTestBase() {
     }
 
     @Test
-    fun preservesColorUserdataWhenConvertedThroughScriptValue() = with(lua) {
+    fun preservesColorUserdataWhenConvertedThroughDynamicValue() = with(lua) {
         val original = functions.get("round_trip_color").call()
-        val value = original.toScriptValue()
-        assertEquals(SJvm(Color(7, 8, 9, 10)), value)
+        val value = ObjectRef(original.checkuserdata())
+        assertEquals(ObjectRef(Color(7, 8, 9, 10)), value)
 
         val restored = value.toLuaValue()
         assertEquals(7, restored.get("red").checkint())

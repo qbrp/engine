@@ -4,6 +4,11 @@ import kotlinx.serialization.Serializable
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.server.ServerHandler
 import org.lain.cyberia.ecs.EntityId
+import org.lain.engine.data.ListVariant
+import org.lain.engine.data.Nil
+import org.lain.engine.data.StringVariant
+import org.lain.engine.data.DictionaryVariant
+import org.lain.engine.data.Variant
 import org.lain.engine.util.math.Pos
 import org.lain.engine.world.VoxelPos
 
@@ -17,7 +22,7 @@ data class Operation(
 )
 
 data class Input(val id: String, val type: InputType) {
-    fun valueOf(value: ScriptValue) = InputValue(id, value)
+    fun valueOf(value: Variant) = InputValue(id, value)
 }
 
 sealed interface InputType {
@@ -64,7 +69,7 @@ sealed interface InputType {
 
 data class SelectionEntry(
     val id: String,
-    val value: ScriptValue,
+    val value: Variant,
 )
 
 sealed interface SelectionVariants {
@@ -77,7 +82,7 @@ sealed interface SelectionVariants {
     }
 
     data class Dynamic(
-        val script: Script<ScriptContext.OperationInputResolution, ScriptValue>,
+        val script: Script<ScriptContext.OperationInputResolution, Variant>,
     ) : SelectionVariants
 }
 
@@ -96,24 +101,24 @@ fun SelectionVariants.resolve(
     }
 }
 
-internal fun ScriptValue.toSelectionEntries(): List<SelectionEntry> {
-    if (this is SNil) return emptyList()
+internal fun Variant.toSelectionEntries(): List<SelectionEntry> {
+    if (this is Nil) return emptyList()
 
-    val list = this as? SList
+    val list = this as? ListVariant
         ?: error("Dynamic selection variants must return a list")
     return SelectionVariants.Static(
         list.values.mapIndexed { index, value ->
-            val table = value as? STable
+            val table = value as? DictionaryVariant
                 ?: error("Selection variant at index ${index + 1} must be a table")
-            val id = (table.values[SString("id")] as? SString)?.value
+            val id = (table.entries[StringVariant("id")] as? StringVariant)?.value
                 ?: error("Selection variant at index ${index + 1} must contain a string id")
-            SelectionEntry(id, table.values[SString("value")] ?: SNil)
+            SelectionEntry(id, table.entries[StringVariant("value")] ?: Nil)
         }
     ).entries
 }
 
 @Serializable
-data class InputValue(val id: String, val value: ScriptValue)
+data class InputValue(val id: String, val value: Variant)
 
 data class OperationSelection(
     val pos1: VoxelPos,

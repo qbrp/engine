@@ -15,7 +15,7 @@ import org.lain.engine.script.CompiledNamespaces
 import org.lain.engine.script.ScriptContext
 import org.lain.engine.script.ScriptSystem
 import org.lain.engine.script.ScriptSystemId
-import org.lain.engine.script.ScriptValue
+import org.lain.engine.data.Variant
 import org.lain.engine.script.SystemSide
 import org.lain.engine.script.ThreadSafeCompiledContents
 import org.lain.engine.script.tick
@@ -68,7 +68,7 @@ class ScriptSystemBindingTest : EngineTest() {
             id = ScriptSystemId(EngineId("test/native_binding")),
             query = listOf(LuaComponentAccess.Native(MovementStatusBinding())),
             side = SystemSide.BOTH,
-            entityHandleScript = LuaScript<ScriptContext.SystemEntityHandle, ScriptValue>(
+            entityHandleScript = LuaScript<ScriptContext.SystemEntityHandle, Variant>(
                 lua,
                 tickFunction,
             ),

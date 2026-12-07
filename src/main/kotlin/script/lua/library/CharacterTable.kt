@@ -1,5 +1,6 @@
 package org.lain.engine.script.lua.library
 
+import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.player.character.BiologicalCategory
 import org.lain.engine.player.character.BiologicalSex
 import org.lain.engine.player.character.BodyType
@@ -37,18 +38,21 @@ fun BodyType.toLuaValue() = when (this) {
 
 fun CharacterHeight.toLuaValue() = meters.toDouble().luaNum()
 
+context(lua: LuaScriptEngine)
 fun CharacterGradientName.toLuaValue() = luaTable {
     "text"(name)
     "color1"(firstColor.integer)
     "color2"((secondColor ?: firstColor).integer)
 }
 
+context(lua: LuaScriptEngine)
 fun CharacterAppearance.toLuaValue(description: String) = luaTable {
     "breastSize"(breastSize)
     "eyeLevel"(eyeLevel)
     "description"(description)
 }
 
+context(lua: LuaScriptEngine)
 fun CharacterProfile.toLuaValue() = luaTable {
     "name"(name.toLuaValue())
     "biology"(biologicalCategory.toLuaValue())
@@ -58,10 +62,12 @@ fun CharacterProfile.toLuaValue() = luaTable {
     "appearance"(appearance.toLuaValue(appearanceDescription))
 }
 
+context(lua: LuaScriptEngine)
 fun Skin.toLuaValue() = luaTable {
     "url"(url)
 }
 
+context(lua: LuaScriptEngine)
 fun Look.toLuaValue() = luaTable {
     "id"(id)
     "title"(title)
@@ -70,6 +76,7 @@ fun Look.toLuaValue() = luaTable {
     "base"(base)
 }
 
+context(lua: LuaScriptEngine)
 fun CharacterData.toLuaValue() = profile.toLuaValue().apply {
     set("looks", looks.toLuaList { it.toLuaValue() })
     set("base_look", baseLook.toLuaValue())

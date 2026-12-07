@@ -8,7 +8,6 @@ import kotlinx.serialization.cbor.Cbor
 import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.encodeToByteArray
 import org.lain.engine.script.ScriptComponentId
-import org.lain.engine.script.ScriptValue
 
 private val LEGACY_COMPONENT_CBOR = Cbor { ignoreUnknownKeys = true }
 
@@ -27,7 +26,7 @@ internal sealed interface LegacyPersistentComponentDto {
     @SerialName("script")
     data class Script(
         val scriptId: ScriptComponentId,
-        val value: ScriptValue,
+        val value: Variant,
     ) : LegacyPersistentComponentDto {
         override val id: String
             get() = scriptId.toString()
@@ -52,6 +51,6 @@ internal fun decodeLegacyComponentPayload(
 private fun LegacyPersistentComponentDto.toComponentPayload(): ComponentPayload = when (this) {
     is LegacyPersistentComponentDto.Payload -> ComponentPayload.Kotlin(payload)
     is LegacyPersistentComponentDto.Script -> ComponentPayload.Script.Cbor(
-        ComponentByteArray(LEGACY_COMPONENT_CBOR.encodeToByteArray<ScriptValue>(value))
+        ComponentByteArray(LEGACY_COMPONENT_CBOR.encodeToByteArray<Variant>(value))
     )
 }

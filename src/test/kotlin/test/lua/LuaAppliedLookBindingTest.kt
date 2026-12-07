@@ -35,7 +35,7 @@ class LuaAppliedLookBindingTest : LuaScriptEngineTestBase() {
     }
 
     @Test
-    fun lookMappingIncludesEveryFieldAndNestedSkin() {
+    fun lookMappingIncludesEveryFieldAndNestedSkin() = with(lua) {
         val look = look()
 
         val value = look.toLuaValue()
@@ -87,7 +87,7 @@ class LuaAppliedLookBindingTest : LuaScriptEngineTestBase() {
     }
 
     @Test
-    fun mappedLooksDoNotShareMutableSkinTables() {
+    fun mappedLooksDoNotShareMutableSkinTables() = with(lua) {
         val look = look()
         val first = look.toLuaValue()
         val second = look.toLuaValue()

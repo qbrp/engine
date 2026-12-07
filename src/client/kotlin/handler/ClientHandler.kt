@@ -17,7 +17,7 @@ import org.lain.engine.player.*
 import org.lain.engine.player.interaction.PlayerInput
 import org.lain.engine.script.EntityInspectionSnapshotDto
 import org.lain.engine.script.ScriptContext
-import org.lain.engine.script.ScriptValue
+import org.lain.engine.data.Variant
 import org.lain.engine.server.Notification
 import org.lain.engine.server.protocolError
 import org.lain.engine.data.*
@@ -75,7 +75,7 @@ class ClientHandler(
         gameSession.mainPlayer.require<PlayerInput>().actions.clear()
     }
 
-    fun sendServerboundChannelData(persistentId: PersistentId, values: List<ScriptValue>) {
+    fun sendServerboundChannelData(persistentId: PersistentId, values: List<Variant>) {
         SERVERBOUND_ENTITY_COMPONENT_RPC_ENDPOINT.sendC2S(
             EntityComponentRpcPacket(persistentId, values)
         )

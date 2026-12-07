@@ -38,3 +38,6 @@ fun ComponentStateUserdataType() = LuaUserdataType<ComponentState> {
     }
     indexSelf { _, _ -> NIL }
 }
+
+context(lua: LuaScriptEngine)
+fun ComponentState.coerceToLua() = lua.componentStateUserdataType.newInstance(this)

@@ -46,7 +46,7 @@ fun MinecraftUsername(player: Player) = Username(player.name.string)
 val Player.engineId
     get() = PlayerId(this.uuid)
 
-fun Pos.toBlockPos(): BlockPos = BlockPos.containing(asVec3().toMinecraft())
+fun Pos.toBlockPos(): BlockPos = BlockPos.containing(toVec3().toMinecraft())
 
 fun VoxelPos.toBlockPos() = BlockPos(x, y, z)
 

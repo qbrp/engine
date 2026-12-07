@@ -34,13 +34,13 @@ import org.lain.engine.script.OperationActor
 import org.lain.engine.script.OperationBehaviour
 import org.lain.engine.script.OperationSelection
 import org.lain.engine.script.OperationTarget
-import org.lain.engine.script.SBool
-import org.lain.engine.script.SInt
-import org.lain.engine.script.SList
-import org.lain.engine.script.SNumber
-import org.lain.engine.script.SString
-import org.lain.engine.script.STable
-import org.lain.engine.script.ScriptValue
+import org.lain.engine.data.BoolVariant
+import org.lain.engine.data.IntVariant
+import org.lain.engine.data.ListVariant
+import org.lain.engine.data.NumVariant
+import org.lain.engine.data.StringVariant
+import org.lain.engine.data.DictionaryVariant
+import org.lain.engine.data.Variant
 import org.lain.engine.script.ScriptContext
 import org.lain.engine.script.SelectionEntry
 import org.lain.engine.script.execute
@@ -172,14 +172,14 @@ private fun List<Input>.readValues(
 private fun Input.readValue(
     context: ServerCommandContext,
     resolutionContext: ScriptContext.OperationInputResolution,
-): ScriptValue = when (val type = type) {
-    InputType.Logic -> SBool(BoolArgumentType.getBool(context, id))
-    is InputType.Integer -> SInt(IntegerArgumentType.getInteger(context, id))
-    is InputType.Double -> SNumber(DoubleArgumentType.getDouble(context, id))
-    is InputType.Text -> SString(StringArgumentType.getString(context, id))
+): Variant = when (val type = type) {
+    InputType.Logic -> BoolVariant(BoolArgumentType.getBool(context, id))
+    is InputType.Integer -> IntVariant(IntegerArgumentType.getInteger(context, id).toLong())
+    is InputType.Double -> NumVariant(DoubleArgumentType.getDouble(context, id))
+    is InputType.Text -> StringVariant(StringArgumentType.getString(context, id))
     InputType.Table -> StringArgumentType.getString(context, id)
         .parseScriptValue()
-        .also { require(it is STable || it is SList) { "Argument '$id' must be a Lua table" } }
+        .also { require(it is DictionaryVariant || it is ListVariant) { "Argument '$id' must be a Lua table" } }
     is InputType.Selection -> {
         val token = StringArgumentType.getString(context, id)
         type.resolveVariants(resolutionContext)

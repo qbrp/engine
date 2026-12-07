@@ -13,6 +13,7 @@ import org.lain.engine.player.interaction.InputAction
 import org.lain.engine.script.*
 import org.lain.engine.data.PersistentId
 import org.lain.engine.data.PersistentIdComponent
+import org.lain.engine.data.Variant
 import org.lain.engine.data.backupBookContent
 import org.lain.engine.script.EntityInspection
 import org.lain.engine.script.EntityInspectionSnapshotDto
@@ -135,7 +136,7 @@ class ServerHandler(
     internal fun onEntityComponentRpcPacket(
         sender: PlayerId,
         entityPersistentId: PersistentId,
-        delta: List<ScriptValue>
+        delta: List<Variant>
     ) = updatePlayerWithContext(sender) {
         val entity =
             world.persistentIdToEntity[entityPersistentId]

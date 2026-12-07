@@ -1,16 +1,25 @@
 package org.lain.engine.script
 
+import org.lain.engine.data.BoolVariant
+import org.lain.engine.data.IntVariant
+import org.lain.engine.data.ListVariant
+import org.lain.engine.data.Nil
+import org.lain.engine.data.NumVariant
+import org.lain.engine.data.StringVariant
+import org.lain.engine.data.DictionaryVariant
+import org.lain.engine.data.Variant
+
 class ScriptValueParseException(
     message: String,
     val offset: Int,
 ) : IllegalArgumentException("$message at offset $offset")
 
-fun String.parseScriptValue(): ScriptValue = ScriptValueTextParser(this).parse()
+fun String.parseScriptValue(): Variant = ScriptValueTextParser(this).parse()
 
 private class ScriptValueTextParser(private val source: String) {
     private var offset = 0
 
-    fun parse(): ScriptValue {
+    fun parse(): Variant {
         skipWhitespace()
         val value = parseValue()
         skipWhitespace()
@@ -18,18 +27,18 @@ private class ScriptValueTextParser(private val source: String) {
         return value
     }
 
-    private fun parseValue(): ScriptValue {
+    private fun parseValue(): Variant {
         skipWhitespace()
         if (isEnd()) fail("Expected value")
         return when (val char = peek()) {
             '{' -> parseTable()
-            '\'', '"' -> SString(parseString())
+            '\'', '"' -> StringVariant(parseString())
             else -> when {
                 char == '+' || char == '-' || char == '.' || char.isDigit() -> parseNumber()
                 char.isLetter() || char == '_' -> when (val identifier = parseIdentifier()) {
-                    "true" -> SBool(true)
-                    "false" -> SBool(false)
-                    "nil" -> SNil
+                    "true" -> BoolVariant(true)
+                    "false" -> BoolVariant(false)
+                    "nil" -> Nil
                     else -> fail("Unsupported literal '$identifier'")
                 }
                 else -> fail("Expected Lua value")
@@ -37,9 +46,9 @@ private class ScriptValueTextParser(private val source: String) {
         }
     }
 
-    private fun parseTable(): ScriptValue {
+    private fun parseTable(): Variant {
         expect('{')
-        val entries = linkedMapOf<ScriptValue, ScriptValue>()
+        val entries = linkedMapOf<Variant, Variant>()
         var implicitIndex = 1
 
         skipWhitespace()
@@ -48,10 +57,10 @@ private class ScriptValueTextParser(private val source: String) {
             val identifier = parseIdentifierOrNull()
             skipWhitespace()
 
-            val key: ScriptValue
-            val value: ScriptValue
+            val key: Variant
+            val value: Variant
             if (identifier != null && takeIf('=')) {
-                key = SString(identifier)
+                key = StringVariant(identifier)
                 value = parseValue()
             } else {
                 offset = start
@@ -64,7 +73,7 @@ private class ScriptValueTextParser(private val source: String) {
                     expect('=')
                     value = parseValue()
                 } else {
-                    key = SInt(implicitIndex++)
+                    key = IntVariant(implicitIndex++)
                     value = parseValue()
                 }
             }
@@ -77,15 +86,15 @@ private class ScriptValueTextParser(private val source: String) {
             if (takeIf('}')) break
         }
 
-        val indexes = entries.keys.mapNotNull { (it as? SInt)?.value }.sorted()
-        return if (indexes.size == entries.size && indexes == (1..entries.size).toList()) {
-            SList(indexes.map { entries.getValue(SInt(it)) })
+        val indexes = entries.keys.mapNotNull { (it as? IntVariant)?.value }.sorted()
+        return if (indexes.size == entries.size && indexes == (1L..entries.size.toLong()).toList()) {
+            ListVariant(indexes.map { entries.getValue(IntVariant(it)) })
         } else {
-            STable(entries)
+            DictionaryVariant(entries)
         }
     }
 
-    private fun parseNumber(): ScriptValue {
+    private fun parseNumber(): Variant {
         val start = offset
         if (peekOrNull() == '+' || peekOrNull() == '-') offset++
 
@@ -107,9 +116,9 @@ private class ScriptValueTextParser(private val source: String) {
 
         val literal = source.substring(start, offset)
         return if (isFloatingPoint) {
-            SNumber(literal.toDoubleOrNull() ?: fail("Invalid number '$literal'", start))
+            NumVariant(literal.toDoubleOrNull() ?: fail("Invalid number '$literal'", start))
         } else {
-            SInt(literal.toIntOrNull() ?: fail("Integer '$literal' is out of range", start))
+            IntVariant(literal.toIntOrNull()?.toLong() ?: fail("Integer '$literal' is out of range", start))
         }
     }
 

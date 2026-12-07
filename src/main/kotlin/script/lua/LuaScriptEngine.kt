@@ -1,6 +1,7 @@
 package org.lain.engine.script.lua
 
 import org.lain.engine.EngineSimulation
+import org.lain.engine.data.Variant
 import org.lain.engine.item.toItemPrefabId
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.script.*
@@ -37,12 +38,20 @@ open class LuaScriptEngine(
     val globals get() = dependencies.globals
     val scriptsPath get() = dependencies.scriptsPath
 
+    internal val mutableMapUserdataType = LuaMutableMapUserdataType()
+    internal val listUserdataType = LuaListUserdataType()
+    internal val mutableListUserdataType = LuaMutableListUserdataType()
+    internal val queueUserdataType = LuaQueueUserdataType()
     val logger = LoggerTable()
     val worldsList = LuaTable()
-    val idLibrary = IdLibrary()
-    val vec2Library = Vec2Library()
-    val vec3Library = Vec3Library()
+    val idLibrary = IdLibrary(this)
+    val vec2Library = Vec2Library(this)
+    val vec3Library = Vec3Library(this)
     val componentStateUserdataType = ComponentStateUserdataType()
+    val massUserdataType = MassUserdataType()
+    val itemNameUserdataType = ItemNameUserdataType()
+    val voicePropertiesUserdataType = VoicePropertiesUserdataType()
+    val voiceImageUserdataType = VoiceImageUserdataType()
     val componentLibrary = ComponentLibrary(namespacedStorage, false, this)
 
     val playerMetaTable: LuaTable = PlayerMetaTable()
@@ -52,7 +61,6 @@ open class LuaScriptEngine(
     val playerModeMetaTable = PlayerModeMetaTable()
     val playerPhysicsMetaTable = PlayerPhysicsMetaTable()
     val playerInputMetaTable = PlayerInputMetaTable()
-    val playerAttributesMetaTable = PlayerAttributesMetaTable()
     val playerMovementStatusMetaTable = MovementStatusMetaTable()
     val playerVelocityMetaTable = PlayerVelocityMetaTable()
     val entityRpcReceiverMetaTable: LuaTable = EntityRpcReceiverMetaTable()
@@ -153,6 +161,12 @@ open class LuaScriptEngine(
         engineTable["contents"] = ContentsTable(contents)
     }
 
+    override fun tickPhase(phase: SystemPhase, world: World) {
+        world.pushAttributesLua()
+        phase.tick(world)
+        world.pullAttributesLua()
+    }
+
     override fun tickPush(world: World) {
         world.tickNetworkingLibrary()
         world.pushInteractionComponents()
@@ -216,7 +230,7 @@ open class LuaScriptEngine(
         )
     }
 
-    override fun createScriptComponent(value: ScriptValue, type: ScriptComponentType): ScriptComponent {
+    override fun createScriptComponent(value: Variant, type: ScriptComponentType): ScriptComponent {
         return LuaScriptComponent(value.toLuaValue(), type, this)
     }
 

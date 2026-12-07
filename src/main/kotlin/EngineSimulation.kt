@@ -68,9 +68,11 @@ class EngineSimulation(
         tickInteractorLocations()
         tickPlayerHandSystem()
 
+        tickAttributesLastTickSystem()
         scriptEngine.tickPush(this@tick)
 
-        phases.attributes.tick(this@tick)
+        // Подготовка атрибутов
+        scriptEngine.tickPhase(phases.attributes, this@tick)
         tickPlayerModelSystem()
 
         // Симуляция
@@ -80,11 +82,11 @@ class EngineSimulation(
 
         tickCallbacks(callbacks)
 
-        phases.verbLookup.tick(this@tick)
+        scriptEngine.tickPhase(phases.verbLookup, this@tick)
         scriptEngine.tickVerbLookup(this@tick)
         tickVerbLookupApply()
 
-        phases.base.tick(this@tick)
+        scriptEngine.tickPhase(phases.base, this@tick)
 
         scriptEngine.tickPull(this@tick)
 
@@ -104,7 +106,6 @@ class EngineSimulation(
 
         afterOperations()
 
-        tickPlayerAttributesLastTickSystem()
         confirmProcessedPlayerInputsSystem()
         cleanupInteractionPhase()
 

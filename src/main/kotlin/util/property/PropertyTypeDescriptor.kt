@@ -6,13 +6,11 @@ import org.lain.engine.data.Uuid as EngineUuid
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.player.PlayerPhysics
 import org.lain.engine.script.EngineId
-import org.lain.engine.script.SBool
-import org.lain.engine.script.SEntityRef
-import org.lain.engine.script.SId
-import org.lain.engine.script.SInstant
-import org.lain.engine.script.SInt
-import org.lain.engine.script.SNumber
-import org.lain.engine.script.SString
+import org.lain.engine.data.BoolVariant
+import org.lain.engine.data.IdVariant
+import org.lain.engine.data.IntVariant
+import org.lain.engine.data.NumVariant
+import org.lain.engine.data.StringVariant
 import org.lain.engine.util.collectionTypeArgumentOrNull
 import org.lain.engine.util.constructorProperties
 import org.lain.engine.util.mapTypeArgumentsOrNull
@@ -22,7 +20,6 @@ import org.lain.engine.util.property.PropertyTypeDescriptor.Enum
 import org.lain.engine.util.property.PropertyTypeDescriptor.Map
 import org.lain.engine.util.property.PropertyTypeDescriptor.Nullable
 import org.lain.engine.util.property.PropertyTypeDescriptor.Scalar
-import org.lain.engine.util.property.PropertyTypeDescriptor.Unknown
 import java.time.Instant
 import java.util.UUID
 import kotlin.reflect.KClass
@@ -43,9 +40,7 @@ value class PropertyTypeDescriptorId(val value: Int)
 @Serializable
 sealed interface PropertyTypeDescriptor {
     @Serializable
-    data class Scalar(
-        val kind: ScalarKind,
-    ) : PropertyTypeDescriptor
+    data class Scalar(val kind: ScalarKind) : PropertyTypeDescriptor
 
     @Serializable
     data class Record(
@@ -180,13 +175,11 @@ fun ScriptValueBinding.inspectionTypeDescriptorId(): PropertyTypeDescriptorId {
         is ScriptValueBinding.Primitive -> ctx.type(
             Scalar(
                 when (value) {
-                    is SBool -> ScalarKind.BOOL
-                    is SEntityRef -> ScalarKind.ENTITY_REF
-                    is SId -> ScalarKind.ID
-                    is SInstant -> ScalarKind.INSTANT
-                    is SInt -> ScalarKind.INT
-                    is SNumber -> ScalarKind.DOUBLE
-                    is SString -> ScalarKind.STRING
+                    is BoolVariant -> ScalarKind.BOOL
+                    is IntVariant -> ScalarKind.INT
+                    is NumVariant -> ScalarKind.DOUBLE
+                    is StringVariant -> ScalarKind.STRING
+                    is IdVariant -> ScalarKind.ID
                 }
             )
         )

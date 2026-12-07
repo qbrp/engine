@@ -4,7 +4,6 @@ import org.lain.cyberia.ecs.Component
 import org.lain.cyberia.ecs.iterate
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.script.CallbackType
-import org.lain.engine.script.SBool
 import org.lain.engine.script.ScriptContext
 import org.lain.engine.server.EngineServer
 import org.lain.engine.util.text.TextNode

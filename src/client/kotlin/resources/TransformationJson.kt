@@ -35,7 +35,7 @@ fun parseEngineVector(json: JsonObject, key: String, fallback: MutableEVec3): Mu
     }
     val jsonArray = JsonMc.getAsJsonArray(json, key)
     if (jsonArray.size() != 3) {
-        throw JsonParseException("Expected 3 " + key + " values, found: " + jsonArray.size())
+        throw JsonParseException("Expected 3 " + key + " entries, found: " + jsonArray.size())
     }
     val fs = FloatArray(3)
     for (i in fs.indices) {

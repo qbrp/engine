@@ -1,5 +1,6 @@
 package org.lain.engine.script.lua
 
+import org.lain.engine.data.Variant
 import org.lain.engine.script.*
 import org.lain.engine.script.lua.library.LuaComponentAccess
 import org.lain.engine.script.lua.library.luaEntity
@@ -9,7 +10,7 @@ import org.luaj.vm2.LuaError
 import org.luaj.vm2.LuaFunction
 import org.luaj.vm2.LuaValue
 
-class LuaScript<C : ScriptContext, R : ScriptValue>(private val luaScriptEngine: LuaScriptEngine, private val luaFunction: LuaFunction) : Script<C, R> {
+class LuaScript<C : ScriptContext, R : Variant>(private val luaScriptEngine: LuaScriptEngine, private val luaFunction: LuaFunction) : Script<C, R> {
     override fun toString(): String {
         return luaFunction.toString()
     }
@@ -30,7 +31,7 @@ class LuaScript<C : ScriptContext, R : ScriptValue>(private val luaScriptEngine:
             else -> arrayOf(luaScriptEngine.mapScriptContext(context))
         }
         return try {
-            val result = luaFunction.invoke(arguments).arg1().toScriptValue()
+            val result = luaFunction.invoke(arguments).arg1().toDynamicSnapshot()
             ExecutionResult.Success(
                 (result ?: Unit) as R
             )

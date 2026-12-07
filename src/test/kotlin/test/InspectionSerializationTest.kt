@@ -4,20 +4,19 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.lain.engine.script.SString
-import org.lain.engine.script.ScriptValue
-import org.lain.engine.script.ScriptValuePrimitive
+import org.lain.engine.data.StringVariant
+import org.lain.engine.data.ScalarVariant
+import org.lain.engine.data.Variant
 import org.lain.engine.util.property.PropertyCompound
 import org.lain.engine.util.property.Property
 import org.lain.engine.util.property.PropertyLocation
-import org.lain.engine.util.property.PropertyScalar
 import org.lain.engine.util.property.PropertyTreeBuilder
 import org.lain.engine.util.property.PropertyTypeDescriptor
 import org.lain.engine.util.property.PropertyTypeDescriptorId
 import org.lain.engine.util.property.PropertyValue
-import org.lain.engine.util.property.PropertyInput
 import org.lain.engine.util.property.ScalarKind
 import org.lain.engine.util.property.ScriptValueBinding
+import org.lain.engine.util.property.decodeTyped
 import org.lain.engine.util.property.jvmProperty
 import org.lain.engine.util.property.inspectScriptValue
 import kotlin.reflect.full.starProjectedType
@@ -98,7 +97,7 @@ class InspectionSerializationTest : EngineTest() {
             valueContext.descriptor(valueNode),
         )
         assertEquals(
-            PropertyValue.Primitive(PropertyScalar.Str("label")),
+            PropertyValue.Scalar(StringVariant("label")),
             valueNode.value,
         )
 
@@ -112,13 +111,12 @@ class InspectionSerializationTest : EngineTest() {
             enumContext.descriptor(enumNode),
         )
         assertEquals(
-            PropertyValue.Primitive(PropertyScalar.Enum("ENABLED")),
+            PropertyValue.Scalar(StringVariant("ENABLED")),
             enumNode.value,
         )
         assertEquals(
             TestMode.ENABLED,
-            PropertyInput.Scalar(PropertyScalar.Enum("ENABLED"))
-                .toJvmValue(typeOf<TestMode>()),
+            StringVariant("ENABLED").decodeTyped(typeOf<TestMode>()),
         )
     }
 
@@ -139,7 +137,7 @@ class InspectionSerializationTest : EngineTest() {
 
         val valueContext = PropertyTreeBuilder(TestComponentWorld())
         val valueNode = with(valueContext) {
-            TestScriptListBinding(listOf(TestScriptPrimitiveBinding(SString("value"))))
+            TestScriptListBinding(listOf(TestScriptPrimitiveBinding(StringVariant("value"))))
                 .inspectScriptValue(PropertyLocation())
         }
         val collection = valueContext.objectValue(valueNode) as PropertyCompound.Collection
@@ -150,7 +148,7 @@ class InspectionSerializationTest : EngineTest() {
             valueContext.descriptor(child),
         )
         assertEquals(
-            PropertyValue.Primitive(PropertyScalar.Str("value")),
+            PropertyValue.Scalar(StringVariant("value")),
             child.value,
         )
     }
@@ -201,14 +199,14 @@ class InspectionSerializationTest : EngineTest() {
     }
 
     private data class TestScriptPrimitiveBinding(
-        override val value: ScriptValuePrimitive,
+        override val value: ScalarVariant,
     ) : ScriptValueBinding.Primitive
 
     private data class TestScriptListBinding(
         override val values: List<ScriptValueBinding>,
     ) : ScriptValueBinding.List {
-        override fun set(index: Int, value: ScriptValue) = unsupported()
-        override fun add(value: ScriptValue) = unsupported()
+        override fun set(index: Int, value: Variant) = unsupported()
+        override fun add(value: Variant) = unsupported()
 
         private fun unsupported(): Nothing = error("Mutation is not used by serialization tests")
     }

@@ -157,7 +157,6 @@ class EngineServer(
         globals = update(globals)
         chat.onSettingsUpdated(globals.chatSettings)
         handler.onServerSettingsUpdate()
-        playerStorage.all.forEach { player -> player.set(globals.defaultPlayerAttributes) }
         simulation.useAdventureMode = globals.useAdventureMode
     }
 

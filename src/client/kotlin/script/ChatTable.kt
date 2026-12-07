@@ -86,6 +86,7 @@ fun ChatBarTable(bar: ChatBar) = luaTable {
     )
 }
 
+context(lua: ClientLuaScriptEngine)
 fun ChatChannelUserdataType() = LuaUserdataType<ChatChannel> {
     indexSelf { self, key ->
         when (key.tojstring()) {
@@ -210,6 +211,7 @@ class LuaTypewriterEffect(
     val ref: TypewriterEffect,
 )
 
+context(lua: ClientLuaScriptEngine)
 fun TypewriterEffectUserdataType() = LuaUserdataType<LuaTypewriterEffect> {
     indexSelf { self, key ->
         when (key.tojstring()) {

@@ -4,8 +4,8 @@ import org.lain.cyberia.ecs.Component
 import org.lain.cyberia.ecs.WriteComponentAccess
 import org.lain.cyberia.ecs.setComponent
 import org.lain.engine.script.CoreScriptComponents
-import org.lain.engine.script.SInt
-import org.lain.engine.script.SList
+import org.lain.engine.data.IntVariant
+import org.lain.engine.data.ListVariant
 import org.lain.engine.script.ScriptEngine
 import org.lain.engine.data.PersistentIdComponent
 import org.lain.engine.data.PersistentId
@@ -52,11 +52,11 @@ fun EntityId.setDynamicVoxel(
     setComponent(Location(pos.toCenterPos()))
     setComponent(
         scriptEngine.createScriptComponent(
-            SList(
+            ListVariant(
                 listOf(
-                    SInt(pos.x),
-                    SInt(pos.y),
-                    SInt(pos.z)
+                    IntVariant(pos.x),
+                    IntVariant(pos.y),
+                    IntVariant(pos.z)
                 )
             ),
             CoreScriptComponents.DYNAMIC_VOXEL

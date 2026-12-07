@@ -36,6 +36,7 @@ class LuaVoiceBlip(
     val ref: VoiceBlip,
 )
 
+context(lua: ClientLuaScriptEngine)
 fun VoiceBlipUserdataType() = LuaUserdataType<LuaVoiceBlip> {
     indexSelf { self, key ->
         when (key.tojstring()) {
