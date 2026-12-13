@@ -56,6 +56,10 @@ import org.lain.engine.util.property.PropertyTreeBuilder
 import org.lain.engine.util.property.PropertyValue
 import org.lain.engine.util.property.jvmProperty
 import java.awt.Color
+import org.lain.engine.util.text.Fragment
+import org.lain.engine.util.text.Literal
+import org.lain.engine.util.text.TextNode
+import org.lain.engine.util.text.TextStyle
 import java.time.Instant
 import kotlin.reflect.typeOf
 
@@ -154,6 +158,30 @@ class VariantEncodingTest : EngineTest() {
             registeredCodecTests("instant", instant, TaggedVariant(VariantTag("instant"), StringVariant(instant.toString()))),
             registeredCodecTests("color", color, TaggedVariant(VariantTag("color"), IntVariant(color.rgb))),
         ).flatten()
+    }
+
+    @Test
+    fun literalAliasUsesBaseTagAndSerializer() {
+        val literal = Literal("Текст")
+        val variant = literal.encodeToTaggedVariant()
+
+        assertEquals(VariantTag("text_node"), variant.id)
+        assertEquals(literal.encodeToTaggedVariant(TextNode::class), variant)
+        assertEquals(variant, literal.encodeToVariant())
+    }
+
+    @Test
+    fun fragmentAliasUsesBaseTagAndSerializerForNestedNodes() {
+        val fragment = Fragment(
+            style = TextStyle(bold = false),
+            kind = "test",
+            children = listOf(Literal("Текст"), Fragment(children = listOf(Literal("Вложенный текст")))),
+        )
+        val variant = fragment.encodeToTaggedVariant()
+
+        assertEquals(VariantTag("text_node"), variant.id)
+        assertEquals(fragment.encodeToTaggedVariant(TextNode::class), variant)
+        assertEquals(variant, fragment.encodeToVariant())
     }
 
     @Test

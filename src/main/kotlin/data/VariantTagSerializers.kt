@@ -17,6 +17,8 @@ import org.lain.engine.util.text.HoverEvent
 import org.lain.engine.util.text.TextNode
 import org.lain.engine.util.text.TextStyle
 import java.awt.Color
+import org.lain.engine.util.text.Fragment
+import org.lain.engine.util.text.Literal
 import java.time.Instant
 import kotlin.reflect.KClass
 
@@ -36,6 +38,8 @@ object VariantTagSerializerRegistry {
         register<ImmutableEVec3>("vec3")
         register<ImmutableVec2>("vec2")
         register<TextNode>("text_node")
+        alias<Fragment>("text_node")
+        alias<Literal>("text_node")
         register<TextStyle>("text_style")
         register<ClickEvent>("click_event")
         register<HoverEvent>("hover_event")
@@ -57,10 +61,6 @@ object VariantTagSerializerRegistry {
     fun getEntry(descriptor: SerialDescriptor): Entry<*> = serializersByDescriptor[descriptor]
         ?: error("There is not any serializer associated with variant descriptor $descriptor")
 
-    @OptIn(InternalSerializationApi::class)
-    fun <T : Any> register(id: String, kClass: KClass<T>): KSerializer<T> =
-        register(id, kClass, kClass.serializer())
-
     fun <T : Any> register(id: String, kClass: KClass<T>, serializer: KSerializer<T>): KSerializer<T> {
         val tag = VariantTag(id)
         val entry = Entry(tag, serializer, kClass)
@@ -70,8 +70,26 @@ object VariantTagSerializerRegistry {
         return serializer
     }
 
+    fun <T : Any> alias(id: String, kClass: KClass<T>, serializer: KSerializer<T>): KSerializer<T> {
+        val tag = VariantTag(id)
+        val baseSerializer = serializersByTypeId[tag] ?: error("Unknown base tag serializer $id")
+        val entry = serializersByDescriptor[baseSerializer.descriptor] as Entry<T>
+        serializersByKClass[KClassKey(kClass)] = entry
+        serializersByDescriptor[serializer.descriptor] = entry
+        return serializer
+    }
+
+    @OptIn(InternalSerializationApi::class)
+    fun <T : Any> register(id: String, kClass: KClass<T>): KSerializer<T> =
+        register(id, kClass, kClass.serializer())
+
     inline fun <reified T : Any> register(id: String): KSerializer<T> {
         return register(id, T::class)
+    }
+
+    @OptIn(InternalSerializationApi::class)
+    inline fun <reified T : Any> alias(id: String): KSerializer<T> {
+        return alias(id, T::class, T::class.serializer())
     }
 
     data class Entry<T : Any>(val id: VariantTag, val serializer: KSerializer<T>, val kclass: KClass<T>)
