@@ -100,7 +100,7 @@ abstract class AbstractVariantDecoder(private val dynamic: VariantFormat) : Abst
 }
 
 class VariantRecordDecoder(dynamic: VariantFormat, table: DictionaryVariant) : AbstractVariantDecoder(dynamic) {
-    private val entries = table.entries.toMutableList()
+    private val entries = table.entries.toMutableList().asReversed()
     override var value: Variant? = null
 
     override fun decodeElementIndex(descriptor: SerialDescriptor): Int {

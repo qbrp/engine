@@ -168,6 +168,7 @@ class VariantEncodingTest : EngineTest() {
         assertEquals(VariantTag("text_node"), variant.id)
         assertEquals(literal.encodeToTaggedVariant(TextNode::class), variant)
         assertEquals(variant, literal.encodeToVariant())
+        assertEquals(literal, variant.decode())
     }
 
     @Test
@@ -182,6 +183,7 @@ class VariantEncodingTest : EngineTest() {
         assertEquals(VariantTag("text_node"), variant.id)
         assertEquals(fragment.encodeToTaggedVariant(TextNode::class), variant)
         assertEquals(variant, fragment.encodeToVariant())
+        assertEquals(fragment, variant.decode())
     }
 
     @Test
