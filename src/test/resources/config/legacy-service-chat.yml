@@ -1,0 +1,42 @@
+server: legacy
+chat:
+  channels:
+    local:
+      name: Local
+      format: "{author_name}: {text}"
+      distance: 24
+  commands:
+    me:
+      format: "* {author_name} {text}"
+  placeholders:
+    separator: ">"
+  default-channel: local
+  pm: "{author_name} -> {recipient_name}: {text}"
+  join:
+    enabled: true
+    message: "+ {player_name}"
+  leave:
+    enabled: true
+    message: "- {player_name}"
+  advancements: false
+  acoustic:
+    formatting:
+      - volume: 0.1
+        multiplier: 0.7
+    distortion:
+      threshold: 0.3
+      artifacts: ["-", "~"]
+    volume:
+      max: 10
+      hearing-threshold: 0.09
+      attenuation: 0.9
+    passability:
+      solid: 0.02
+      partial: 0.8
+      air: 1
+    simulation:
+      range: 16
+      performance-debug: false
+player:
+  damage: false
+item_autosave_period: 120

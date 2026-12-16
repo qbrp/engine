@@ -8,7 +8,6 @@ import org.lain.engine.script.BuiltinNamespaces
 import org.lain.engine.server.EngineServer
 import org.lain.engine.data.PersistentId
 import org.lain.engine.data.PersistentIdComponent
-import org.lain.engine.data.Uuid
 import org.lain.engine.util.DebugName
 import org.lain.engine.server.replication.Networked
 import org.lain.engine.world.World
@@ -18,7 +17,6 @@ data class ItemPrefab(
     val maxCount: Int,
     val name: String,
     val assets: ItemAssets?,
-    val progressionAnimations: ItemProgressionAnimations?,
     val create: World.(EngineItem) -> Unit,
 )
 
@@ -44,7 +42,7 @@ fun EntityId.setRequiredItemComponents(
 fun World.createItem(
     prefab: ItemPrefab,
     coordinator: EntityCoordinator?,
-    uuid: PersistentId = Uuid.next(),
+    uuid: PersistentId = PersistentId.random(),
 ): EngineItem {
     val item = createItemCommon(this, prefab, coordinator, uuid)
     prefab.create(this, item)
@@ -57,14 +55,13 @@ fun createItemCommon(
     world: World,
     prefab: ItemPrefab,
     coordinator: EntityCoordinator?,
-    uuid: PersistentId = Uuid.next(),
+    uuid: PersistentId = PersistentId.random(),
 ): EngineItem {
     val item = write.addEntity()
     item.setComponent(PersistentIdComponent(uuid))
     item.setComponent(Item(uuid, prefab.id))
     item.setComponent(ItemName(prefab.name))
     item.setRequiredItemComponents(1, prefab.maxCount, prefab.id)
-    prefab.progressionAnimations?.let { item.setComponent(it) }
     prefab.assets?.let { item.setComponent(it) }
     coordinator?.registerEntity(world, uuid, item)
     return item

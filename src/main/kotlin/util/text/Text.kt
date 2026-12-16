@@ -1,9 +1,6 @@
 package org.lain.engine.util.text
 
-import com.sun.org.apache.xml.internal.serialize.TextSerializer
-import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
-import org.lain.engine.mc.Text
 
 @Serializable
 sealed interface TextNode
@@ -31,21 +28,19 @@ fun TextNode.withStyle(style: TextStyle): TextNode = when (this) {
     is Dynamic -> resolve().withStyle(style)
 }
 
-fun TextNode.walk(consumer: (TextNode) -> Boolean): Boolean {
+fun TextNode.walk(sink: (TextNode) -> Boolean): Boolean {
     val resolved = resolved()
-    if (!consumer(resolved)) return false
+    if (!sink(resolved)) return false
     if (resolved is Fragment) {
         for (child in resolved.children) {
-            if (!child.walk(consumer)) return false
+            if (!child.walk(sink)) return false
         }
     }
 
     return true
 }
 
-fun TextNode.visitText(
-    consumer: (text: String) -> Boolean
-): Boolean {
+fun TextNode.visitText(consumer: (text: String) -> Boolean): Boolean {
     return when (this) {
         is Literal -> consumer(text)
         is Fragment -> {

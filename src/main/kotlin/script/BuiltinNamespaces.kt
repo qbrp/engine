@@ -38,7 +38,6 @@ object BuiltinNamespaces {
             64,
             "Недействительный предмет",
             ItemAssets.withDefaultAsset(INVALID_ID.value),
-            null
         ) { item ->
             item.setComponent(ItemTooltip(INVALID_TOOLTIPS.random()))
         }

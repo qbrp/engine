@@ -41,8 +41,6 @@ object ColorMc {
     fun blue(color: Int): Int = color and 0xFF
 }
 
-// А почему бы и нет?
-private val ENGINE_SPRITE_CACHE = mutableMapOf<String, ResourceLocation>()
 
 val LittleNotification.titleText: Text
     get() = literalText(title).withColor(color.integer)
@@ -59,7 +57,7 @@ fun GuiGraphics.drawEngineSprite(
     color: Color = Color.WHITE
 ) {
     drawTexturedQuad(
-        ENGINE_SPRITE_CACHE.getOrPut(sprite.path) { engineId(sprite.path) },
+        sprite.path,
         x, x + width,
         y, y + height,
         sprite.u1, sprite.u2,
@@ -140,33 +138,4 @@ fun GuiGraphics.fill(x1: Float, y1: Float, x2: Float, y2: Float, color: Int, col
     vertices.addVertex(matrix, x2, y2, 0f).setColor(color2)
     vertices.addVertex(matrix, x2, y1, 0f).setColor(color)
     flush()
-}
-
-fun GuiGraphics.drawFakeEngineItem(model: ResourceLocation, name: String, x: Int, y: Int) {
-    val bakedModel = MinecraftClient.modelManager.getModel(model)
-    pose().pushPose()
-    pose().translate((x + 8).toDouble(), (y + 8).toDouble(), 150.0)
-    try {
-        pose().scale(16f, -16f, 16f)
-        val flatLighting = !bakedModel.usesBlockLight()
-        if (flatLighting) Lighting.setupForFlatItems()
-        MinecraftClient.itemRenderer.render(
-            ITEM_STACK_MATERIAL,
-            net.minecraft.world.item.ItemDisplayContext.GUI,
-            false,
-            pose(),
-            bufferSource(),
-            0xF000F0,
-            OverlayTexture.NO_OVERLAY,
-            bakedModel
-        )
-        flush()
-        if (flatLighting) Lighting.setupFor3DItems()
-    } catch (throwable: Throwable) {
-        val crashReport = CrashReport.forThrowable(throwable, "Rendering fake enigine item")
-        crashReport.addCategory("Item being rendered").setDetail("Model", "$model ($name)")
-        throw ReportedException(crashReport)
-    } finally {
-        pose().popPose()
-    }
 }

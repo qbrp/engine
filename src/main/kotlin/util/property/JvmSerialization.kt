@@ -5,6 +5,9 @@ import org.lain.engine.data.*
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.script.EngineId
 import org.lain.engine.util.*
+import org.lain.engine.util.math.EVec3
+import org.lain.engine.util.math.Vec2
+import org.lain.engine.util.math.Vec3
 import org.lain.engine.util.property.PropertyValue.Scalar
 import org.lain.engine.util.property.PropertyValue.Tagged
 import java.util.*
@@ -43,7 +46,7 @@ private fun JvmProperty.snapshotPropertyValue(): PropertyValue? {
     val value = value ?: return null
     val typeClass = kClass
 
-    if (typeClass.isValue) {
+    if (typeClass.isValue && typeClass != Color::class) {
         val property = typeClass.valueClassProperty()
         return JvmProperty(property.returnType, property.get(value), location).snapshotPropertyValue()
     }
@@ -59,30 +62,22 @@ private fun JvmProperty.snapshotPropertyValue(): PropertyValue? {
 context(builder: PropertyTreeBuilder)
 private fun snapshotScalar(typeClass: KClass<*>, value: Any): PropertyValue? = when {
     typeClass == String::class -> Scalar(StringVariant(value as String))
-    typeClass == kotlin.Int::class -> Scalar(IntVariant(value as kotlin.Int))
+    typeClass == Int::class -> Scalar(IntVariant(value as kotlin.Int))
+    typeClass == Long::class -> Scalar(IntVariant(value as kotlin.Long))
     typeClass == Boolean::class -> Scalar(BoolVariant(value as Boolean))
-    typeClass == kotlin.Char::class -> Scalar(StringVariant((value as kotlin.Char).toString()))
-    typeClass == kotlin.Double::class -> Scalar(NumVariant(value as kotlin.Double))
-    typeClass == kotlin.Float::class -> Scalar(NumVariant((value as kotlin.Float).toDouble()))
+    typeClass == Char::class -> Scalar(StringVariant((value as kotlin.Char).toString()))
+    typeClass == Double::class -> Scalar(NumVariant(value as kotlin.Double))
+    typeClass == Float::class -> Scalar(NumVariant((value as kotlin.Float).toDouble()))
     typeClass == UUID::class || typeClass == EngineUuid::class -> Scalar(StringVariant(value.toString()))
     typeClass == EngineId::class -> Scalar(IdVariant(value.toString()))
     typeClass == java.time.Instant::class -> Tagged((value as java.time.Instant).encodeToTaggedVariant())
     typeClass == EntityId::class -> Tagged((value as EntityId).encodeToTaggedVariant())
     typeClass == EnginePlayer::class -> Tagged((value as EnginePlayer).entity.encodeToTaggedVariant())
+    typeClass == Color::class -> Tagged((value as Color).encodeToTaggedVariant())
+    typeClass == EVec3::class -> Tagged((value as EVec3).encodeToTaggedVariant())
+    typeClass == Vec2::class -> Tagged((value as Vec2).encodeToTaggedVariant())
     typeClass.java.isEnum -> Scalar(StringVariant((value as Enum<*>).name))
     else -> null
-}
-
-context(ctx: PropertyTreeBuilder)
-internal fun prepareJvmKey(value: Any?, declaredType: KType?): PropertyValue? {
-    if (value == null) return null
-    val type = effectiveJvmType(declaredType, value) ?: error("Cannot resolve type of map key")
-    val typeClass = type.propertyClassifier
-    if (typeClass.isValue) {
-        val property = typeClass.valueClassProperty()
-        return prepareJvmKey(property.get(value), property.returnType)
-    }
-    return snapshotScalar(typeClass, value) ?: ctx.reserveReference(value)
 }
 
 context(ctx: PropertyTreeBuilder)
@@ -99,13 +94,10 @@ context(ctx: PropertyTreeBuilder)
 private fun JvmProperty.compoundSnapshot(map: Map<*, *>): PropertyValue.Reference = map.reference {
     val (keyType, valueType) = type.mapTypeArgumentsOrNull() ?: (null to null)
     PropertyCompound.Table(
-        map.entries.map { (key, value) ->
-            val propertyKey = prepareJvmKey(key, keyType)
-            val keyNode = key.inspectJvmChild(keyType, location.entryKey(key, propertyKey))
-            val valueLocation = location.entryValue(key, propertyKey)
+        map.entries.mapIndexed { index, (key, value) ->
             PropertyCompound.Table.Entry(
-                key = keyNode,
-                value = value.inspectJvmChild(valueType, valueLocation),
+                key = key.inspectJvmChild(keyType, location.entryKey(key, index)),
+                value = value.inspectJvmChild(valueType, location.entryValue(key, index)),
             )
         }
     )

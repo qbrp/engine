@@ -1,6 +1,5 @@
 package org.lain.engine.server
 
-import org.lain.engine.chat.ServiceChatSettings
 import java.io.File
 
 data class ServerGlobals(
@@ -8,7 +7,6 @@ data class ServerGlobals(
     val savePath: File,
     val playerSynchronizationRadius: Int = 64,
     val playerDesynchronizationThreshold: Int = 8,
-    val chatSettings: ServiceChatSettings = ServiceChatSettings(),
     val requireIdenticalNamespaces: Boolean = false,
     val spectateOnJoin: Boolean = false,
     val useAdventureMode: Boolean = false,

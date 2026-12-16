@@ -24,7 +24,6 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.level.chunk.LevelChunk
 import net.minecraft.world.phys.Vec3
 import org.lain.cyberia.ecs.*
-import org.lain.engine.chat.CHAT_HEADS_PERMISSION
 import org.lain.engine.item.ItemId
 import org.lain.engine.mc.*
 import org.lain.engine.mc.ecs.minecraftEntity
@@ -406,21 +405,6 @@ fun ServerCommandDispatcher.registerEngineCommands(isDedicated: Boolean) {
                     )
             )
     )
-
-    register(
-        Commands.literal("chatheads")
-            .requires { it.hasPermission(CHAT_HEADS_PERMISSION) }
-            .executeCatching {
-                val player = it.requirePlayer()
-                val enabled = player.toggleChatHeads()
-                it.sendFeedback(
-                    "Отображение иконки персонажа ${if (enabled) "включено" else "отключено"}",
-                    false
-                )
-            }
-    )
-
-    registerServerCustomChatCommands()
 }
 
 class NamespacedIdProvider(

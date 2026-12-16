@@ -23,6 +23,7 @@ fun Variant.requireFloat() = (this as NumVariant).value.toFloat()
 fun Variant.requireDouble() = (this as NumVariant).value
 fun Variant.requireInt() = (this as IntVariant).value.toInt()
 fun Variant.requireLong() = (this as IntVariant).value
+fun Variant.requireShort() = (this as IntVariant).value.toShort()
 fun Variant.requireBool() = (this as BoolVariant).value
 
 @OptIn(ExperimentalSerializationApi::class)

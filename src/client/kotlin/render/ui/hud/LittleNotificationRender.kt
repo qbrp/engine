@@ -167,7 +167,7 @@ class LittleNotificationsRenderManager(
         val sourceWidth = ((sprite.u2 - sprite.u1) * sprite.resolution).toInt()
         val sourceHeight = ((sprite.v2 - sprite.v1) * sprite.resolution).toInt()
         context.blit(
-            engineId(sprite.path),
+            sprite.path,
             0,
             0,
             ICON_SIZE,

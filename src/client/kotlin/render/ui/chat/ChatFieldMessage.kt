@@ -90,6 +90,7 @@ class ChatFieldMessage(
         val textY = localY - textTop
         if (textX < 0f || textY < 0f) return null
         val line = lines.getOrNull((textY / lineHeight).toInt()) ?: return null
+
         return font.splitter.componentStyleAtWidth(line, textX.toInt())?.let { Hit(it, this) }
     }
 

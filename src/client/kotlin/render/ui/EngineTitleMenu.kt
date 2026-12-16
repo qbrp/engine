@@ -1,6 +1,8 @@
 package org.lain.engine.client.render.ui
 
 import com.mojang.blaze3d.platform.InputConstants
+import icyllis.modernui.mc.text.TextLayout
+import icyllis.modernui.mc.text.TextLayoutEngine
 import net.minecraft.ChatFormatting
 import net.minecraft.SharedConstants
 import net.minecraft.Util
@@ -19,6 +21,7 @@ import net.minecraft.client.gui.screens.options.LanguageSelectScreen
 import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
+import net.minecraft.client.renderer.LightTexture
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.util.Mth
@@ -278,10 +281,16 @@ class EngineTitleMenu(
     }
 
     private fun renderLogo(guiGraphics: GuiGraphics, x: Int, y: Int, alpha: Float) {
+        // ModernUI считает почти нулевую альфу отсутствием альфа-канала и рисует непрозрачно.
+        if ((alpha * 255.0f).roundToInt() <= 2) return
+
+        val scale = LOGO_HEIGHT.toFloat() / DOTO_BITMAP_HEIGHT
+        guiGraphics.flush()
         guiGraphics.pose().pushPose()
         guiGraphics.pose().translate(x.toDouble(), y.toDouble(), 0.0)
-        renderAnimatedLogoLine(guiGraphics, "qbrp", 0.0f, 0.0f, LOGO_TOP_SCALE, alpha, 0, RED_HUE)
+        renderAnimatedLogoLine(guiGraphics, "qbrp", 0.0f, 0.0f, scale, alpha, 0, RED_HUE)
         guiGraphics.pose().popPose()
+        guiGraphics.flush()
     }
 
     private fun renderAnimatedLogoLine(
@@ -298,25 +307,29 @@ class EngineTitleMenu(
         guiGraphics.pose().translate(x.toDouble(), y.toDouble(), 0.0)
         guiGraphics.pose().scale(scale, scale, 1f)
 
-        var letterX = 0
+        val textRenderer = TextLayoutEngine.getInstance().textRenderer
+        var letterX = 0.0f
         text.forEachIndexed { index, letter ->
             val glyph = logoText(letter.toString())
-            guiGraphics.drawString(
-                font,
+            letterX = textRenderer.drawText(
                 glyph,
                 letterX,
-                0,
+                DOTO_BITMAP_ASCENT - TextLayout.sBaselineOffset,
                 animatedLogoColor(index + letterOffset, alpha, baseHue),
-                false
+                false,
+                guiGraphics.pose().last().pose(),
+                guiGraphics.bufferSource(),
+                Font.DisplayMode.NORMAL,
+                0,
+                LightTexture.FULL_BRIGHT
             )
-            letterX += font.width(glyph)
         }
 
         guiGraphics.pose().popPose()
     }
 
     private fun logoText(text: String): Component {
-        return Component.literal(text).withStyle { it.withFont(ALVERA_FONT) }
+        return Component.literal(text).withStyle { it.withFont(DOTO_FONT) }
     }
 
     private fun animatedLogoColor(index: Int, alpha: Float, baseHue: Float): Int {
@@ -363,9 +376,10 @@ class EngineTitleMenu(
     companion object {
         private val TITLE: Component = Component.translatable("narrator.screen.title")
         private val COPYRIGHT_TEXT: Component = Component.translatable("title.credits")
-        private val ALVERA_FONT = engineId("alvera")
-        private const val LOGO_TOP_SCALE = 0.85f
-        private const val LOGO_HEIGHT = 50
+        private val DOTO_FONT = engineId("doto")
+        private const val DOTO_BITMAP_HEIGHT = 10
+        private const val DOTO_BITMAP_ASCENT = 8
+        private const val LOGO_HEIGHT = 70
         private const val LOGO_COLOR_SPEED = 0.015f
         private const val LOGO_LETTER_PHASE = 0.09f
         private const val MENU_PADDING = 8

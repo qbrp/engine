@@ -5,8 +5,6 @@ import org.lain.cyberia.ecs.getComponent
 import org.lain.cyberia.ecs.iterate
 import org.lain.cyberia.ecs.removeComponent
 import org.lain.cyberia.ecs.setComponent
-import org.lain.engine.chat.ServiceChat
-import org.lain.engine.chat.sendSystemMessage
 import org.lain.engine.item.Item
 import org.lain.engine.player.DeveloperMode
 import org.lain.engine.player.PlayerComponent
@@ -35,7 +33,7 @@ fun World.collectTestAction() = iterate<VerbLookup, PlayerInventory, PlayerCompo
     }
 }
 
-fun World.tickTestAction(chat: ServiceChat) {
+fun World.tickTestAction() {
     iterate<TestCommand, PlayerInventory> { player, _, inventory ->
         player.removeComponent<TestCommand>()
         player.setComponent(UsingItem(inventory.mainHandItem ?: return@iterate))
@@ -46,7 +44,6 @@ fun World.tickTestAction(chat: ServiceChat) {
             player.remove<TestHold>()
             return@iterate
         }
-        player.sendSystemMessage("Holding: ${hold.ticks}",)
         hold.ticks--
     }
 }

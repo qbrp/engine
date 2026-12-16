@@ -9,12 +9,8 @@ import kotlinx.serialization.encoding.Encoder
 import org.lain.cyberia.ecs.Component
 import org.lain.cyberia.ecs.EntityId
 import org.lain.cyberia.ecs.ReadComponentAccess
-import org.lain.cyberia.ecs.componentTypeOf
 import org.lain.cyberia.ecs.requireComponent
 import org.lain.engine.util.ecs.componentType
-import org.lain.engine.world.ImmutableVoxelPos
-import org.lain.engine.world.VoxelPos
-import org.lain.engine.world.WorldId
 import java.util.*
 
 @Serializable
@@ -27,31 +23,20 @@ data class PersistentIdComponent(val id: PersistentId) : Component {
 context(read: ReadComponentAccess)
 fun EntityId.persistentId() = requireComponent<PersistentIdComponent>().id
 
-@Serializable
-sealed interface PersistentId {
-    override fun equals(other: Any?): Boolean
-    override fun toString(): String
-}
+@Serializable(with = PersistentIdSerializer::class)
+@JvmInline
+value class PersistentId(val value: String) {
+    override fun toString(): String = value
 
-@Serializable
-data class CustomPersistentId(val id: String) : PersistentId {
-    override fun equals(other: Any?): Boolean {
-        return other is CustomPersistentId && other.id == id
-    }
-
-    override fun hashCode(): Int {
-        return id.hashCode()
-    }
-
-    override fun toString(): String {
-        return id
+    companion object {
+        fun random(): PersistentId = PersistentId(UUID.randomUUID().toString())
     }
 }
 
 @Serializable
 class Uuid internal constructor(
     @Serializable(with = JavaUuidSerializer::class) val javaUuid: UUID
-): PersistentId {
+) {
     override fun equals(other: Any?): Boolean {
         return other is Uuid && other.javaUuid == javaUuid
     }
@@ -81,22 +66,4 @@ object JavaUuidSerializer : KSerializer<UUID> {
     }
 }
 
-@Serializable
-class VoxelPosId internal constructor(
-    val world: WorldId,
-    val pos: ImmutableVoxelPos,
-): PersistentId {
-    override fun equals(other: Any?): Boolean {
-        return other is VoxelPosId && world == other.world && pos == other.pos
-    }
-
-    override fun hashCode(): Int {
-        return 31 * world.hashCode() + pos.hashCode()
-    }
-
-    override fun toString(): String {
-        return "$world:${pos.toShortString()}"
-    }
-}
-
-fun persistentId(value: String) = CustomPersistentId(value)
+fun persistentId(value: String) = PersistentId(value)

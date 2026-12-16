@@ -8,7 +8,11 @@ import org.lain.engine.script.resolveId
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
-import java.io.File
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.isDirectory
+import kotlin.io.path.pathString
+import kotlin.io.path.readText
 
 data class LuaFileModule(
     val module: Module,
@@ -24,13 +28,13 @@ data class LuaFileModule(
     val dependsL: LuaTable = module.depends.toLuaList { it.module.value.luaStr() }
 )
 
-data class LuaModuleFile(val path: File)
+data class LuaModuleFile(val path: Path)
 
-data class LuaModuleFolder(val file: File)
+data class LuaModuleFolder(val file: Path)
 
 context(lua: LuaScriptEngine)
-fun File.resolveModuleEntry(): LuaValue {
-    return if (isDirectory) {
+fun Path.resolveModuleEntry(): LuaValue {
+    return if (isDirectory()) {
         lua.moduleFolderMetaTable.newInstance(LuaModuleFolder(this))
     } else {
         lua.moduleFileMetaTable.newInstance(LuaModuleFile(this))
@@ -44,8 +48,8 @@ fun ModuleFileUserdataType() = LuaUserdataType<LuaModuleFile> {
     }
     indexSelf { self, key ->
         when(key.tojstring()) {
-            "path" -> self.path.path.luaStr()
-            "name" -> self.path.name.luaStr()
+            "path" -> self.path.pathString.luaStr()
+            "name" -> self.path.fileName.toString().luaStr()
             "kind" -> luaValue("file")
             else -> NIL
         }
@@ -55,9 +59,9 @@ fun ModuleFileUserdataType() = LuaUserdataType<LuaModuleFile> {
 context(lua: LuaScriptEngine)
 fun ModuleFolderUserdataType() = LuaUserdataType<LuaModuleFolder>() {
     functionSelf("files") { self ->
-        val files = self.file.listFiles()
-            .toList()
-            .associateBy { it.path }
+        val files = Files.list(self.file).use { paths ->
+            paths.toList().associateBy { it.pathString }
+        }
         files.toLuaTable(
             { it.luaStr() },
             { it.resolveModuleEntry() }
@@ -65,8 +69,8 @@ fun ModuleFolderUserdataType() = LuaUserdataType<LuaModuleFolder>() {
     }
     indexSelf { self, key ->
         when(key.tojstring()) {
-            "path" -> self.file.path.luaStr()
-            "name" -> self.file.name.luaStr()
+            "path" -> self.file.pathString.luaStr()
+            "name" -> self.file.fileName.toString().luaStr()
             "kind" -> luaValue("folder")
             else -> NIL
         }

@@ -1,6 +1,7 @@
 package org.lain.engine.client.render
 
 import org.lain.engine.client.EngineClient
+import org.lain.engine.client.chat.SystemMessage
 import org.lain.engine.server.Notification
 import org.lain.engine.util.Color
 import org.lain.engine.util.DEFAULT_TEXT_COLOR
@@ -59,6 +60,11 @@ fun EngineClient.showServerNotification(type: Notification) {
             )
         }
 
+        Notification.CHAT_ERROR -> {
+            gameSession?.chat?.addMessage(
+                SystemMessage("<red>При обработке сообщения на сервере возникла непредвиденная ошибка")
+            )
+        }
 
         Notification.FREECAM -> {
             showNotification(

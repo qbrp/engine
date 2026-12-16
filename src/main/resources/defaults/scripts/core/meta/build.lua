@@ -56,6 +56,7 @@ function reports:report_invalid_namespace(namespace, id, kind) end
 ---@field world_tick fun(world: World)?
 ---@field place_voxel fun(context: VoxelActionContext)?
 ---@field entity_materialization fun(context: EntityMaterializationContext)?
+---@field chat_input ChatInputEvent?
 ---@field show_item_tooltip (fun(context: ItemTooltipContext): string[]?)?
 ---@field player_input_tick fun(context: PlayerInputTickContext)?
 ---@field typing_indicator_entry_resolve TypingIndicatorEntryResolveEvent?
@@ -110,16 +111,6 @@ function reports:report_invalid_namespace(namespace, id, kind) end
 ---@field weight integer
 ---@field distance integer
 ---@field pitch_random number
-
----@class ProgressionAnimationDraft
----@field id IdReference
----@field frames string[]|ProgressionAnimationFramesDraft
----@field text string
----@field success string?
-
----@class ProgressionAnimationFramesDraft
----@field name string
----@field count integer
 
 ---@class TickPhasesDraft
 ---@field base SystemPhase

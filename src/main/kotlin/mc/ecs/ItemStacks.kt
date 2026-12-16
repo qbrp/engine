@@ -20,7 +20,6 @@ import org.lain.engine.mc.parseMiniMessage
 import org.lain.engine.script.EngineId
 import org.lain.engine.data.PersistentId
 import org.lain.engine.data.PersistentIdComponent
-import org.lain.engine.data.Uuid
 import org.lain.engine.world.World
 import java.util.*
 import kotlin.jvm.optionals.getOrNull
@@ -166,7 +165,7 @@ val ENGINE_ITEM_REFERENCE_COMPONENT: DataComponentType<EngineItemReferenceCompon
                         .forGetter { it.id },
                     Codec.STRING.optionalFieldOf("uuid")
                         .xmap(
-                            { it.map { Uuid.from(it) as PersistentId }.orElse(null) },
+                            { it.map(::PersistentId).orElse(null) },
                             { Optional.ofNullable(it.toString()) }
                         )
                         .forGetter { Optional.ofNullable(it.uuid).getOrNull() },

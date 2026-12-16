@@ -2,6 +2,8 @@ package org.lain.engine.util.math
 
 import kotlinx.serialization.Serializable
 import org.joml.Math
+import org.joml.Vector3f
+import org.joml.Vector4f
 import org.lain.engine.world.VoxelPos
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -23,6 +25,10 @@ fun Pos.snapshot() = ImmutableEVec3(this)
 fun EVec3.asMutable(): MutableEVec3 = this as? MutableEVec3 ?: toMutable()
 
 fun EVec3.toMutable(): MutableEVec3 = MutableEVec3(this)
+
+fun EVec3.joml3f() = Vector3f(x, y, z)
+
+fun EVec3.joml4f(w: Float) = Vector4f(x, y, z, w)
 
 fun squaredDistanceTo(
     x1: Int, y1: Int,

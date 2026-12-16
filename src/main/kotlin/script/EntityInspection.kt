@@ -20,6 +20,7 @@ import org.lain.engine.server.replication.PlayerReplicationState
 import org.lain.cyberia.ecs.EntityId
 import org.lain.cyberia.ecs.getComponent
 import org.lain.cyberia.ecs.setComponent
+import org.lain.engine.script.lua.library.ecs.LuaPlayerInventory
 import org.lain.engine.util.property.PropertyEdit
 import org.lain.engine.util.property.PropertyEditResult
 import org.lain.engine.util.property.Property
@@ -53,7 +54,7 @@ data class EntityInspectionSnapshotDto(
 )
 
 @Serializable
-data class ComponentInspectionSnapshot(val type: String, val data: ComponentInspectionResult)
+data class ComponentInspectionSnapshot(val type: String, val isScript: Boolean, val data: ComponentInspectionResult)
 
 @Serializable
 sealed class ComponentInspectionResult {
@@ -119,23 +120,23 @@ fun World.tickEntityInspection(handler: ServerHandler) {
 context(world: World)
 fun EntityId.inspectionSnapshot(): EntityInspectionSnapshot {
     val components = world.componentManager.getComponentsMap(this)
-    val debugData = mutableListOf<ComponentInspectionSnapshot>()
+    val componentSnapshots = mutableListOf<ComponentInspectionSnapshot>()
     val livePaths = mutableMapOf<String, Map<PropertyPathDto, PropertyPath>>()
     components.forEach { (type, component) ->
         if (!component.shouldSkip(type)) {
             val (data, tree) = component.inspectionSnapshot(world, type)
-            debugData += data
+            componentSnapshots += data
             if (tree != null) livePaths[type.id] = tree.livePaths
         }
     }
     return EntityInspectionSnapshot(
-        EntityInspectionSnapshotDto(this, world.isClient, UUID.randomUUID().toString(), debugData),
+        EntityInspectionSnapshotDto(this, world.isClient, UUID.randomUUID().toString(), componentSnapshots),
         livePaths,
     )
 }
 
 private fun Component.shouldSkip(type: ComponentType<*>): Boolean {
-    return type == CoreScriptComponents.PLAYER
+    return (this is ScriptComponent && CoreScriptComponents.get(this.type.engineId) != null)
             || this is LuaEntityComponent
             || this is LuaCachedComponentBinding
             || this is PlayerReplicationState
@@ -154,6 +155,7 @@ private fun Component.inspectionSnapshot(
     val component = this@inspectionSnapshot
     val builder = PropertyTreeBuilder(world.componentManager)
     val location = PropertyLocation()
+    val isScript = this is ScriptComponent
     return try {
         val root = context(builder) {
             when (type) {
@@ -166,10 +168,10 @@ private fun Component.inspectionSnapshot(
             }
         }
         val serverTree = builder.build()
-        ComponentInspectionSnapshot(type.id, ComponentInspectionResult.Value(root, serverTree.tree)) to serverTree
+        ComponentInspectionSnapshot(type.id, isScript, ComponentInspectionResult.Value(root, serverTree.tree)) to serverTree
     } catch (e: Exception) {
         ScriptEngine.LOGGER.error("Невозможно получить данные для отладки компонента: $type", e)
-        ComponentInspectionSnapshot(type.id, ComponentInspectionResult.Error(e.message ?: e.toString())) to null
+        ComponentInspectionSnapshot(type.id, isScript, ComponentInspectionResult.Error(e.message ?: e.toString())) to null
     }
 }
 

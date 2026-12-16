@@ -10,9 +10,7 @@ sealed class PropertyCompound {
 
     @Serializable
     @SerialName("record")
-    data class Record(
-        val fields: Map<String, Property>,
-    ) : PropertyCompound()
+    data class Record(val fields: Map<String, Property>) : PropertyCompound()
 
     @Serializable
     @SerialName("table")

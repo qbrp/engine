@@ -13,7 +13,7 @@ import org.lain.cyberia.ecs.hasComponent
 import org.lain.cyberia.ecs.removeComponent
 import org.lain.cyberia.ecs.requireComponent
 import org.lain.cyberia.ecs.setComponent
-import org.lain.engine.data.Uuid
+import org.lain.engine.data.PersistentId
 import org.lain.engine.server.replication.markUpdated
 import org.lain.cyberia.ecs.EntityId
 import org.lain.cyberia.ecs.exists
@@ -85,7 +85,7 @@ fun EnginePlayer.exists(): Boolean = with(world) { entity.exists() }
 @JvmInline
 @Serializable(with = PlayerIdSerializer::class)
 value class PlayerId(val value: UUID) {
-    fun asPersistentId() = Uuid.from(value.toString())
+    fun asPersistentId() = PersistentId(value.toString())
 
     override fun toString(): String {
         return value.toString()

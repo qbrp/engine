@@ -1,73 +1,35 @@
 package org.lain.engine.util.file
 
 import com.charleskorn.kaml.Yaml
+import com.charleskorn.kaml.YamlConfiguration
 import com.charleskorn.kaml.decodeFromStream
 import net.minecraft.core.registries.Registries
 import org.lain.engine.mc.server.EngineMinecraftServer
-import org.lain.engine.chat.*
 import org.lain.engine.mc.*
 import org.lain.engine.server.ServerGlobals
-import org.lain.engine.util.Color
 import java.io.File
+import java.nio.file.Path
+import kotlin.io.path.inputStream
 import kotlin.jvm.optionals.getOrNull
 
 inline fun <reified T> Yaml.readFile(file: File): T =
     file.inputStream().use { decodeFromStream<T>(it) }
 
+inline fun <reified T> Yaml.readFile(path: Path): T =
+    path.inputStream().use { decodeFromStream<T>(it) }
+
+private val lenientYaml = Yaml(configuration = YamlConfiguration(strictMode = false))
+
 fun loadOrCreateServerConfig(file: File = FileSystem.serverConfig): ServerConfig {
     if (!file.exists()) {
         file.writeText(requireNotNull(FileSystem.builtinResource(FileSystem.SERVER_CONFIG_NAME)).readText())
     }
-    return Yaml.default.readFile(file)
+    return lenientYaml.readFile(file)
 }
 
 fun EngineMinecraftServer.applyConfig(config: ServerConfig) {
     val engine = this.engine
-    val chat = config.chat
-
-    val channels: Map<String, ServiceChatChannel> =
-        chat.channels.mapValues { (id, it) ->
-            val format = it.format
-            val messagePropagation = it.distance
-                ?.let { value ->
-                    MessagePropagation.Distance(value)
-                }
-                ?: it.global.let { isGlobal ->
-                    if (!isGlobal) {
-                        FileSystem.LOGGER.warn("Не указана акустика канала $id. Требуется указать один из вариантов: global, distance или acoustic")
-                    }
-                    MessagePropagation.Global
-                }
-
-            val selectors = mutableListOf<Selector>()
-            it.prefix?.let { value -> selectors += Selector.Prefix(value) }
-            it.regex?.let { regex -> selectors += Selector.Regex(regex.exp, regex.remove) }
-
-            ServiceChatChannel(
-                ChatChannelId(id),
-                it.name ?: id,
-                format,
-                messagePropagation,
-                it.spectator,
-                selectors,
-                it.notify,
-                it.permission,
-                it.heads,
-                typeIndicatorRange = it.chatTypeRadius,
-                typeIndicator = it.chatTypeIndicator,
-                background = it.background?.let { Color.parseString(it) }
-            )
-        }
-
-    val chatSettings = ServiceChatSettings(
-        chat.placeholders,
-        channels.values.toList(),
-        chat.join.message,
-        chat.join.enabled,
-        chat.leave.message,
-        chat.leave.enabled,
-        chat.pm,
-    )
+    val chat = config.chatLegacy
 
     val blockAcousticConfig = chat.acoustic.passability
     val blocks = blockAcousticConfig.blocks.map { (id, value) -> parseId(id) to value }.toMap()
@@ -104,7 +66,6 @@ fun EngineMinecraftServer.applyConfig(config: ServerConfig) {
             it.savePath,
             it.playerSynchronizationRadius,
             it.playerDesynchronizationThreshold,
-            chatSettings,
             config.requireIdenticalNamespaces,
             config.player.spectateOnJoin,
             config.player.adventure

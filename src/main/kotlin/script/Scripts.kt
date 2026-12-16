@@ -64,17 +64,20 @@ interface ScriptContext {
 val EnginePlayer.scriptContext: ScriptContext.Player
     get() = ScriptContext.Player(this)
 
-sealed class ExecutionResult<R> {
-    fun getOrNull(): R? = (this as? Success<R>)?.value
+sealed class ExecutionResult<out R> {
+    fun getOrNull(): R? = when (this) {
+        is Success -> value
+        is Failure -> null
+    }
     data class Success<R>(val value: R) : ExecutionResult<R>()
-    data class Failure<R>(val error: Throwable) : ExecutionResult<R>()
+    data class Failure(val error: Throwable) : ExecutionResult<Nothing>()
 }
 
-interface Script<C : ScriptContext, R : Any> {
+interface Script<in C : ScriptContext, out R> {
     fun execute(context: C) : ExecutionResult<R>
 }
 
-typealias VoidScript<C> = Script<C, *>
+typealias VoidScript<C> = Script<C, Unit>
 
 @JvmInline
 @Serializable
@@ -85,11 +88,16 @@ value class ScriptId(val value: EngineId) : Identifiable {
 
 fun EngineId.toScriptId(): ScriptId = ScriptId(this)
 
-@Suppress("UNCHECKED_CAST")
-fun <C : ScriptContext, R : Any> CompiledContentsAccess.getScript(id: ScriptId): Script<C, R>? {
-    return scripts[id] as? Script<C, R>
+fun CompiledContentsAccess.getScript(id: ScriptId): Script<ScriptContext, Variant>? {
+    return scripts[id]
 }
 
-fun <C : ScriptContext> CompiledContentsAccess.getVoidScript(id: ScriptId): Script<C, Unit>? {
-    return getScript(id)
+fun <C : ScriptContext> CompiledContentsAccess.getVoidScript(id: ScriptId): VoidScript<C>? {
+    val script = getScript(id) ?: return null
+    return object : VoidScript<C> {
+        override fun execute(context: C): ExecutionResult<Unit> = when (val result = script.execute(context)) {
+            is ExecutionResult.Success -> ExecutionResult.Success(Unit)
+            is ExecutionResult.Failure -> result
+        }
+    }
 }

@@ -1,12 +1,13 @@
 package org.lain.engine.script.compilation
 
+import org.lain.engine.data.Variant
 import org.lain.engine.script.*
 import org.lain.engine.script.lua.library.LuaComponentAccess
 import org.lain.engine.script.lua.library.LuaComponentBindingId
 import org.lain.engine.script.lua.library.LuaComponentBindingRegistry
 
 internal data class LinkingSymbols(
-    val scripts: Map<ScriptId, Script<*, *>>,
+    val scripts: Map<ScriptId, Script<ScriptContext, Variant>>,
     val components: Map<ScriptComponentId, ScriptComponentType>,
 )
 

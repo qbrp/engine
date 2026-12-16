@@ -266,7 +266,7 @@ class ChunkPersistence(
 
     private fun readChunk(file: File): ChunkPersistent? {
         return if (file.exists()) {
-            Cbor.decodeFromByteArray(file.readBytes())
+            Cbor.decodeWithPersistentIds(file.readBytes())
         } else {
             null
         }

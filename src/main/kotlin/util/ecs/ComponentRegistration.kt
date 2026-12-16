@@ -77,7 +77,6 @@ fun ComponentTypeRegistry.registerKotlinComponents() {
     registerComponent<Mass>(id = "core/item/mass", isSavable = true, isNetworking = true)
     registerComponent<Writable>(id = "core/item/writable", isSavable = true, isNetworking = true)
     registerComponent<ItemAssets>(id = "core/item/assets", isSavable = true, isNetworking = true)
-    registerComponent<ItemProgressionAnimations>(id = "core/item/progression_animations", isSavable = true, isNetworking = true)
 
     // Weapons
     registerComponent<Gun>(id = "core/item/gun/component", isSavable = true, isNetworking = true)
@@ -145,14 +144,12 @@ fun ComponentTypeRegistry.registerKotlinComponents() {
     registerComponent<MinecraftPlayer>(id = "core/minecraft/player")
 
     // Player runtime state
-    registerComponent<AcousticMessageQueue>(id = "core/player/acoustic_messages")
     registerComponent<DecrementItem>(id = "core/item/decrement")
     registerComponent<DeveloperMode>(id = "core/player/developer_mode")
     registerComponent<EnginePlayerModel>(id = "core/player/model")
     registerComponent<GiveItemEvent>(id = "core/player/event/give_item")
     registerComponent<Hearing>(id = "core/player/hearing")
     registerComponent<Orientation>(id = "core/player/orientation")
-    registerComponent<PlayerChatHeadsComponent>(id = "core/player/chat_heads")
     registerComponent<PlayerComponent>(id = "core/player/reference")
     registerComponent<PlayerDisconnectEvent>(id = "core/player/event/disconnect")
     registerComponent<PlayerInventory>(id = "core/player/state/inventory")
@@ -172,7 +169,6 @@ fun ComponentTypeRegistry.registerKotlinComponents() {
     registerComponent<InteractionInterrupt>(id = "core/interaction/interrupted")
     registerComponent<Interactor>(id = "core/interaction/state/interactor")
     registerComponent<PlayerInput>(id = "core/player/state/input")
-    registerComponent<Progression>(id = "core/interaction/progression")
     registerComponent<TakeOffMagazineCommand>(id = "core/interaction/command/take_off_magazine")
     registerComponent<TestCommand>(id = "core/interaction/command/test")
     registerComponent<TestHold>(id = "core/interaction/test_hold")

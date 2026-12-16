@@ -1,6 +1,5 @@
 package org.lain.engine.client.handler
 
-import org.lain.engine.client.resources.LOGGER
 import org.lain.engine.transport.packet.*
 
 fun SessionPacketReceiver.runEndpoints() {
@@ -26,18 +25,9 @@ fun SessionPacketReceiver.runEndpoints() {
 
     // Chat
 
-    registerGameSessionReceiver(CLIENTBOUND_CHAT_MESSAGE_ENDPOINT) { gameSession ->
-        val world = gameSession.world
-        val sourceWorld = message.source.world.id
-        if (world.id != sourceWorld) {
-            LOGGER.error("Пропущено сообщение из-за отсутствия мира источника сообщения $sourceWorld")
-            return@registerGameSessionReceiver
-        }
-        gameSession.handler.applyServiceMessage(gameSession, message)
-    }
-
     registerGameSessionReceiver(CLIENTBOUND_DELETE_CHAT_MESSAGE_ENDPOINT) { gameSession ->
-        gameSession.handler.applyDeleteChatMessage(message)
+        val author = player ?: return@registerGameSessionReceiver
+        gameSession.handler.applyDeleteChatMessage(message, author)
     }
 
     registerGameSessionReceiver(CLIENTBOUND_CHAT_TYPING_PLAYER_START_ENDPOINT) { gameSession ->

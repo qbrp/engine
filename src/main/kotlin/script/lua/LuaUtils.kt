@@ -1,5 +1,6 @@
 package org.lain.engine.script.lua
 
+import org.lain.engine.data.Variant
 import org.lain.engine.script.*
 import org.lain.engine.util.file.FileSystem
 import org.lain.engine.world.VoxelPos
@@ -96,7 +97,7 @@ fun LuaTable.toOperationInput(): Input {
                     variants.toDynamicSnapshot().toSelectionEntries()
                 )
                 is LuaFunction -> SelectionVariants.Dynamic(
-                    LuaScript(lua, variants)
+                    lua.createScript<ScriptContext.OperationInputResolution, Variant>(variants)
                 )
                 else -> error("Selection variants must be a table or function")
             }

@@ -38,6 +38,21 @@ interface Vec2 {
     fun lerp(other: Vec2, alpha: Float, dest: MutableVec2): MutableVec2 =
         dest.also { it.set(x + (other.x - x) * alpha, y + (other.y - y) * alpha) }
 
+    fun lerpX(otherX: Float, alpha: Float): Vec2 =
+        Vec2(x + (otherX - x) * alpha, y)
+
+    fun lerpX(otherX: Float, alpha: Float, dest: MutableVec2): MutableVec2 =
+        dest.also { it.set(x + (otherX - x) * alpha, y) }
+
+    fun lerpY(otherY: Float, alpha: Float): Vec2 =
+        Vec2(x, y + (otherY - y) * alpha)
+
+    fun lerpY(otherY: Float, alpha: Float, dest: MutableVec2): MutableVec2 =
+        dest.also { it.set(x, y + (otherY - y) * alpha) }
+
+    fun mutateLerp(otherX: Float, otherY: Float, alpha: Float): Vec2 =
+        Vec2(x + (otherX - x) * alpha, y + (otherY - y) * alpha)
+
     fun scale(factor: Float): Vec2 {
         return MutableVec2(x * factor, y * factor)
     }

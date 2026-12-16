@@ -15,7 +15,6 @@ import org.lain.engine.item.Item
 import org.lain.engine.item.ItemTooltip
 import org.lain.engine.item.Magazine
 import org.lain.engine.script.ExecutionResult
-import org.lain.engine.data.StringVariant
 import org.lain.engine.world.World
 
 fun ItemTooltip.compile() = CompiledItemTooltip(
@@ -41,8 +40,7 @@ fun EngineItem.resolveTooltip(debug: Boolean): List<String> {
         ClientScriptContext.ItemTooltip(world, this)
     )
     if (linesS is ExecutionResult.Success) {
-        val values = linesS.value.values
-        lines.addAll(values.mapNotNull { (it as? StringVariant)?.value })
+        lines.addAll(linesS.value.orEmpty())
     }
 
     getComponent<Magazine>()?.let { magazine ->

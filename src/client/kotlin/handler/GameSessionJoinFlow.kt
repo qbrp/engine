@@ -68,7 +68,7 @@ class GameSessionJoinFlow(
     private val buildCompilationSettings = BuildCompilationSettings(
         luaContext,
         client.moduleManager,
-        callbackTypes = CallbackType.typeList + ClientCallbacks.list(),
+        callbackTypes = luaContext.dependencies.callbackTypes,
         compilationManifestFile = compilationManifestFile,
         writeCompilationManifest = true,
     )
@@ -286,7 +286,6 @@ class GameSessionJoinFlow(
                     joinType,
                     resourceLoad.playState.await()
                         ?: ServerPlayState(selectedCharacter?.source, emptyMap()),
-                    sessionPackets
                 )
 
                 sessionPackets.bind(gameSession)
@@ -357,6 +356,7 @@ class GameSessionJoinFlow(
                 namespacedStorage,
                 client.luaDataStorage,
                 client.moduleManager,
+                CallbackType.typeList + ClientCallbacks.list(),
                 scriptsPath
             )
         ).also { it.setup() }

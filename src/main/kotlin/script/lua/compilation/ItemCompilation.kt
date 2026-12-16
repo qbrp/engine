@@ -105,7 +105,6 @@ fun compileItemPrefabsLua(namespaceId: NamespaceId, items: List<LuaTable>): List
             ItemAssets(
                 assets.mapValues { (key, value) -> value.resolveIdReference() }
             ),
-            null,
             { entity ->
                 entity.copyState(builtInComponentFactories.map { it() })
                 soundEvents?.let { entity.setComponent(ItemSounds(it)) }

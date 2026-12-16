@@ -1,43 +1,50 @@
 package org.lain.engine.script.lua
 
-import org.lain.engine.data.Variant
 import org.lain.engine.script.*
-import org.lain.engine.script.lua.library.LuaComponentAccess
-import org.lain.engine.script.lua.library.luaEntity
-import org.lain.engine.script.lua.library.luaWorld
-import org.lain.engine.script.lua.library.toLua
-import org.luaj.vm2.LuaError
 import org.luaj.vm2.LuaFunction
 import org.luaj.vm2.LuaValue
+import org.luaj.vm2.Varargs
+import java.util.concurrent.CancellationException
+import kotlin.reflect.KClass
+import kotlin.reflect.KType
+import kotlin.reflect.typeOf
 
-class LuaScript<C : ScriptContext, R : Variant>(private val luaScriptEngine: LuaScriptEngine, private val luaFunction: LuaFunction) : Script<C, R> {
+class LuaScript<C : ScriptContext, R> internal constructor(
+    private val luaFunction: LuaFunction,
+    private val writeArguments: (C) -> Varargs,
+    private val readResult: (LuaValue) -> R,
+) : Script<C, R> {
     override fun toString(): String {
         return luaFunction.toString()
     }
 
-    override fun execute(context: C): ExecutionResult<R> = with(luaScriptEngine) {
-        val arguments = when(context) {
-            is ScriptContext.SystemEntityHandle -> with(context.world) {
-                val array = Array<LuaValue?>(context.components.size + 2) { null }
-                array[0] = context.world.luaWorld()
-                array[1] = context.entity.luaEntity()
-                context.components.forEachIndexed { index, component ->
-                    val access = context.componentAccesses[index] as? LuaComponentAccess
-                        ?: error("Unsupported Lua system component access: ${context.componentAccesses[index]}")
-                    array[2 + index] = access.toLua(context.world, context.entity, component)
-                }
-                array
-            }
-            else -> arrayOf(luaScriptEngine.mapScriptContext(context))
-        }
+    override fun execute(context: C): ExecutionResult<R> {
         return try {
-            val result = luaFunction.invoke(arguments).arg1().toDynamicSnapshot()
-            ExecutionResult.Success(
-                (result ?: Unit) as R
-            )
-        } catch (e: LuaError) {
+            val arguments = writeArguments(context)
+            val result = luaFunction.invoke(arguments).arg1()
+            ExecutionResult.Success(readResult(result))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             handleScriptException(this@LuaScript, e)
             ExecutionResult.Failure(e)
         }
     }
 }
+
+inline fun <reified C : ScriptContext, reified R> LuaScriptEngine.createScript(function: LuaFunction): Script<C, R> =
+    createScript(function, C::class, typeOf<R>())
+
+fun <C : ScriptContext, R> LuaScriptEngine.createScript(type: CallbackType<C, R>, function: LuaFunction): Script<C, R> =
+    createScript(function, type.contextType, type.resultType)
+
+@PublishedApi
+internal fun <C : ScriptContext, R> LuaScriptEngine.createScript(
+    function: LuaFunction,
+    contextType: KClass<out ScriptContext>,
+    resultType: KType,
+): Script<C, R> = LuaScript(
+    function,
+    scriptSerialization.argumentWriter(contextType),
+    scriptSerialization.resultReader(resultType),
+)

@@ -16,7 +16,9 @@ import org.lain.engine.data.Nil
 import org.lain.engine.data.NumVariant
 import org.lain.engine.data.ScalarVariant
 import org.lain.engine.data.StringVariant
+import org.lain.engine.data.TaggedVariant
 import org.lain.engine.data.Variant
+import org.lain.engine.data.encodeToTaggedVariant
 import org.lain.engine.script.EngineId
 import org.lain.engine.util.Color
 import org.lain.engine.util.property.Property
@@ -28,7 +30,7 @@ import org.lain.engine.util.property.PropertyTree
 import org.lain.engine.util.property.PropertyTypeDescriptor
 import org.lain.engine.util.property.PropertyTypeDescriptorId
 import org.lain.engine.util.property.PropertyValue
-import org.lain.engine.util.property.ScalarKind
+import org.lain.engine.util.property.ClassKind
 
 data class PendingEdit(
     val original: PropertyValue?,
@@ -58,11 +60,37 @@ class PropertyEditor(
             field = value
         }
 
+    private var lastRefIndex = tree.compounds.keys.minByOrNull { it.value }?.value ?: 0
+
+    fun addCompound(compound: PropertyCompound, type: PropertyTypeDescriptorId): PropertyReference {
+        val compounds = tree.compounds.toMutableMap()
+
+        require(tree.types.contains(type)) { error("Unknown type $type") }
+
+        val key = PropertyReference(++lastRefIndex)
+        compounds[key] = compound
+
+        tree = tree.copy(compounds = compounds)
+        return key
+    }
+
+    fun addProperty(value: PropertyValue?, path: PropertyPathDto, type: PropertyTypeDescriptorId): Property {
+        val properties = tree.properties.toMutableMap()
+        require(tree.types.contains(type)) { error("Unknown type $type") }
+        return Property(value, path, type)
+            .also {
+                properties[path] = it
+                tree = tree.copy(properties = properties)
+            }
+    }
+
     fun update(root: Property, tree: PropertyTree) {
         open.removeIf { it !in tree.properties.keys }
         pendingRecursiveExpansions.removeIf { it !in tree.properties.keys }
         propertyEdits.entries.removeIf { (path, edit) ->
             val currentValue = tree.properties[path]?.value
+            // насчет последнего спорно - быть может пользователь все равно хочет применить изменения?
+            // особенно спорно в композитных типах
             path !in tree.properties || currentValue == edit.edited || currentValue != edit.original
         }
         this.root = root
@@ -89,15 +117,18 @@ class PropertyEditor(
 
         ImGui.tableNextRow()
         ImGui.tableNextColumn()
+
         if (expandable) {
             if (expandAll || expandDescendants || property.path in pendingRecursiveExpansions) {
                 open += property.path
             }
             ImGui.setNextItemOpen(property.path in open)
         }
+
         val flags = if (expandable) 0 else ImGuiTreeNodeFlags.Leaf or ImGuiTreeNodeFlags.NoTreePushOnOpen
         val opened = ImGui.treeNodeEx(nodeId(property.path), flags, label.replace("%", "%%"))
         if (expandable) updateNodeState(property.path, opened)
+
         afterLabel()
 
         ImGui.tableNextColumn()
@@ -120,9 +151,10 @@ class PropertyEditor(
 
         val value = property.value
         var focus = false
+
         if (value == null && propertyEdits[property.path] == null) {
             if (ImGui.selectable("null##$id-${property.path}")) {
-                val emptyValue = valueDescriptor.emptyValue()
+                val emptyValue = valueDescriptor.emptyValue(property.type, property.path)
                 if (emptyValue != null) {
                     propertyEdits[property.path] = PendingEdit(null, emptyValue, false)
                     focus = true
@@ -138,9 +170,9 @@ class PropertyEditor(
 
             ImGui.tableNextColumn()
             ImGui.setNextItemWidth(-1f)
+            if (focus) ImGui.setKeyboardFocusHere()
             when (val value = value ?: pendingEdit?.edited) {
                 is PropertyValue.Scalar -> {
-                    if (focus) ImGui.setKeyboardFocusHere()
                     value.value.render(property, valueDescriptor, pendingEdit, focus)
                 }
                 is PropertyValue.Tagged -> {
@@ -207,10 +239,10 @@ class PropertyEditor(
     ) {
         val currentValue = edit?.edited.variantOrNull() ?: this
 
-        fun submit(changed: Boolean, value: ScalarVariant) {
+        fun submit(changed: Boolean, value: Variant) {
             val deactivated = ImGui.isItemDeactivatedAfterEdit()
             if (changed || (edit?.sendImmediately == false && deactivated)) {
-                tryEditPrimitiveValue(value, node, edit?.sendImmediately != false || deactivated)
+                tryEditValue(value, node, edit?.sendImmediately != false || deactivated)
             }
         }
 
@@ -225,7 +257,7 @@ class PropertyEditor(
                 ImGui.combo(it, selectedIndex, descriptor.values.toTypedArray())
             }
             if (changed) descriptor.values.getOrNull(selectedIndex.get())?.let {
-                tryEditPrimitiveValue(StringVariant(it), node, send = true)
+                tryEditValue(StringVariant(it), node, send = true)
             }
             return
         }
@@ -233,43 +265,50 @@ class PropertyEditor(
         val kind = (descriptor as? PropertyTypeDescriptor.Scalar)?.kind
         val number = currentValue.numberOrNull()
         val text = currentValue.textOrNull()
+        val decoded = currentValue.decoded()
         val boolean = currentValue.untagged() as? BoolVariant
         when {
-            kind == ScalarKind.BOOL && boolean != null -> {
+            kind == ClassKind.BOOL && boolean != null -> {
                 val input = ImBoolean(boolean.value)
                 val changed = editableProperty(node, focused, null) { ImGui.checkbox(it, input) }
-                if (changed) tryEditPrimitiveValue(BoolVariant(input.get()), node, send = true)
+                if (changed) tryEditValue(BoolVariant(input.get()), node, send = true)
             }
-            kind == ScalarKind.DOUBLE && number != null -> {
+            kind == ClassKind.DOUBLE && number != null -> {
                 val input = ImDouble(number.toDouble())
                 val changed = editableProperty(node, focused) { ImGui.inputDouble(it, input) }
                 submit(changed, NumVariant(input.get()))
             }
-            kind == ScalarKind.FLOAT && number != null -> {
+            kind == ClassKind.FLOAT && number != null -> {
                 val input = ImFloat(number.toFloat())
                 val changed = editableProperty(node, focused) { ImGui.inputFloat(it, input) }
                 submit(changed, NumVariant(input.get().toDouble()))
             }
-            kind == ScalarKind.INT && number != null -> {
+            kind == ClassKind.INT && number != null -> {
                 val input = ImInt(number.toInt())
                 val changed = editableProperty(node, focused) { ImGui.inputInt(it, input) }
                 submit(changed, IntVariant(input.get()))
             }
-            text != null && (kind == ScalarKind.STRING || kind == ScalarKind.CHAR || kind == ScalarKind.ID) -> {
+            kind == ClassKind.COLOR && decoded is Color -> {
+                val channels = decoded.getRGBComponents()
+                val changed = editableProperty(node, focused) { ImGui.colorEdit4(it, channels) }
+                val colorVariant = Color(channels[0], channels[1], channels[2], channels[3]).encodeToTaggedVariant()
+                submit(changed, colorVariant)
+            }
+            text != null && (kind == ClassKind.STRING || kind == ClassKind.CHAR || kind == ClassKind.ID) -> {
                 val input = ImString(text, maxOf(256, text.toByteArray().size + 64))
                 val changed = editableProperty(node, focused) { ImGui.inputText(it, input) }
                 val value = input.get()
                 when (kind) {
-                    ScalarKind.ID -> runCatching { EngineId(value) }.getOrNull()?.let {
+                    ClassKind.ID -> runCatching { EngineId(value) }.getOrNull()?.let {
                         submit(changed, IdVariant(it.full))
                     }
-                    ScalarKind.CHAR -> if (value.length == 1) submit(changed, StringVariant(value))
+                    ClassKind.CHAR -> if (value.length == 1) submit(changed, StringVariant(value))
                     else -> submit(changed, StringVariant(value))
                 }
             }
             else -> {
                 ImGui.textUnformatted(currentValue.formatString(descriptor))
-                if (kind == ScalarKind.ENTITY_REF && ImGui.isItemHovered()) {
+                if (kind == ClassKind.ENTITY_REF && ImGui.isItemHovered()) {
                     val fields = (currentValue.untagged() as? DictionaryVariant)?.entries
                     if (fields != null) {
                         ImGui.beginTooltip()
@@ -283,14 +322,19 @@ class PropertyEditor(
         }
     }
 
-    private fun tryEditPrimitiveValue(
-        value: ScalarVariant,
+    private fun tryEditValue(
+        value: Variant,
         node: Property,
         send: Boolean,
     ) {
         val path = node.path
-        val lastEdit = propertyEdits[path] ?: PendingEdit(node.value, PropertyValue.Scalar(value))
-        propertyEdits[path] = lastEdit.copy(edited = PropertyValue.Scalar(value))
+        val propertyValue = when(value) {
+            is ScalarVariant -> PropertyValue.Scalar(value)
+            is TaggedVariant -> PropertyValue.Tagged(value)
+            else -> TODO()
+        }
+        val lastEdit = propertyEdits[path] ?: PendingEdit(node.value, propertyValue)
+        propertyEdits[path] = lastEdit.copy(edited = propertyValue, sendImmediately = send)
         if (send) editValue(node, PropertyEdit.Set(value))
     }
 
@@ -302,7 +346,9 @@ class PropertyEditor(
     ): Boolean {
         width?.let { ImGui.setNextItemWidth(it) }
         val changed = input(editableId(node))
-        if (!ImGui.isItemActive() && !changed && !focused && !ImGui.isItemDeactivatedAfterEdit()) {
+        // Потеря активности виджета отменяет только неотправленный черновик.
+        if (propertyEdits[node.path]?.sendImmediately == false && !ImGui.isItemActive() && !changed && !focused && !ImGui.isItemDeactivatedAfterEdit()
+        ) {
             propertyEdits.remove(node.path)
         }
         return changed

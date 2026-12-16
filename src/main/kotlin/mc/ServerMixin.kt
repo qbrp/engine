@@ -13,13 +13,11 @@ import org.lain.engine.util.Injector
 object ServerMixin {
     private val server get() = Injector.server
     private val serverHandler get() = server?.engine?.handler
-    private val chat get() = server?.engine?.chat
-    private val chatSettings get() = chat?.settings
     var vanillaDamageEnabled = false
 
     fun notifyPlayerGameModeChange(player: ServerPlayer, gameMode: GameType) {
         val enginePlayer = player.getEngineState() ?: return
-        serverHandler?.onServerNotification(
+        serverHandler?.sendNotification(
             enginePlayer,
             when (gameMode) {
                 GameType.SURVIVAL -> Notification.SURVIVAL_GAMEMODE
@@ -35,7 +33,7 @@ object ServerMixin {
         val enginePlayer = player.getEngineState() ?: return false
         val result = enginePlayer.canChangeGameMode()
         if (!result) {
-            serverHandler?.onServerNotification(enginePlayer, Notification.CHANGE_GAMEMODE_FORBIDDEN, false)
+            serverHandler?.sendNotification(enginePlayer, Notification.CHANGE_GAMEMODE_FORBIDDEN, false)
         }
         return result
     }
@@ -53,9 +51,10 @@ object ServerMixin {
         server.engine.handler.onChunkDropped(player.engineId, pos.engineChunkPos())
     }
 
-    fun shouldCancelSendJoinMessage() = chatSettings?.let { it.joinMessage != "" || !it.joinMessageEnabled } ?: true
+    // Объявления о входе и выходе игроков формируются серверными модулями.
+    fun shouldCancelSendJoinMessage() = true
 
-    fun shouldCancelSendLeaveMessage() = chatSettings?.let { it.leaveMessage != "" || !it.leaveMessageEnabled } ?: true
+    fun shouldCancelSendLeaveMessage() = true
 
     fun shouldCancelDamage() = !vanillaDamageEnabled
 

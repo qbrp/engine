@@ -31,7 +31,6 @@ import org.lain.engine.util.DebugName
 import org.lain.engine.util.math.Pos
 import org.lain.engine.world.Location
 import org.lain.engine.world.World
-import java.util.*
 import kotlin.apply
 
 data class PlayerComponent(val player: EnginePlayer) : Component
@@ -56,25 +55,25 @@ fun commonPlayerInstance(
     val pos = settings.pos
     entity
         .apply {
-            setComponent(PersistentIdComponent(CustomPersistentId(id.toString())))
+            setComponent(PersistentIdComponent(PersistentId(id.toString())))
             setComponent(Location(pos))
             setComponent(Velocity())
             setComponent(Orientation())
             setComponent(EnginePlayerModel())
             val mainHand = write.addEntity().apply {
-                setComponent(PersistentIdComponent(CustomPersistentId("player/$id/hand/main")))
+                setComponent(PersistentIdComponent(PersistentId("player/$id/hand/main")))
             }
             val offHand = write.addEntity().apply {
-                setComponent(PersistentIdComponent(CustomPersistentId("player/$id/hand/offhand")))
+                setComponent(PersistentIdComponent(PersistentId("player/$id/hand/offhand")))
             }
             setComponent(
                 PlayerInventory(
                     settings.items.toMutableSet(),
                     mainHand.setupHandInteractorEntity(
-                        entity, HandType.MAIN, offHand, CustomPersistentId("hand-main-$id"), pos
+                        entity, HandType.MAIN, offHand, PersistentId("hand-main-$id"), pos
                     ),
                     offHand.setupHandInteractorEntity(
-                        entity, HandType.OFFHAND, mainHand, CustomPersistentId("hand-off-$id"), pos
+                        entity, HandType.OFFHAND, mainHand, PersistentId("hand-off-$id"), pos
                     )
                 )
             )
@@ -108,11 +107,9 @@ fun serverPlayerInstance(
 ): EnginePlayer {
     val player = commonPlayerInstance(settings, id, entity)
     player.entity.apply {
-        setComponent(PlayerChatHeadsComponent(persistent?.chatHeads ?: true))
         setComponent(PlayerInstantiationConfirmation())
         setComponent(PlayerReplicationState())
         setComponent(Interests())
-        setComponent(AcousticMessageQueue(LinkedList()))
         setComponent(UsedCharacters(persistent?.usedCharacters.orEmpty().toMutableSet()))
         setComponent(EntityInspectionComponent(mutableMapOf()))
         setComponent(Networked)

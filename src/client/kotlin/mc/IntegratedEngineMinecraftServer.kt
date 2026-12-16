@@ -61,7 +61,7 @@ class IntegratedEngineMinecraftServer(
                         namespacedStorage,
                         client.engine.luaDataStorage,
                         client.engine.moduleManager,
-                        scriptsPath.path
+                        scriptsPath = scriptsPath.path
                     )
                     val scriptEngine = LuaScriptEngine(dependencies, FileScriptSource(entrypoint))
                     scriptEngine.setup()

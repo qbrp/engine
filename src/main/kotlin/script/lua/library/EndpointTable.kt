@@ -22,7 +22,7 @@ fun EndpointUserdataType(build: UserdataLuaTableBuilder<Endpoint<DynamicPacket>>
             else -> NIL
         }
     }
-    build()
+    build.invoke(this)
 }
 
 context(lua: LuaScriptEngine)

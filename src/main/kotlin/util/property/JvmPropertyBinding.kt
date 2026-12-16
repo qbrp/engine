@@ -52,64 +52,6 @@ class JvmObjectPropertyBinding(
     }
 }
 
-class JvmListPropertyBinding(
-    private val list: List<*>,
-    private val elementType: KType?,
-) : PropertyBinding, PropertyBinding.CollectionLike {
-    override val value: Any
-        get() = list
-    override val collectionLike: PropertyBinding.CollectionLike?
-        get() = this
-
-    override fun addEntry(value: Variant): PropertyEditResult {
-        val elementType = elementType ?: error("Unsupported element type: $elementType")
-        val element = value.decodeTyped(elementType)
-        return editList { it.add(element) }
-    }
-
-    override fun child(segment: PropertyPath.Segment): PropertyBinding {
-        require(segment is PropertyPath.Segment.Index)
-        require(segment.index in list.indices) { "Index ${segment.index} is outside list bounds" }
-        return list[segment.index]?.propertyEditNode(elementType)
-            ?: error("List element ${segment.index} is null")
-    }
-
-    override fun setChild(
-        segment: PropertyPath.Segment,
-        newValue: Variant?
-    ): PropertyEditResult {
-        val elementType = elementType ?: error("Unsupported element type: $elementType")
-        return replaceChild(segment, newValue?.decodeTyped(elementType))
-    }
-
-    override fun replaceChild(
-        segment: PropertyPath.Segment,
-        newValue: Any?
-    ): PropertyEditResult {
-        require(segment is PropertyPath.Segment.Index)
-        val index = segment.index
-        require(index in list.indices) { "Index $index is outside list bounds" }
-        return editList {
-            it[index] = newValue?.let { value -> elementType?.let(value::wrapValueClasses) ?: value }
-        }
-    }
-
-    private fun editList(mutation: (MutableList<Any?>) -> Unit): PropertyEditResult {
-        return if (list is MutableList<*>) {
-            @Suppress("UNCHECKED_CAST")
-            list as MutableList<Any?>
-            try {
-                mutation(list)
-                PropertyEditResult.MutatedInPlace
-            } catch (_: UnsupportedOperationException) {
-                PropertyEditResult.Replaced(list.changed(mutation))
-            }
-        } else {
-            PropertyEditResult.Replaced(list.changed(mutation))
-        }
-    }
-}
-
 class JvmMapPropertyBinding(
     private val map: Map<*, *>,
     private val keyType: KType?,
@@ -168,6 +110,96 @@ class JvmMapPropertyBinding(
         return PropertyEditResult.Replaced(
             map.toMutableMap().apply { mutation(this) }.toMap()
         )
+    }
+}
+
+class JvmListPropertyBinding(
+    private val list: List<*>,
+    private val elementType: KType?,
+) : PropertyBinding, PropertyBinding.CollectionLike {
+    override val value: Any
+        get() = list
+    override val collectionLike: PropertyBinding.CollectionLike?
+        get() = this
+
+    override fun addEntry(value: Variant): PropertyEditResult {
+        val elementType = elementType ?: error("Unsupported element type: $elementType")
+        val element = value.decodeTyped(elementType)
+        return editList { it.add(element) }
+    }
+
+    override fun child(segment: PropertyPath.Segment): PropertyBinding {
+        require(segment is PropertyPath.Segment.Index)
+        require(segment.index in list.indices) { "Index ${segment.index} is outside list bounds" }
+        return list[segment.index]?.propertyEditNode(elementType)
+            ?: error("List element ${segment.index} is null")
+    }
+
+    override fun setChild(
+        segment: PropertyPath.Segment,
+        newValue: Variant?
+    ): PropertyEditResult {
+        val elementType = elementType ?: error("Unsupported element type: $elementType")
+        return replaceChild(segment, newValue?.decodeTyped(elementType))
+    }
+
+    override fun replaceChild(
+        segment: PropertyPath.Segment,
+        newValue: Any?
+    ): PropertyEditResult {
+        require(segment is PropertyPath.Segment.Index)
+        val index = segment.index
+        require(index in list.indices) { "Index $index is outside list bounds" }
+        return editList {
+            it[index] = newValue?.let { value -> elementType?.let(value::wrapValueClasses) ?: value }
+        }
+    }
+
+    private fun editList(mutation: (MutableList<Any?>) -> Unit): PropertyEditResult {
+        return if (list is MutableList<*>) {
+            @Suppress("UNCHECKED_CAST")
+            list as MutableList<Any?>
+            try {
+                mutation(list)
+                PropertyEditResult.MutatedInPlace
+            } catch (_: UnsupportedOperationException) {
+                PropertyEditResult.Replaced(list.changed(mutation))
+            }
+        } else {
+            PropertyEditResult.Replaced(list.changed(mutation))
+        }
+    }
+}
+
+class JvmSetPropertyBinding(
+    private val set: Set<*>,
+    private val elementType: KType?
+) : PropertyBinding, PropertyBinding.CollectionLike {
+    override val value: Any = set
+    override val collectionLike: PropertyBinding.CollectionLike? = this
+
+    override fun addEntry(value: Variant): PropertyEditResult {
+        TODO("Not yet implemented")
+    }
+
+    override fun child(segment: PropertyPath.Segment): PropertyBinding {
+        require(segment is PropertyPath.Segment.Element)
+        require(set.contains(segment.value)) { "Set not contains element ${segment.value}" }
+        return segment.value.propertyEditNode(elementType)
+    }
+
+    override fun setChild(
+        segment: PropertyPath.Segment,
+        newValue: Variant?
+    ): PropertyEditResult {
+        TODO("Not yet implemented")
+    }
+
+    override fun replaceChild(
+        segment: PropertyPath.Segment,
+        newValue: Any?
+    ): PropertyEditResult {
+        TODO("Not yet implemented")
     }
 }
 

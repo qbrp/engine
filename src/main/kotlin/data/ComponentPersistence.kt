@@ -34,7 +34,7 @@ fun ComponentPayload.decode(id: RawEngineId): ComponentSnapshot = when (this) {
         val serializer = entry.serializer
             ?: error("Serializer for component type $id is not registered")
         ComponentSnapshot.Kotlin(
-            CBOR.decodeFromByteArray(serializer, cbor.array)
+            CBOR.decodeWithPersistentIds(serializer, cbor.array)
         )
     }
 

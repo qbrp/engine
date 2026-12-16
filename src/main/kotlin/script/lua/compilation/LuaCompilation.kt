@@ -3,13 +3,10 @@ package org.lain.engine.script.lua.compilation
 import org.lain.engine.chat.ChatPipeline
 import org.lain.engine.chat.ChatPipelineHotkey
 import org.lain.engine.chat.ChatPipelineId
-import org.lain.engine.data.Nil
 import org.lain.engine.data.Variant
 import org.lain.engine.player.EquipmentSlot
 import org.lain.engine.player.EquipmentSlotId
 import org.lain.engine.player.PlayerPart
-import org.lain.engine.player.interaction.ProgressionAnimation
-import org.lain.engine.player.interaction.ProgressionAnimationId
 import org.lain.engine.script.*
 import org.lain.engine.script.compilation.*
 import org.lain.engine.script.lua.*
@@ -80,7 +77,6 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
         val systemsL = namespaceL.get("systems").nullable()?.checktable()
         val endpointsL = namespaceL.get("endpoints").nullable()?.checktable()
         val soundEventsL = namespaceL.get("sound_events").nullable()?.checktable()
-        val progressionAnimationsL = namespaceL.get("progression_animations").nullable()?.checktable()
         val equipmentSlotsL = namespaceL.get("equipment_slots").nullable()?.checktable()
         val chatPipelinesL = namespaceL.get("chat_pipelines").nullable()?.checktable()
 
@@ -132,10 +128,7 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
                     ) {
                         val id = script.get("id")
                         val function = script.get("execute").checkfunction()
-                        id.resolveIdReference().toScriptId() to LuaScript<ScriptContext, Variant>(
-                            luaScriptEngine,
-                            function
-                        )
+                        id.resolveIdReference().toScriptId() to luaScriptEngine.createScript<ScriptContext, Variant>(function)
                     }
                 }
                 ?.toMap()
@@ -159,7 +152,7 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
                         val version = componentType["version"].nullable()?.toint() ?: 0
                         val migrations = componentType["migrations"].nullable()?.checktable()
                             ?.toList { it.checkfunction() }
-                            ?.map { LuaScript<ScriptContext.ComponentMigration, Variant>(luaScriptEngine, it) }
+                            ?.map { luaScriptEngine.createScript<ScriptContext.ComponentMigration, Variant>(it) }
                             ?: emptyList()
                         componentId to ScriptComponentType(
                             componentId,
@@ -185,8 +178,7 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
                         operation
                     ) {
                         val id = operation.get("id").resolveIdReference().toOperationId()
-                        val script = LuaScript<ScriptContext.OperationExecution, Nil>(
-                            luaScriptEngine,
+                        val script = luaScriptEngine.createScript<ScriptContext.OperationExecution, Unit>(
                             operation.get("execute").checkfunction()
                         )
                         val name = operation.get("name")?.nullable()?.tojstring() ?: id.toString()
@@ -216,8 +208,7 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
                         systemL
                     ) {
                         val id = systemL["id"].resolveIdReference().toScriptSystemId()
-                        val script = LuaScript<ScriptContext.SystemEntityHandle, Variant>(
-                            luaScriptEngine,
+                        val script = luaScriptEngine.createScript<ScriptContext.SystemEntityHandle, Unit>(
                             systemL["tick"].checkfunction()
                         )
                         val side = SystemSide.valueOf(systemL["side"].checkjstring().uppercase())
@@ -241,10 +232,10 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
                     ) {
                         val id = endpointL["id"].resolveIdReference().toStaticEndpointId()
                         val serverHandler = endpointL["server_handler"]?.nullable()?.let {
-                            LuaScript<ScriptContext.ServerEndpointHandler, Variant>(luaScriptEngine, it.checkfunction())
+                            luaScriptEngine.createScript<ScriptContext.ServerEndpointHandler, Unit>(it.checkfunction())
                         }
                         val clientHandler = endpointL["client_handler"]?.nullable()?.let {
-                            LuaScript<ScriptContext.ClientEndpointHandler, Variant>(luaScriptEngine, it.checkfunction())
+                            luaScriptEngine.createScript<ScriptContext.ClientEndpointHandler, Unit>(it.checkfunction())
                         }
                         id to StaticEndpoint(id, serverHandler, clientHandler)
                     }
@@ -275,33 +266,6 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
                             )
                         }
                         id to SoundEvent(id, sources)
-                    }
-                }
-                ?.toMap()
-                ?: emptyMap()
-        )
-
-        namespace.replace(
-            ContentType.PROGRESSION_ANIMATIONS,
-            progressionAnimationsL?.toList { it.checktable() }
-                ?.mapNotNull { animation ->
-                    compileEntry(
-                        namespaceId,
-                        ContentType.PROGRESSION_ANIMATIONS,
-                        animation
-                    ) {
-                        val id = ProgressionAnimationId(animation["id"].resolveIdReference())
-                        val framesTable = animation["frames"].checktable()
-                        val frameName = framesTable["name"].nullable()?.tojstring()
-                        val frames = if (frameName == null) {
-                            framesTable.toList { it.checkjstring() }
-                        } else {
-                            val count = framesTable["count"].checkint()
-                            List(count) { index -> "$frameName${index + 1}" }
-                        }
-                        val text = animation["text"].checkjstring()
-                        val success = animation["success"].nullable()?.tojstring() ?: text
-                        id to ProgressionAnimation(frames, text, success)
                     }
                 }
                 ?.toMap()
@@ -358,7 +322,7 @@ fun LuaTable.retrieveCallbacks(
     val table = this
     return callbackTypes.mapNotNull { type ->
         val script = table.get(type.id).nullable()?.checkfunction()
-            ?.let { function -> LuaScript<ScriptContext, Variant>(ctx, function) }
+            ?.let { function -> ctx.createScript(type, function) }
             ?: return@mapNotNull null
         type to script
     }

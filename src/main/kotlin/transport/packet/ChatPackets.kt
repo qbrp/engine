@@ -2,16 +2,10 @@ package org.lain.engine.transport.packet
 
 import kotlinx.serialization.Serializable
 import org.lain.engine.chat.*
-import org.lain.engine.player.EnginePlayer
 import org.lain.engine.player.PlayerId
 import org.lain.engine.transport.Endpoint
 import org.lain.engine.transport.Packet
 import org.lain.engine.util.text.TextNode
-
-@Serializable
-data class OutcomingChatMessagePacket(val message: ProcessedServiceMessage) : Packet
-
-val CLIENTBOUND_CHAT_MESSAGE_ENDPOINT = Endpoint<OutcomingChatMessagePacket>()
 
 @Serializable
 data class ChatInputPacket(
@@ -22,7 +16,7 @@ data class ChatInputPacket(
 val SERVERBOUND_CHAT_INPUT_ENDPOINT = Endpoint<ChatInputPacket>()
 
 @Serializable
-data class DeleteChatMessagePacket(val message: MessageId) : Packet
+data class DeleteChatMessagePacket(val message: MessageId, val player: PlayerId? = null) : Packet
 
 val SERVERBOUND_DELETE_CHAT_MESSAGE_ENDPOINT = Endpoint<DeleteChatMessagePacket>()
 
@@ -41,9 +35,9 @@ val SERVERBOUND_CHAT_TYPING_END_ENDPOINT = Endpoint<ChatTypingEndPacket>()
 @Serializable
 data class PlayerChatTypingStartPacket(val player: PlayerId, val pipelineId: ChatPipelineId) : Packet
 
-val CLIENTBOUND_CHAT_TYPING_PLAYER_START_ENDPOINT = Endpoint<PlayerChatTypingStartPacket>("chat-typing-player-start")
+val CLIENTBOUND_CHAT_TYPING_PLAYER_START_ENDPOINT = Endpoint<PlayerChatTypingStartPacket>("chatLegacy-typing-player-start")
 
 @Serializable
 data class PlayerChatTypingEndPacket(val player: PlayerId) : Packet
 
-val CLIENTBOUND_CHAT_TYPING_PLAYER_END_ENDPOINT = Endpoint<PlayerChatTypingEndPacket>("chat-typing-player-end")
+val CLIENTBOUND_CHAT_TYPING_PLAYER_END_ENDPOINT = Endpoint<PlayerChatTypingEndPacket>("chatLegacy-typing-player-end")

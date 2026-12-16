@@ -20,7 +20,7 @@ public abstract class ChatHudMixin {
 
     /**
      * @author Lain1wakura
-     * @reason Engine owns chat layout, selection, avatars, and message metadata.
+     * @reason Engine owns chatLegacy layout, selection, avatars, and message metadata.
      */
     @Inject(
             at = @At(value = "HEAD"),

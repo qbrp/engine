@@ -5,7 +5,6 @@ import org.lain.engine.client.EngineClient
 import org.lain.engine.client.GameSession
 import org.lain.engine.client.transport.sendC2S
 import org.lain.engine.script.DynamicPacket
-import org.lain.engine.script.ScriptContext
 import org.lain.engine.script.ScriptSource
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.LuaType
@@ -27,6 +26,29 @@ class ClientLuaScriptEngine(
     entrypoint: ScriptSource,
     dependencies: Dependencies,
 ) : LuaScriptEngine(dependencies, entrypoint) {
+    init {
+        scriptSerialization.registerClientScriptResults()
+        scriptSerialization.registerArguments<ClientScriptContext.GameSessionLoad> { context ->
+            context.gameSession.luaContext.gameSessionTable
+        }
+        scriptSerialization.registerArguments<ClientScriptContext.ItemTooltip> { context ->
+            with(context.world) {
+                luaTable {
+                    "game_session"(gameSessionTable)
+                    "world"(context.world.luaWorld())
+                    "item"(context.item.luaEntity())
+                }
+            }
+        }
+        scriptSerialization.registerArguments<ClientScriptContext.TypingIndicatorEntryResolving> { context ->
+            luaTable {
+                "pipeline"(context.pipeline.coerceToLua())
+                "player_id"(context.playerId.toString())
+                "player"(context.player?.coerceToLua() ?: NIL)
+            }
+        }
+    }
+
     val audioLibrary = AudioLibrary(client.audioManager, this)
     val textureLibrary = TextureLibrary()
     val lookTextureReferenceType = LookTextureReferenceType()
@@ -45,25 +67,6 @@ class ClientLuaScriptEngine(
     override fun tickPull(world: World) {
         super.tickPull(world)
         world.tickLuaVoiceBlipComponentPull()
-    }
-
-    override fun mapScriptContext(context: ScriptContext): LuaValue {
-        return when(context) {
-            is ClientScriptContext.GameSessionLoad -> context.gameSession.luaContext.gameSessionTable
-            is ClientScriptContext.ItemTooltip -> with(context.world) {
-                luaTable {
-                    "game_session"(gameSessionTable)
-                    "world"(context.world.luaWorld())
-                    "item"(context.item.luaEntity())
-                }
-            }
-            is ClientScriptContext.TypingIndicatorEntryResolving -> luaTable {
-                "pipeline"(context.pipeline.coerceToLua())
-                "player_id"(context.playerId.toString())
-                "player"(context.player?.coerceToLua() ?: NIL)
-            }
-            else -> super.mapScriptContext(context)
-        }
     }
 
     override fun createEndpointUserdataType(): LuaType<Endpoint<DynamicPacket>, LuaUserdata> = EndpointUserdataType {

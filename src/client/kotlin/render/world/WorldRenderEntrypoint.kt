@@ -1,5 +1,8 @@
 package org.lain.engine.client.render.world
 
+import icyllis.arc3d.core.Matrix4
+import icyllis.arc3d.core.Vector3
+import icyllis.arc3d.sketch.Matrix
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents
@@ -8,6 +11,13 @@ import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener
 import net.minecraft.client.Minecraft
 import net.minecraft.server.packs.PackType
 import net.minecraft.server.packs.resources.ResourceManager
+import org.joml.Matrix4d
+import org.joml.Matrix4f
+import org.joml.Quaterniond
+import org.joml.Quaternionf
+import org.joml.Vector3d
+import org.joml.Vector3dc
+import org.joml.Vector3f
 import org.lain.engine.client.EngineClient
 import org.lain.engine.client.MinecraftEngineClientPlatform
 import org.lain.engine.client.mc.ImmediateVertexConsumers
@@ -72,6 +82,13 @@ fun registerWorldRenderEvents(
         val matrices = renderContext.matrixStack() ?: return@register
         val camera = renderContext.camera()
         val playerBlockPos = client.player?.blockPosition() ?: return@register
+
+        engineClient.renderer.let { renderer ->
+            renderer.viewMatrix = Matrix4f()
+                .rotation(Quaternionf(camera.rotation()).conjugate())
+                .translate(-camera.position.x.toFloat(), -camera.position.y.toFloat(), -camera.position.z.toFloat())
+            renderer.projectionMatrix = renderContext.projectionMatrix()
+        }
 
         val context = ImmediateWorldRenderContext(
             labels,

@@ -171,12 +171,8 @@ end
 ---@field path string
 ---@field source_kind DeclarationSourceKind
 
-local value_cache = {}
-
 ---@param files_by_module table<ModuleId, ModuleFiles>
 function declarations.begin_build(files_by_module)
-    value_cache = {}
-
     -- Declaration scripts may require each other. Clear every entry before loading any of
     -- them so the scanner and regular require calls share one fresh object graph.
     for _, files in pairs(files_by_module) do
@@ -188,19 +184,6 @@ function declarations.begin_build(files_by_module)
     end
 end
 
----@param script ModuleScript
----@return any
-local function require_caching(script)
-    local cached = value_cache[script.file.path]
-    if cached then
-        return cached.value
-    end
-
-    local value = script.module_name and require(script.module_name) or dofile(script.file.path)
-    value_cache[script.file.path] = { value = value }
-    return value
-end
-
 ---@param files ModuleFiles
 ---@return DeclarationSources
 function declarations.parse(files)
@@ -208,7 +191,7 @@ function declarations.parse(files)
     local sources = { documents = {}, scripts = {} }
 
     for _, script in ipairs(files.lua) do
-        local result = require_caching(script)
+        local result = script.module_name and require(script.module_name) or dofile(script.file.path)
         local declaration = type(result) == "table" and result[DECLARATION_KEY] or nil
 
         -- Helper scripts may return ordinary entries without declaring content.

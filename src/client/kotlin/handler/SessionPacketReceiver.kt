@@ -35,8 +35,12 @@ class SessionPacketReceiver(private val transport: ClientTransport) {
         val endpoint = staticEndpoint.endpoint
         endpoint.unregisterClientReceiver()
         endpoint.registerClientReceiver {
-            staticEndpoint.clientHandler?.execute(
-                ScriptContext.ClientEndpointHandler(value)
+            packets.add(
+                Task("dynamic " + endpoint.identifier) {
+                    staticEndpoint.clientHandler?.execute(
+                        ScriptContext.ClientEndpointHandler(value)
+                    )
+                }
             )
         }
     }

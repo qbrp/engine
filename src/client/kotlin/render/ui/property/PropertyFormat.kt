@@ -1,5 +1,6 @@
 package org.lain.engine.client.render.ui.property
 
+import org.lain.cyberia.ecs.EntityId
 import org.lain.engine.data.BoolVariant
 import org.lain.engine.data.DictionaryVariant
 import org.lain.engine.data.IdVariant
@@ -11,12 +12,15 @@ import org.lain.engine.data.ObjectRef
 import org.lain.engine.data.StringVariant
 import org.lain.engine.data.TaggedVariant
 import org.lain.engine.data.Variant
+import org.lain.engine.util.Color
+import org.lain.engine.util.math.EVec3
+import org.lain.engine.util.math.Vec2
 import org.lain.engine.util.property.Property
 import org.lain.engine.util.property.PropertyCompound
 import org.lain.engine.util.property.PropertyReference
 import org.lain.engine.util.property.PropertyTypeDescriptor
 import org.lain.engine.util.property.PropertyValue
-import org.lain.engine.util.property.ScalarKind
+import org.lain.engine.util.property.ClassKind
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -81,29 +85,33 @@ fun Variant.formatString(
     if (type is PropertyTypeDescriptor.Scalar) {
         val number = numberOrNull()
         val text = textOrNull()
+        val decoded = decoded()
+        val color = decoded as? Color
+        val entityId = decoded as? EntityId
+        val vec3 = decoded as? EVec3
+        val vec2 = decoded as? Vec2
         val formatted = when (type.kind) {
-            ScalarKind.BOOL -> (untagged() as? BoolVariant)?.value?.toString()
-            ScalarKind.INT -> number?.toInt()?.toString()
-            ScalarKind.FLOAT -> number?.toFloat()?.let {
+            ClassKind.BOOL -> (untagged() as? BoolVariant)?.value?.toString()
+            ClassKind.INT -> number?.toLong()?.toString()
+            ClassKind.FLOAT -> number?.toFloat()?.let {
                 if (editor.shortDoubleFormatting.get()) "%.2f".format(it) else it.toString()
             }
-            ScalarKind.DOUBLE -> number?.toDouble()?.let {
+            ClassKind.DOUBLE -> number?.toDouble()?.let {
                 if (editor.shortDoubleFormatting.get()) "%.2f".format(it) else it.toString()
             }
-            ScalarKind.STRING -> text?.let { '"' + it + '"' }
-            ScalarKind.CHAR, ScalarKind.UUID, ScalarKind.ID -> text
-            ScalarKind.INSTANT -> text?.let {
+            ClassKind.STRING -> text?.let { '"' + it + '"' }
+            ClassKind.CHAR, ClassKind.UUID, ClassKind.ID -> text
+            ClassKind.COLOR -> (color ?: (untagged() as? IntVariant)?.let { Color(it.value.toInt()) })
+                ?.let { "#%08x".format(it.integer) }
+            ClassKind.INSTANT -> text?.let {
                 runCatching {
                     LocalDateTime.ofInstant(Instant.parse(it), ZoneId.systemDefault())
                         .format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
                 }.getOrDefault(it)
             }
-            ScalarKind.ENTITY_REF -> {
-                val fields = (untagged() as? DictionaryVariant)?.entries
-                val index = fields?.get(StringVariant("index")) as? IntVariant
-                val generation = fields?.get(StringVariant("generation")) as? IntVariant
-                if (index != null && generation != null) "${index.value}-${generation.value}" else null
-            }
+            ClassKind.ENTITY_REF -> entityId?.let { "${it.index}-${it.generation}" }
+            ClassKind.VEC_3 -> vec3?.let { "[x: ${it.x}, y: ${it.y}, z: ${it.z}]" }
+            ClassKind.VEC_2 -> vec2?.let { "[x: ${it.x}, y: ${it.y}]" }
         }
         if (formatted != null) return formatted
     }
@@ -140,16 +148,19 @@ fun PropertyTypeDescriptor.formatString(fullName: Boolean = false): String = whe
     is PropertyTypeDescriptor.Nullable -> "${editor.resolveType(valueTypeId).formatString(fullName)}?"
     is PropertyTypeDescriptor.Record -> if (fullName) name else name.substringAfterLast('.')
     is PropertyTypeDescriptor.Scalar -> when (kind) {
-        ScalarKind.STRING -> "String"
-        ScalarKind.CHAR -> "Char"
-        ScalarKind.INT -> "Int"
-        ScalarKind.DOUBLE -> "Double"
-        ScalarKind.FLOAT -> "Float"
-        ScalarKind.BOOL -> "Boolean"
-        ScalarKind.UUID -> "UUID"
-        ScalarKind.ID -> "Id"
-        ScalarKind.ENTITY_REF -> "Entity"
-        ScalarKind.INSTANT -> "Timestamp"
+        ClassKind.STRING -> "String"
+        ClassKind.CHAR -> "Char"
+        ClassKind.INT -> "Int"
+        ClassKind.DOUBLE -> "Double"
+        ClassKind.FLOAT -> "Float"
+        ClassKind.BOOL -> "Boolean"
+        ClassKind.UUID -> "UUID"
+        ClassKind.ID -> "Id"
+        ClassKind.ENTITY_REF -> "Entity"
+        ClassKind.INSTANT -> "Timestamp"
+        ClassKind.COLOR -> "Color"
+        ClassKind.VEC_3 -> "Vec3"
+        ClassKind.VEC_2 -> "Vec2"
     }
 
     PropertyTypeDescriptor.Unknown -> "unknown"

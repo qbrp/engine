@@ -33,13 +33,10 @@ private fun ScriptValueBinding.Table.inspectScriptTable(
     location: PropertyLocation,
 ): PropertyValue.Reference = reference(identity = identity) {
     PropertyCompound.Table(
-        entries.map { (scriptKey, scriptValue) ->
-            val propertyKey = scriptKey.prepareScriptKey()
-            val keyNode = scriptKey.inspectScriptValue(location.entryKey(scriptKey, propertyKey))
-            val valueLocation = location.entryValue(scriptKey, propertyKey)
+        entries.mapIndexed { index, (scriptKey, scriptValue) ->
             PropertyCompound.Table.Entry(
-                key = keyNode,
-                value = scriptValue.inspectScriptValue(valueLocation),
+                key = scriptKey.inspectScriptValue(location.entryKey(scriptKey, index)),
+                value = scriptValue.inspectScriptValue(location.entryValue(scriptKey, index)),
             )
         }
     )
@@ -54,12 +51,4 @@ private fun ScriptValueBinding.List.inspectScriptList(
             value.inspectScriptValue(location.index(index))
         }
     )
-}
-
-context(ctx: PropertyTreeBuilder)
-private fun ScriptValueBinding.prepareScriptKey(): PropertyValue? = when (this) {
-    is ScriptValueBinding.Primitive -> PropertyValue.Scalar(value)
-    is ScriptValueBinding.Jvm -> prepareJvmKey(value, value::class.starProjectedType)
-    is ScriptValueBinding.Table, is ScriptValueBinding.List -> ctx.reserveReference(identity)
-    else -> error("Unsupported script inspection value class: $this")
 }

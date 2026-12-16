@@ -11,9 +11,12 @@ import org.lain.engine.data.IdVariant
 import org.lain.engine.data.IntVariant
 import org.lain.engine.data.NumVariant
 import org.lain.engine.data.StringVariant
+import org.lain.engine.util.Color
 import org.lain.engine.util.collectionTypeArgumentOrNull
 import org.lain.engine.util.constructorProperties
 import org.lain.engine.util.mapTypeArgumentsOrNull
+import org.lain.engine.util.math.EVec3
+import org.lain.engine.util.math.Vec2
 import org.lain.engine.util.valueClassProperty
 import org.lain.engine.util.property.PropertyTypeDescriptor.Collection
 import org.lain.engine.util.property.PropertyTypeDescriptor.Enum
@@ -29,10 +32,6 @@ import kotlin.reflect.full.primaryConstructor
 import kotlin.reflect.full.starProjectedType
 import kotlin.reflect.full.withNullability
 
-enum class ScalarKind {
-    STRING, CHAR, INT, BOOL, DOUBLE, FLOAT, UUID, ID, ENTITY_REF, INSTANT
-}
-
 @Serializable
 @JvmInline
 value class PropertyTypeDescriptorId(val value: Int)
@@ -40,7 +39,7 @@ value class PropertyTypeDescriptorId(val value: Int)
 @Serializable
 sealed interface PropertyTypeDescriptor {
     @Serializable
-    data class Scalar(val kind: ScalarKind) : PropertyTypeDescriptor
+    data class Scalar(val kind: ClassKind) : PropertyTypeDescriptor
 
     @Serializable
     data class Record(
@@ -90,7 +89,7 @@ fun KType.registerTypeDescriptor(): PropertyTypeDescriptorId {
     val typeClass = classifier as? KClass<*> ?: return ctx.unknownType()
 
     return when {
-        typeClass.isValue -> {
+        typeClass.isValue && typeClass != Color::class -> {
             val valueClassPropertyType = typeClass.valueClassProperty().returnType
             valueClassPropertyType.registerTypeDescriptor()
         }
@@ -122,16 +121,19 @@ fun KType.registerTypeDescriptor(): PropertyTypeDescriptorId {
                 )
             }
 
-        typeClass == String::class -> ctx.type(this) { Scalar(ScalarKind.STRING) }
-        typeClass == Char::class -> ctx.type(this) { Scalar(ScalarKind.CHAR) }
-        typeClass == Boolean::class -> ctx.type(this) { Scalar(ScalarKind.BOOL) }
-        typeClass == Int::class -> ctx.type(this) { Scalar(ScalarKind.INT) }
-        typeClass == Double::class -> ctx.type(this) { Scalar(ScalarKind.DOUBLE) }
-        typeClass == Float::class -> ctx.type(this) { Scalar(ScalarKind.FLOAT) }
-        typeClass == UUID::class || typeClass == EngineUuid::class -> ctx.type(this) { Scalar(ScalarKind.UUID) }
-        typeClass == EngineId::class -> ctx.type(this) { Scalar(ScalarKind.ID) }
-        typeClass == EntityId::class -> ctx.type(this) { Scalar(ScalarKind.ENTITY_REF) }
-        typeClass == Instant::class -> ctx.type(this) { Scalar(ScalarKind.INSTANT) }
+        typeClass == String::class -> ctx.type(this) { Scalar(ClassKind.STRING) }
+        typeClass == Char::class -> ctx.type(this) { Scalar(ClassKind.CHAR) }
+        typeClass == Boolean::class -> ctx.type(this) { Scalar(ClassKind.BOOL) }
+        typeClass == Int::class -> ctx.type(this) { Scalar(ClassKind.INT) }
+        typeClass == Double::class -> ctx.type(this) { Scalar(ClassKind.DOUBLE) }
+        typeClass == Float::class -> ctx.type(this) { Scalar(ClassKind.FLOAT) }
+        typeClass == UUID::class || typeClass == EngineUuid::class -> ctx.type(this) { Scalar(ClassKind.UUID) }
+        typeClass == EngineId::class -> ctx.type(this) { Scalar(ClassKind.ID) }
+        typeClass == EntityId::class -> ctx.type(this) { Scalar(ClassKind.ENTITY_REF) }
+        typeClass == Instant::class -> ctx.type(this) { Scalar(ClassKind.INSTANT) }
+        typeClass == Color::class -> ctx.type(this) { Scalar(ClassKind.COLOR) }
+        typeClass == EVec3::class -> ctx.type(this) { Scalar(ClassKind.VEC_3) }
+        typeClass == Vec2::class -> ctx.type(this) { Scalar(ClassKind.VEC_2) }
         typeClass == EnginePlayer::class || typeClass == PlayerPhysics::class -> ctx.unknownType()
 
         else -> typeClass.recordDescriptor(this)
@@ -175,11 +177,11 @@ fun ScriptValueBinding.inspectionTypeDescriptorId(): PropertyTypeDescriptorId {
         is ScriptValueBinding.Primitive -> ctx.type(
             Scalar(
                 when (value) {
-                    is BoolVariant -> ScalarKind.BOOL
-                    is IntVariant -> ScalarKind.INT
-                    is NumVariant -> ScalarKind.DOUBLE
-                    is StringVariant -> ScalarKind.STRING
-                    is IdVariant -> ScalarKind.ID
+                    is BoolVariant -> ClassKind.BOOL
+                    is IntVariant -> ClassKind.INT
+                    is NumVariant -> ClassKind.DOUBLE
+                    is StringVariant -> ClassKind.STRING
+                    is IdVariant -> ClassKind.ID
                 }
             )
         )

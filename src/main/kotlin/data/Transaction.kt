@@ -6,6 +6,7 @@ import org.lain.engine.world.World
 import kotlinx.coroutines.CompletableDeferred
 import org.lain.cyberia.ecs.destroy
 import org.lain.engine.script.CallbackType
+import org.lain.engine.script.ExecutionResult
 import org.lain.engine.script.ScriptContext
 import org.lain.engine.server.EngineServer
 import org.lain.cyberia.ecs.EntityId
@@ -219,7 +220,7 @@ class TransactionContext internal constructor(
             commands.applyRetainingCreatedEntities()
 
             loads.forEach { (load, entity) ->
-                world.simulation.callbacks.of(CallbackType.ENTITY_MATERIALIZATION)?.execute(
+                val result = world.simulation.callbacks.of(CallbackType.ENTITY_MATERIALIZATION)?.execute(
                     ScriptContext.EntityMaterialization(
                         entity,
                         world,
@@ -227,6 +228,7 @@ class TransactionContext internal constructor(
                         load.persistentData
                     )
                 )
+                if (result is ExecutionResult.Failure) throw result.error
             }
 
             loads.forEach { (load, entity) ->

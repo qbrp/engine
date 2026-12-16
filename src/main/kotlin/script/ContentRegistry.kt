@@ -1,16 +1,16 @@
 package org.lain.engine.script
 
+import org.lain.engine.data.Variant
 import org.lain.engine.chat.ChatPipeline
 import org.lain.engine.chat.ChatPipelineId
 import org.lain.engine.item.ItemId
 import org.lain.engine.item.ItemPrefab
 import org.lain.engine.player.EquipmentSlot
 import org.lain.engine.player.EquipmentSlotId
-import org.lain.engine.player.interaction.ProgressionAnimation
-import org.lain.engine.player.interaction.ProgressionAnimationId
 import org.lain.engine.script.compilation.StaticEndpointId
 import org.lain.engine.world.SoundEvent
 import org.lain.engine.world.SoundEventId
+import java.util.Collections
 
 interface ContentRegistry {
     val holders: Collection<ContentHolder<out Identifiable, out Any>>
@@ -20,9 +20,7 @@ interface ContentRegistry {
         get() = get(ContentType.SOUND_EVENTS)
     val items: Map<ItemId, ItemPrefab>
         get() = get(ContentType.ITEM_PREFABS)
-    val progressionAnimations: Map<ProgressionAnimationId, ProgressionAnimation>
-        get() = get(ContentType.PROGRESSION_ANIMATIONS)
-    val scripts: Map<ScriptId, Script<*, *>>
+    val scripts: Map<ScriptId, Script<ScriptContext, Variant>>
         get() = get(ContentType.SCRIPTS)
     val components: Map<ScriptComponentId, ScriptComponentType>
         get() = get(ContentType.COMPONENTS)
@@ -61,9 +59,11 @@ open class MutableContentRegistry : ContentRegistry {
         type: ContentType<K, V>,
         content: Map<K, V>
     ) {
+        // Источник может быть тем же holder или его представлением.
+        val replacement = content.toMap()
         val holder = access(type)
         holder.clear()
-        holder.putAll(content)
+        holder.putAll(replacement)
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -78,8 +78,21 @@ open class MutableContentRegistry : ContentRegistry {
         types[type]?.entries as? Map<K, V> ?: emptyMap()
 }
 
-class FrozenContentRegistry internal constructor(internal val registry: MutableContentRegistry) : ContentRegistry by registry {
+class FrozenContentRegistry internal constructor(registry: MutableContentRegistry) : ContentRegistry {
+    private val types = registry.holders.associate { it.type to it.frozenCopy() }
+
+    override val holders: Collection<ContentHolder<out Identifiable, out Any>> =
+        Collections.unmodifiableCollection(types.values)
+
+    @Suppress("UNCHECKED_CAST")
+    override fun <K : Identifiable, V : Any> get(type: ContentType<K, V>): Map<K, V> =
+        types[type]?.entries as? Map<K, V> ?: emptyMap()
+
     companion object {
+        private fun <K : Identifiable, V : Any> ContentHolder<K, V>.frozenCopy(): ContentHolder<K, V> =
+            // Фиксируем состав реестра; сами объекты контента сохраняют свою идентичность.
+            ContentHolder(type, Collections.unmodifiableMap(LinkedHashMap(entries)))
+
         fun namespaced(namespaces: Map<NamespaceId, Namespace>): FrozenContentRegistry {
             val registry = MutableContentRegistry()
             namespaces.forEach { (_, namespace) ->

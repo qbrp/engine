@@ -26,8 +26,8 @@ fun PlannedMigration.migrate() {
             ScriptContext.ComponentMigration(value)
         )
         value = when (result) {
-            is ExecutionResult.Failure<Variant> -> throw MigrationException(version, targetVersion, result.error)
-            is ExecutionResult.Success<Variant> -> result.value
+            is ExecutionResult.Failure -> throw MigrationException(version, targetVersion, result.error)
+            is ExecutionResult.Success -> result.value
         }
         version++
     }

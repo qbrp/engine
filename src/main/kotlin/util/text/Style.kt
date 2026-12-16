@@ -1,17 +1,10 @@
 package org.lain.engine.util.text
 
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.descriptors.PrimitiveKind
-import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
-import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
-import java.awt.Color
+import org.lain.engine.util.Color
 
 @Serializable
 data class TextStyle(
-    @Serializable(with = AwtColorSerializer::class)
     val color: Color? = null,
     val bold: Boolean? = null,
     val italic: Boolean? = null,
@@ -44,16 +37,6 @@ data class TextStyle(
     }
 }
 
-object AwtColorSerializer : KSerializer<Color> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("java.awt.Color", PrimitiveKind.INT)
-
-    override fun serialize(encoder: Encoder, value: Color) {
-        encoder.encodeInt(value.rgb)
-    }
-
-    override fun deserialize(decoder: Decoder): Color = Color(decoder.decodeInt(), true)
-}
-
 @Serializable
 sealed class ClickEvent(val type: String) {
     abstract val value: String
@@ -61,6 +44,7 @@ sealed class ClickEvent(val type: String) {
     @Serializable data class RunCommand(override val value: String) : ClickEvent("run_command")
     @Serializable data class SuggestCommand(override val value: String) : ClickEvent("suggest_command")
     @Serializable data class Copy(override val value: String) : ClickEvent("copy")
+    data class Custom(override val value: String) : ClickEvent("custom")
 }
 
 @Serializable

@@ -11,7 +11,7 @@ import org.luaj.vm2.LuaError
 import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
 import org.luaj.vm2.Varargs
-import java.awt.Color
+import org.lain.engine.util.Color
 import java.util.Locale
 
 context(lua: LuaScriptEngine)
@@ -19,9 +19,12 @@ fun ColorUserdataType() = LuaUserdataType<Color> {
     functionSelf2("with_alpha") { self, alpha ->
         Color(self.red, self.green, self.blue, alpha.colorInt("alpha")).luaColor()
     }
-    functionSelf2("with_alpha_f") { self, alpha ->
-        val value = alpha.colorFloat("alpha")
-        Color(self.red, self.green, self.blue, (value * 255f + 0.5f).toInt()).luaColor()
+    // Старое имя сохраняем для уже установленных пользовательских скриптов.
+    for (name in listOf("with_alpha_f", "with_alphaf")) {
+        functionSelf2(name) { self, alpha ->
+            val value = alpha.colorFloat("alpha")
+            Color(self.red, self.green, self.blue, (value * 255f + 0.5f).toInt()).luaColor()
+        }
     }
 
     indexSelf { self, key ->
@@ -40,7 +43,7 @@ context(lua: LuaScriptEngine)
 fun ColorLibrary() = luaTable {
     for (formatting in ChatFormatting.entries) {
         val rgb = formatting.color ?: continue
-        formatting.name.lowercase(Locale.ROOT)(Color(rgb).luaColor())
+        formatting.name.lowercase(Locale.ROOT)(Color(rgb, false).luaColor())
     }
 
     function4("rgb") { red, green, blue, alpha ->
@@ -62,7 +65,7 @@ fun ColorLibrary() = luaTable {
     }
 
     functionV("parse_hex") { strL ->
-        val result = runCatching { Color(Integer.parseInt(strL.arg1().tojstring(), 16)) }
+        val result = runCatching { Color(Integer.parseInt(strL.arg1().tojstring(), 16), false) }
         LuaValue.varargsOf(
             arrayOf(
                 result.getOrNull()?.luaColor() ?: NIL,

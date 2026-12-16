@@ -13,7 +13,6 @@
 ---@field components ComponentTypeSettings[]
 ---@field systems SystemDraft[]
 ---@field sound_events SoundEventDraft[]
----@field progression_animations ProgressionAnimationDraft[]
 ---@field equipment_slots EquipmentSlotDraft[]
 ---@field chat_pipelines ChatPipelineDraft[]
 

@@ -35,6 +35,7 @@ open class LuaScriptEngine(
     var runtimeDependencies: RuntimeDependencies? = null
         private set
     val namespacedStorage get() = dependencies.namespacesStorage
+    val scriptSerialization = LuaScriptSerializerRegistry(this)
     val globals get() = dependencies.globals
     val scriptsPath get() = dependencies.scriptsPath
 
@@ -105,6 +106,7 @@ open class LuaScriptEngine(
         "color"(ColorLibrary())
         "text"(TextLibrary())
         "uuid"(UuidLibrary())
+        "callback_types"(dependencies.callbackTypes.toLuaList { it.id.luaStr() })
     }
 
     override fun loadWorld(world: World) {
@@ -115,9 +117,6 @@ open class LuaScriptEngine(
     open fun setupTables() {
         globals[ENGINE_TABLE] = engineTable
     }
-
-    open fun mapScriptContext(context: ScriptContext): LuaValue =
-        context.toLuaValue()
 
     open fun setup() {
         if (initialized) error("Контекст Lua уже инициализирован")
@@ -134,21 +133,11 @@ open class LuaScriptEngine(
 
     context(context: CompilationContext)
     protected fun runEntrypoint(): LuaValue {
-        return try {
-            val result = globals.loadScript(entrypoint).call(
-                CompilationContextTable(context)
-            )
-            reloadFunction = engineTable["reload_script"].nullable()?.checkfunction()
-            result
-        } catch (e: LuaError) {
-            context.exceptions.abort(
-                CompilationDiagnostic(
-                    severity = CompilationDiagnosticSeverity.FATAL,
-                    message = e.message ?: "Неизвестная ошибка Lua",
-                    phase = CompilationPhase.INSTALL
-                )
-            )
-        }
+        val result = globals.loadScript(entrypoint).call(
+            CompilationContextTable(context)
+        )
+        reloadFunction = engineTable["reload_script"].nullable()?.checkfunction()
+        return result
     }
 
     open fun setupGame(dependencies: RuntimeDependencies) {
@@ -197,7 +186,17 @@ open class LuaScriptEngine(
 
     context(context: CompilationContext)
     override fun compileBuildDraft(): BuildDraft {
-        val buildL = runEntrypoint().checktable()
+        val buildL = try {
+            runEntrypoint().checktable()
+        } catch (e: LuaError) {
+            context.exceptions.abort(
+                CompilationDiagnostic(
+                    severity = CompilationDiagnosticSeverity.FATAL,
+                    message = e.message ?: "Неизвестная ошибка Lua",
+                    phase = CompilationPhase.INSTALL
+                )
+            )
+        }
         val namespaces = buildL.get("namespaces").nullable()?.checktable()
             ?.toList { it.checktable() }
             ?.mapNotNull { namespace ->
@@ -239,6 +238,7 @@ open class LuaScriptEngine(
         val namespacesStorage: CompiledContentsAccess,
         val dataStorage: LuaDataStorage,
         val moduleManager: ModuleManager,
+        val callbackTypes: List<CallbackType<*, *>> = CallbackType.typeList,
         val scriptsPath: String = FileSystem.scripts.path,
     )
 

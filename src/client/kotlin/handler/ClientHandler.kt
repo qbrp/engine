@@ -3,10 +3,8 @@ package org.lain.engine.client.handler
 import org.lain.cyberia.ecs.*
 import org.lain.engine.chat.ChatPipelineId
 import org.lain.engine.chat.MessageId
-import org.lain.engine.chat.ProcessedServiceMessage
 import org.lain.engine.client.ClientPlatform
 import org.lain.engine.client.GameSession
-import org.lain.engine.client.chat.ClientMessage
 import org.lain.engine.client.transport.ClientTransport
 import org.lain.engine.client.transport.sendC2S
 import org.lain.engine.client.render.showServerNotification
@@ -160,8 +158,8 @@ class ClientHandler(
         )
     }
 
-    fun onChatMessageDelete(message: ClientMessage) {
-        SERVERBOUND_DELETE_CHAT_MESSAGE_ENDPOINT.sendC2S(DeleteChatMessagePacket(message.id))
+    fun onChatMessageDelete(id: MessageId) {
+        SERVERBOUND_DELETE_CHAT_MESSAGE_ENDPOINT.sendC2S(DeleteChatMessagePacket(id))
     }
 
     fun onSpeedIntentionUpdate(value: Float) {
@@ -217,25 +215,8 @@ class ClientHandler(
         gameSession.chat.typingPlayers.stop(player)
     }
 
-    fun applyServiceMessage(gameSession: GameSession, message: ProcessedServiceMessage) {
-        val chatManager = gameSession.chat
-//        chat.addMessage(
-//            ClientMessage(
-//                ServiceContent(MiniMessageText(message.text)),
-//                channel,
-//                message.source,
-//                message.mentioned,
-//                message.spied,
-//                message.head,
-//                message.notify,
-//                message.color,
-//                id = message.id,
-//            )
-//        )
-    }
-
-    fun applyDeleteChatMessage(id: MessageId) = with(gameSession!!) {
-        chat.deleteMessage(id)
+    fun applyDeleteChatMessage(id: MessageId, player: PlayerId) {
+        gameSession.chat.deleteMessage(id, player)
     }
 
     fun applyNotification(type: Notification, once: Boolean) {

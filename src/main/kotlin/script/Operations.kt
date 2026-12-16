@@ -15,7 +15,7 @@ import org.lain.engine.world.VoxelPos
 data class Operation(
     val id: OperationId,
     val name: String,
-    val script: Script<ScriptContext.OperationExecution, *>,
+    val script: VoidScript<ScriptContext.OperationExecution>,
     val inputs: List<Input>,
     val actors: List<OperationActor.Type> = OperationActor.Type.entries,
     val permission: String? = null,
@@ -91,7 +91,7 @@ fun SelectionVariants.resolve(
 ): ExecutionResult<List<SelectionEntry>> = when (this) {
     is SelectionVariants.Static -> ExecutionResult.Success(entries)
     is SelectionVariants.Dynamic -> when (val result = script.execute(context)) {
-        is ExecutionResult.Failure -> ExecutionResult.Failure(result.error)
+        is ExecutionResult.Failure -> result
         is ExecutionResult.Success -> runCatching {
             result.value.toSelectionEntries()
         }.fold(
@@ -154,7 +154,7 @@ fun EngineId.toOperationId() = OperationId(this)
 fun Operation.execute(
     ctx: ScriptContext.OperationExecution,
     handler: ServerHandler? = null,
-): ExecutionResult<*> {
+): ExecutionResult<Unit> {
     val result = script.execute(ctx)
     handler?.onPlayerOperation(ctx, this)
     return result

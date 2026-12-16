@@ -3,7 +3,7 @@ package org.lain.engine.player.character
 import kotlinx.coroutines.*
 import kotlinx.serialization.Serializable
 import org.lain.cyberia.ecs.setComponent
-import org.lain.engine.chat.hasPermission
+import org.lain.engine.player.hasPermission
 import org.lain.engine.data.PlayCharacterData
 import org.lain.engine.data.TransactionContext
 import org.lain.engine.data.createTransactionContext
@@ -14,6 +14,8 @@ import org.lain.engine.player.VoiceImage
 import org.lain.engine.player.account.SessionTicketDto
 import org.lain.engine.player.get
 import org.lain.engine.player.require
+import org.lain.engine.script.CallbackType
+import org.lain.engine.script.scriptContext
 import org.lain.engine.server.EngineServer
 import org.lain.engine.world.Location
 import org.lain.engine.world.location
@@ -195,6 +197,8 @@ class CharacterManager(
                 platform.openInventory(player, it)
             }
             player.require<UsedCharacters>().characters += id
+            // Обработчик видит зафиксированные компоненты персонажа и восстановленный инвентарь.
+            server.callbacks.of(CallbackType.CHARACTER_LOAD)?.execute(player.scriptContext)
         }
     }
 }

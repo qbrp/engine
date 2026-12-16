@@ -15,6 +15,22 @@ base {
 }
 
 repositories {
+    exclusiveContent {
+        forRepository {
+            maven("https://maven.izzel.io/releases")
+        }
+        filter {
+            includeGroup("icyllis.modernui")
+        }
+    }
+    exclusiveContent {
+        forRepository {
+            mavenCentral()
+        }
+        filter {
+            includeGroup("dev.icyllis")
+        }
+    }
     maven {
         name = "GitHubPackages"
         url = uri("https://maven.pkg.github.com/qbrp/cyberia")
@@ -91,6 +107,9 @@ dependencies {
     }
     modCompileOnly(libs.bundles.compat)
 
+    implementation(libs.modern.ui.core)
+    modImplementation(libs.modern.ui.fabric)
+
     shaded(libs.cyberia.ecs.api)
     shaded(libs.protobuf)
 
@@ -105,6 +124,7 @@ dependencies {
     compileOnly(libs.credential.secure.storage)
     modImplementation("org.lain.cyberia:fabric:1.19")
     testImplementation(libs.fabric.loader.junit)
+    testImplementation(libs.jimfs)
 }
 
 tasks.test {

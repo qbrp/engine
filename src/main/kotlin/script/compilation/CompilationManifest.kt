@@ -35,7 +35,6 @@ data class CompilationManifestNamespace(
     val id: String,
     val items: List<String>,
     val sounds: List<String>,
-    @SerialName("progression_animations") val progressionAnimations: List<String>,
     val scripts: List<String>,
     val components: List<String>,
     val operations: List<String>,
@@ -123,7 +122,7 @@ fun compilationManifestOf(
             .sortedWith(
                 compareBy(
                     { it.value.namespace.value },
-                    { it.key.config.name },
+                    { it.key.config.fileName.toString() },
                 )
             )
             .map { (_, module) ->
@@ -143,7 +142,6 @@ fun compilationManifestOf(
                     id = namespaceId.value,
                     items = namespace[ContentType.ITEM_PREFABS].keys.sortedEngineIds(),
                     sounds = namespace[ContentType.SOUND_EVENTS].keys.sortedEngineIds(),
-                    progressionAnimations = namespace[ContentType.PROGRESSION_ANIMATIONS].keys.sortedEngineIds(),
                     scripts = namespace[ContentType.SCRIPTS].keys.sortedEngineIds(),
                     components = namespace[ContentType.COMPONENTS].keys.sortedEngineIds(),
                     operations = namespace[ContentType.OPERATIONS].keys.sortedEngineIds(),

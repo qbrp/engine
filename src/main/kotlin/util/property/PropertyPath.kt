@@ -10,6 +10,7 @@ data class PropertyPath(val segments: List<Segment>) {
     sealed interface Segment {
         data class Field(val name: String) : Segment
         data class Index(val index: Int) : Segment
+        data class Element(val value: Any?) : Segment
         data class EntryKey(val key: Any?) : Segment
         data class EntryValue(val key: Any?) : Segment
     }
@@ -32,9 +33,11 @@ data class PropertyPathDto(val segments: List<Segment>) {
         @Serializable
         data class Index(val index: Int) : Segment
         @Serializable
-        data class EntryKey(val key: PropertyValue? = null) : Segment
+        data class Element(val key: PropertyValue? = null) : Segment
         @Serializable
-        data class EntryValue(val key: PropertyValue? = null) : Segment
+        data class EntryKey(val index: Int) : Segment
+        @Serializable
+        data class EntryValue(val index: Int) : Segment
     }
 }
 
@@ -52,13 +55,13 @@ data class PropertyLocation(
         dto.withSegment(PropertyPathDto.Segment.Index(index)),
     )
 
-    fun entryKey(liveKey: Any?, propertyKey: PropertyValue?) = PropertyLocation(
+    fun entryKey(liveKey: Any?, index: Int) = PropertyLocation(
         live.withSegment(PropertyPath.Segment.EntryKey(liveKey)),
-        dto.withSegment(PropertyPathDto.Segment.EntryKey(propertyKey)),
+        dto.withSegment(PropertyPathDto.Segment.EntryKey(index)),
     )
 
-    fun entryValue(liveKey: Any?, propertyKey: PropertyValue?) = PropertyLocation(
+    fun entryValue(liveKey: Any?, index: Int) = PropertyLocation(
         live.withSegment(PropertyPath.Segment.EntryValue(liveKey)),
-        dto.withSegment(PropertyPathDto.Segment.EntryValue(propertyKey)),
+        dto.withSegment(PropertyPathDto.Segment.EntryValue(index)),
     )
 }

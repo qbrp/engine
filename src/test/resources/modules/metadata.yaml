@@ -1,0 +1,7 @@
+namespace: alpha
+namespaces: [shared]
+depends:
+  - beta
+imports:
+  tools: beta
+future_option: ignored

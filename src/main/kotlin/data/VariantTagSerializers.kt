@@ -11,12 +11,12 @@ import org.lain.engine.util.TypedHashMap
 import org.lain.engine.util.TypedKey
 import org.lain.engine.util.math.ImmutableEVec3
 import org.lain.engine.util.math.ImmutableVec2
-import org.lain.engine.util.text.AwtColorSerializer
+import org.lain.engine.util.ColorSerializer
 import org.lain.engine.util.text.ClickEvent
 import org.lain.engine.util.text.HoverEvent
 import org.lain.engine.util.text.TextNode
 import org.lain.engine.util.text.TextStyle
-import java.awt.Color
+import org.lain.engine.util.Color
 import org.lain.engine.util.text.Fragment
 import org.lain.engine.util.text.Literal
 import java.time.Instant
@@ -42,10 +42,15 @@ object VariantTagSerializerRegistry {
         alias<Literal>("text_node")
         register<TextStyle>("text_style")
         register<ClickEvent>("click_event")
+        alias<ClickEvent.Copy>("click_event")
+        alias<ClickEvent.OpenUrl>("click_event")
+        alias<ClickEvent.SuggestCommand>("click_event")
+        alias<ClickEvent.RunCommand>("click_event")
         register<HoverEvent>("hover_event")
+        alias<HoverEvent.ShowText>("hover_event")
         register<EngineId>("id")
         register<EntityId>("entity_id")
-        register("color", Color::class, AwtColorSerializer)
+        register("color", Color::class, ColorSerializer)
         register("instant", Instant::class, InstantSerializer)
     }
 

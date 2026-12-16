@@ -51,7 +51,7 @@ data class ScriptSystem(
     val id: ScriptSystemId,
     val query: List<ScriptSystemComponentAccess>,
     val side: SystemSide,
-    val entityHandleScript: Script<ScriptContext.SystemEntityHandle, *>,
+    val entityHandleScript: VoidScript<ScriptContext.SystemEntityHandle>,
 ) {
     val componentTypes = query.map { it.componentType }
 }

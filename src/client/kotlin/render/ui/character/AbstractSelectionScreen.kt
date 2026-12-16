@@ -173,7 +173,6 @@ abstract class AbstractSelectionScreen<T>(
 
     private fun renderFadeInBackground(guiGraphics: GuiGraphics, background: TextureTarget, opacity: Float) {
         guiGraphics.flush()
-        // Blend the original scene over the screen to fade opaque entities with the UI.
         minecraft?.mainRenderTarget?.blendFrom(background, opacity)
     }
 

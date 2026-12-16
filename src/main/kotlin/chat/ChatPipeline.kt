@@ -6,8 +6,7 @@ import org.lain.engine.player.EnginePlayer
 import org.lain.engine.player.require
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.Identifiable
-import org.lain.engine.util.text.AwtColorSerializer
-import java.awt.Color
+import org.lain.engine.util.Color
 
 @JvmInline
 @Serializable
@@ -21,7 +20,6 @@ value class ChatPipelineId(val value: EngineId) : Identifiable {
 data class ChatPipeline(
     val id: ChatPipelineId,
     val name: String,
-    @Serializable(with = AwtColorSerializer::class)
     val color: Color,
     val indicatorRange: Int?,
     val default: Boolean,

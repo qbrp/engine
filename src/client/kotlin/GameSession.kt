@@ -16,6 +16,7 @@ import org.lain.engine.client.render.player.extractPlayerRenderState
 import org.lain.engine.client.render.player.snapshotCharacterRenderState
 import org.lain.engine.client.render.scene.RenderScene
 import org.lain.engine.client.render.ui.TransformationEdit
+import org.lain.engine.client.render.ui.hud.SpatialCaptions
 import org.lain.engine.client.render.world.extractEntityGizmos
 import org.lain.engine.client.script.ClientLuaScriptEngine
 import org.lain.engine.client.script.ClientCallbacks
@@ -63,7 +64,6 @@ class GameSession(
     val buildCompilationSettings: BuildCompilationSettings,
     val joinType: GameSessionJoinFlow.JoinType,
     var serverPlayState: ServerPlayState,
-    val packetReceiver: SessionPacketReceiver,
     val hintState: ClientHintState = ClientHintState(),
 ) : EngineSimulation.SimulationTickExtension, EngineSimulation.Settings {
     private val systems: ClientPlatform.TickExtension = client.platform.tickExtension
@@ -71,6 +71,7 @@ class GameSession(
     val playerStorage = PlayerStorage()
     val handler = ClientHandler(this, transport)
     var inventoryTab: InventoryTab = build.inventoryTab
+    val spatialCaptions = SpatialCaptions(client.renderer, client.options)
 
     val simulation = EngineSimulation(
         isClient = true,
@@ -210,7 +211,7 @@ class GameSession(
         }
     }
 
-    override fun World.tickDaraPreparation() = with(systems) {
+    override fun World.tickDataPreparation() = with(systems) {
         tickDataPrepareBeforeReplication()
         dataPrepareTaskExecutor.flush()
         tickDataPrepareAfterReplication()

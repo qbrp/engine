@@ -6,7 +6,7 @@ import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
 import net.kyori.adventure.text.minimessage.tag.standard.StandardTags
-import java.awt.Color
+import org.lain.engine.util.Color
 import net.kyori.adventure.text.event.ClickEvent as AdventureClickEvent
 import net.kyori.adventure.text.event.HoverEvent as AdventureHoverEvent
 import net.kyori.adventure.text.format.Style as AdventureStyle
@@ -50,7 +50,7 @@ private fun Component.toTextNode(): TextNode {
 }
 
 private fun AdventureStyle.toTextStyle() = TextStyle(
-    color = color()?.let { Color(it.value()) },
+    color = color()?.let { Color(it.value(), false) },
     bold = decoration(TextDecoration.BOLD).toBooleanOrNull(),
     italic = decoration(TextDecoration.ITALIC).toBooleanOrNull(),
     underlined = decoration(TextDecoration.UNDERLINED).toBooleanOrNull(),

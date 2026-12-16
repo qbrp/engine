@@ -11,6 +11,7 @@ import org.lain.engine.client.render.showSpyNotification
 import org.lain.engine.client.render.showTrackMessageTypingNotification
 import org.lain.engine.client.render.ui.chat.ChatField
 import org.lain.engine.client.render.ui.chat.ChatState
+import org.lain.engine.player.PlayerId
 import org.lain.engine.util.text.Literal
 
 class ClientChat(
@@ -20,7 +21,7 @@ class ClientChat(
     val client: EngineClient
         get() = gameSession.client
 
-    var defaultPipeline = pipelines.values.firstOrNull { it.default } ?: error("Default chat pipeline not stated")
+    var defaultPipeline = pipelines.values.firstOrNull { it.default } ?: error("Default chatLegacy pipeline not stated")
         private set
     var pipeline: ChatPipeline = defaultPipeline
 
@@ -144,12 +145,22 @@ class ClientChat(
     fun deleteMessage(id: MessageId): ClientMessage? {
         val toDelete = messagesMap[id] ?: return null
         if (toDelete.player == gameSession.mainPlayer.id) {
-            deleteSelfMessage(toDelete)
+            gameSession.handler.onChatMessageDelete(id)
         }
+        return removeMessage(toDelete)
+    }
+
+    fun deleteMessage(id: MessageId, player: PlayerId): ClientMessage? {
+        val toDelete = messagesMap[id]?.takeIf { it.player == player } ?: return null
+        return removeMessage(toDelete)
+    }
+
+    private fun removeMessage(message: ClientMessage): ClientMessage {
+        val id = message.id
         messagesMap.remove(id)
         messages.removeIf { it.id == id }
         hud.removeMessage(id)
-        return toDelete
+        return message
     }
 
     fun getMessage(id: MessageId): ClientMessage? = messagesMap[id]
@@ -158,10 +169,6 @@ class ClientChat(
         messagesMap.clear()
         messages.clear()
         hud.clearMessages()
-    }
-
-    private fun deleteSelfMessage(message: ClientMessage) {
-        gameSession.handler.onChatMessageDelete(message)
     }
 
     fun updateOptions() {

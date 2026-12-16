@@ -8,7 +8,7 @@
 ---@field audio AudioLibrary
 ---@field texture TextureLibrary
 ---@field main_player Player
----@field chat Chat
+---@field chatLegacy Chat
 ---@field voice_blip fun(syllables: Syllable[], properties: VoiceProperties, start: integer): VoiceBlip
 game_session = {}
 

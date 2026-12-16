@@ -13,7 +13,7 @@ import org.lain.engine.util.math.ImmutableEVec3
 import org.lain.engine.util.math.snapshot
 import org.lain.engine.world.Location
 import org.lain.engine.world.World
-import java.awt.Color
+import org.lain.engine.util.Color
 
 data class EntityGizmo(
     val sourceEntity: EntityId,

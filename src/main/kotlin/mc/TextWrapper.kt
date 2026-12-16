@@ -1,6 +1,7 @@
 package org.lain.engine.mc
 
 import net.kyori.adventure.platform.fabric.impl.NonWrappingComponentSerializer
+import net.kyori.adventure.text.TextComponent
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentContents
@@ -23,8 +24,9 @@ private fun TextStyle.minecraft(): Style {
             is ClickEvent.RunCommand -> MinecraftClickEvent.Action.RUN_COMMAND
             is ClickEvent.SuggestCommand -> MinecraftClickEvent.Action.SUGGEST_COMMAND
             is ClickEvent.Copy -> MinecraftClickEvent.Action.COPY_TO_CLIPBOARD
+            else -> null
         }
-        MinecraftClickEvent(action, event.value)
+        action?.let { MinecraftClickEvent(it, event.value) }
     }
     val minecraftHoverEvent = hoverEvent?.let { event ->
         when (event) {

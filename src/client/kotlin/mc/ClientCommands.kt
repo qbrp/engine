@@ -25,9 +25,29 @@ import org.lain.engine.world.LightBehaviour
 import org.lain.engine.world.LightSource
 import org.lain.engine.world.Luminance
 import org.luaj.vm2.LuaError
+import org.lain.engine.util.text.parseTextNode
+import org.lain.engine.util.math.MutableEVec3
 
 fun registerClientEngineCommands(engineClient: EngineClient) {
     ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
+        dispatcher.register(
+            ClientCommandManager.literal("spatialcaption")
+                .then(ClientCommandManager.argument("text", StringArgumentType.greedyString())
+                    .executes { ctx ->
+                        val session = engineClient.gameSession ?: return@executes 0
+                        val hit = ctx.source.client.blockHitResult
+                        if (hit == null || hit.type != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                            ctx.source.sendError(literalText("Посмотрите на блок."))
+                            return@executes 0
+                        }
+                        val block = hit.blockPos
+                        session.spatialCaptions.addText(
+                            MutableEVec3(block.x + 0.5f, block.y + 1f, block.z + 0.5f),
+                            StringArgumentType.getString(ctx, "text").parseTextNode()
+                        )
+                        1
+                    })
+        )
         dispatcher.register(
             ClientCommandManager.literal("edclient")
                 .then(

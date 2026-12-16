@@ -27,6 +27,10 @@ fun connectDatabase(server: MinecraftServer): Database {
 
 fun connectDatabase(path: String): Database {
     val database = Database.connect("jdbc:sqlite:$path/engine.db")
+    return initializeDatabase(database)
+}
+
+internal fun initializeDatabase(database: Database): Database {
     try {
         transaction(database) {
             val characterColumns = exec("""PRAGMA table_info("${CharactersTable.tableName}")""") { rows ->
@@ -275,7 +279,7 @@ suspend fun Database.loadEntity(id: PersistentId): EntityPersistentRecord? {
             .map {
                 RelationPersistentRecord(
                     EngineId(it[RelationsTable.id]).toRelationTypeId(),
-                    Uuid.from(it[RelationsTable.child])
+                    PersistentId(it[RelationsTable.child])
                 )
             }
 

@@ -28,17 +28,15 @@ fun ServerHandler.registerEndpoints() {
     SERVERBOUND_CHAT_INPUT_ENDPOINT.registerReceiver { ctx ->
         onChatInput(ctx.sender, text, pipeline)
     }
+    SERVERBOUND_DELETE_CHAT_MESSAGE_ENDPOINT.registerReceiver { ctx ->
+        // Автор удаления определяется соединением, а не содержимым пакета.
+        onChatMessageDelete(ctx.sender, message)
+    }
     SERVERBOUND_DEVELOPER_MODE_PACKET.registerReceiver { ctx ->
         onDeveloperModeEnabled(
             ctx.sender,
             status.enabled,
             status.acoustic
-        )
-    }
-    SERVERBOUND_DELETE_CHAT_MESSAGE_ENDPOINT.registerReceiver { ctx ->
-        onChatMessageDelete(
-            ctx.sender,
-            message
         )
     }
     SERVERBOUND_CURSOR_ITEM_ENDPOINT.registerReceiver { ctx ->

@@ -24,7 +24,7 @@ import org.lain.engine.client.render.ui.fill
 import org.lain.engine.client.util.ChatOptions
 import org.lain.engine.util.math.lerp
 import org.lwjgl.glfw.GLFW
-import java.awt.Color
+import org.lain.engine.util.Color
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor

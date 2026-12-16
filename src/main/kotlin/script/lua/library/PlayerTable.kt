@@ -1,6 +1,6 @@
 package org.lain.engine.script.lua.library
 
-import org.lain.engine.chat.hasPermission
+import org.lain.engine.player.hasPermission
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.player.displayNameString
 import org.lain.engine.player.narration

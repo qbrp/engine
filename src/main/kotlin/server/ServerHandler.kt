@@ -224,7 +224,7 @@ class ServerHandler(
                     if (hasPermission("blockhint.set")) {
                         world.singleBlockVoxelEvent(pos, VoxelUpdate.AddHint(action.text))
                     } else {
-                        onServerNotification(this, Notification.BLOCKHINT_PERMISSION, false)
+                        sendNotification(this, Notification.BLOCKHINT_PERMISSION, false)
                     }
                 }
 
@@ -237,7 +237,7 @@ class ServerHandler(
                         }
                         world.singleBlockVoxelEvent(pos, VoxelUpdate.RemoveHint(action.index))
                     } else {
-                        onServerNotification(this, Notification.BLOCKHINT_PERMISSION, false)
+                        sendNotification(this, Notification.BLOCKHINT_PERMISSION, false)
                     }
                 }
             }
@@ -342,14 +342,11 @@ class ServerHandler(
         }
 
     internal fun onChatMessageDelete(by: PlayerId, messageId: MessageId) {
-        val player = playerStorage.get(by) ?: return
-        val message = engineServer.chat.history[messageId]?.takeIf { it.author == by } ?: return
-        val packet = DeleteChatMessagePacket(messageId)
-        playerStorage.all.forEach {
-            if (it.id == player.id) return@forEach
-            CLIENTBOUND_DELETE_CHAT_MESSAGE_ENDPOINT.sendS2C(packet, it.id)
+        if (playerStorage.get(by) == null) return
+        val packet = DeleteChatMessagePacket(messageId, by)
+        playerStorage.all.forEach { player ->
+            if (player.id != by) CLIENTBOUND_DELETE_CHAT_MESSAGE_ENDPOINT.sendS2C(packet, player.id)
         }
-        CHAT_LOGGER.info("Удалено сообщение игроком ${player.id}: ${message.content}")
     }
 
     fun processHandlerTasks() {
@@ -403,14 +400,6 @@ class ServerHandler(
         CLIENTBOUND_SCRIPT_RECOMPILE_ENDPOINT.broadcast(ScriptsRecompileEndpoint(script))
     }
 
-    fun deliverServiceMessage(player: MessageSource.Player, message: ProcessedServiceMessage) {
-        CLIENTBOUND_CHAT_MESSAGE_ENDPOINT
-            .sendS2C(
-                OutcomingChatMessagePacket(message),
-                player.id
-            )
-    }
-
     fun onEntityDebugSnapshot(player: EnginePlayer, persistentId: PersistentId, data: EntityInspectionSnapshotDto) {
         CLIENTBOUND_ENTITY_DEBUG_DATA_ENDPOINT.sendS2C(
             EntityDebugDataPacket(persistentId, data),
@@ -425,7 +414,11 @@ class ServerHandler(
         )
     }
 
-    fun onServerNotification(player: EnginePlayer, notification: Notification, once: Boolean) {
+    fun sendNotification(player: PlayerId, notification: Notification, once: Boolean = false) {
+        engineServer.playerStorage.get(player)?.let { sendNotification(it, notification, once) }
+    }
+
+    fun sendNotification(player: EnginePlayer, notification: Notification, once: Boolean = false) {
         CLIENTBOUND_PLAYER_NOTIFICATION_ENDPOINT
             .sendS2C(
                 PlayerNotificationPacket(
@@ -456,10 +449,6 @@ class ServerHandler(
 
     fun onChunkDropped(player: PlayerId, chunkPos: EngineChunkPos) = playerStorage.get(player)?.let {
         it.require<PlayerReplicationState>().sentChunks -= chunkPos
-    }
-
-    fun onServerNotification(player: PlayerId, notification: Notification, once: Boolean) {
-        engineServer.playerStorage.get(player)?.let { onServerNotification(it, notification, once) }
     }
 
     fun onPlayerInstantiation(

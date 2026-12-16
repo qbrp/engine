@@ -19,7 +19,7 @@ import org.luaj.vm2.LuaInteger
 import org.luaj.vm2.LuaNumber
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
-import java.awt.Color
+import org.lain.engine.util.Color
 import java.time.Instant
 
 // Типы данных
@@ -101,6 +101,8 @@ fun <T> LuaTable.toList(valueTransform: (LuaValue) -> T): List<T> {
     }
     return list
 }
+
+fun LuaTable.toStringList() = toList { elem -> elem.checkjstring() }
 
 /// Any
 

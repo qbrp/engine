@@ -64,6 +64,7 @@ fun Any?.propertyEditNode(
         }
 
         is List<*> -> JvmListPropertyBinding(this, declaredType?.collectionTypeArgumentOrNull())
+        //TODO: сделать JvmSetBinding
         null -> error("Cannot descend into null")
         else -> JvmObjectPropertyBinding(this)
     }

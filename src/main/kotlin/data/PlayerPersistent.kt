@@ -61,7 +61,6 @@ data class PersistentPlayerData(
     @SerialName("custom_name") val customName: CustomNamePersistentData?,
     @SerialName("speed_intention") val speedIntention: Float,
     val stamina: Float,
-    @SerialName("chat_heads") val chatHeads: Boolean = true,
     val appliedCharacter: ServerCharacterId? = null,
     @SerialName("usedCharacters") val usedCharactersLegacy: Set<BackendCharacterId> = emptySet(),
     @SerialName("used_characters") val usedCharacters: Set<OwnedCharacterId> = emptySet(),
@@ -98,7 +97,7 @@ data class PlayCharacterData(
 )
 
 fun OwnedCharacterId.databasePersistentId(): PersistentId {
-    return CustomPersistentId(stringRepresentation())
+    return PersistentId(stringRepresentation())
 }
 
 context(world: World)
@@ -115,7 +114,6 @@ fun EnginePlayer.snapshotPersistent(): PersistentPlayerSnapshot = with(world) {
             customName = customName?.toPersistentData(),
             speedIntention = movementStatus.intention,
             stamina = movementStatus.stamina,
-            chatHeads = chatHeadsEnabled,
             appliedCharacter = get<AppliedCharacter>()?.id?.character,
             usedCharacters = get<UsedCharacters>()?.characters.orEmpty(),
         ),

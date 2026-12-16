@@ -3,6 +3,7 @@ package org.lain.engine.server
 enum class Notification {
     INVALID_SOURCE_POS,
     ACOUSTIC_ERROR,
+    CHAT_ERROR,
     COMPILATION_ERROR,
     FREECAM,
     SURVIVAL_GAMEMODE,

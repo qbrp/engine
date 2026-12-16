@@ -30,7 +30,7 @@ fun World.tickPlayerInterestsSystem(
 ) {
     val world = this
     val squaredSynchronizationRadius = synchronizationRadius * synchronizationRadius
-    iterate<PlayerComponent, Interests, Location>() { _, (player), interests, location ->
+    iterate<PlayerComponent, Interests, Location> { _, (player), interests, location ->
         val position = location.position
         val playersInRadius = filterNearestPlayers(world, position, synchronizationRadius, players)
             .filterTo(mutableSetOf()) { it != player }

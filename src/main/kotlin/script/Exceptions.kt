@@ -14,9 +14,9 @@ object ScriptExceptionHandler {
     data class Signature(val kclass: KClass<out Throwable>, val message: String?, val stackrace: List<String>)
     data class LogState(var summaryTime: Timestamp, var count: Int)
 
-    private val STACKTRACE_FINGERPRINT_SIZE = 7
-    private val SUMMARY_LOG_TIMEOUT = 5000
-    private val ERROR_LOG_TIMEOUT = 10000
+    private const val STACKTRACE_FINGERPRINT_SIZE = 7
+    private const val SUMMARY_LOG_TIMEOUT = 5000
+    private const val ERROR_LOG_TIMEOUT = 10000
     private val loggedErrors = HashMap<Signature, LogState>()
     private val lock = Any()
 
@@ -38,20 +38,20 @@ object ScriptExceptionHandler {
             errorLogState.count += 1
             if (timeElapsed <= ERROR_LOG_TIMEOUT) doFullLog = false
             if (timeElapsed >= SUMMARY_LOG_TIMEOUT) {
-                val errorString = e.message?.let { "Ошибка $it" } ?: "Неизвестная ошибка"
                 val dateTime =
                     DateTimeFormatter.ofPattern("HH:mm:ss")
                         .withZone(ZoneId.systemDefault())
                         .format(Instant.ofEpochMilli(errorLogState.summaryTime.timeMillis))
                 val count = errorLogState.count
+                val errorString = e.message?.let { "Ошибка выполнения скрипта повторилась $count раз с момента $dateTime:\n$it" } ?: "Неизвестная ошибка"
                 errorLogState.summaryTime = Timestamp()
-                ScriptEngine.LOGGER.error("$errorString повторилась $count раз с момента $dateTime")
+                ScriptEngine.LOGGER.error(errorString)
             }
         }
 
         if (doFullLog) {
             loggedErrors[signature] = LogState(Timestamp(), 1)
-            ScriptEngine.LOGGER.error("Ошибка выполнения скрипта ${error.script}", e)
+            ScriptEngine.LOGGER.error("Ошибка выполнения скрипта ${error.script}:\n${e.message}")
         }
     }
 

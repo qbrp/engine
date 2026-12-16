@@ -1,5 +1,8 @@
 package org.lain.engine.client.render
 
+import net.minecraft.resources.ResourceLocation
+import org.lain.engine.mc.engineId
+
 //32x32
 val QUESTION = EngineSprite("textures/icon/question.png", 32)
 val EXCLAMATION = EngineSprite("textures/icon/exclamation.png", 32)
@@ -14,13 +17,15 @@ val MAP = EngineSprite("textures/icon/map.png", 32)
 val EXCLAMATION_RED = EngineSprite("textures/icon/exclamation_red.png", 16)
 val MENTION = EngineSprite("textures/icon/mention.png", 16)
 
-data class EngineSprite(
-    val path: String,
+class EngineSprite(
+    path: String,
     val resolution: Int,
     val v1: Float = 0f,
     val u1: Float = 0f,
     val v2: Float = 1f,
     val u2: Float = 1f,
-)
+) {
+    val path: ResourceLocation = engineId(path)
+}
 
 data class Rect2(val x1: Float, val y1: Float, val x2: Float, val y2: Float)

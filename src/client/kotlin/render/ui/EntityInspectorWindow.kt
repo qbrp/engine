@@ -9,6 +9,7 @@ import org.lain.engine.client.script.EntityInspection
 import org.lain.engine.script.ComponentInspectionResult
 import org.lain.engine.script.EntityInspectionSnapshotDto
 import org.lain.engine.script.CompiledContentsAccess
+import org.lain.engine.script.ComponentInspectionSnapshot
 import org.lain.engine.script.ScriptComponentType
 import org.lain.engine.util.ecs.EngineComponentType
 import org.lain.engine.util.ecs.lookupComponentType
@@ -46,33 +47,38 @@ class EntityInspectorWindow(
     }
 
     fun onDataUpdated(data: EntityInspectionSnapshotDto) {
-        data.components.sortedBy { it.type }.forEach { component ->
-            val result = component.data
-            val type = component.type
+        data.components
+            .sortedWith(
+                compareByDescending<ComponentInspectionSnapshot> { it.isScript }
+                    .thenBy { it.type }
+            )
+            .forEach { component ->
+                val result = component.data
+                val type = component.type
 
-            when (result) {
-                is ComponentInspectionResult.Error -> components[type] = Error(result.message)
-                is ComponentInspectionResult.Value -> {
-                    val item = (components[type] as? Component)
-                        ?: run {
-                            Component(
-                                PropertyEditor(
-                                    type,
-                                    result.root,
-                                    result.tree,
-                                    shortNumberFormatting,
-                                    showTypes,
-                                    expandAll.get()
-                                ) { property, edit ->
-                                    inspection.editValue(type, property.path, edit)
-                                }
-                            )
-                                .also { components[type] = it }
-                        }
-                    item.editor.update(result.root, result.tree)
+                when (result) {
+                    is ComponentInspectionResult.Error -> components[type] = Error(result.message)
+                    is ComponentInspectionResult.Value -> {
+                        val item = (components[type] as? Component)
+                            ?: run {
+                                Component(
+                                    PropertyEditor(
+                                        type,
+                                        result.root,
+                                        result.tree,
+                                        shortNumberFormatting,
+                                        showTypes,
+                                        expandAll.get()
+                                    ) { property, edit ->
+                                        inspection.editValue(type, property.path, edit)
+                                    }
+                                )
+                                    .also { components[type] = it }
+                            }
+                        item.editor.update(result.root, result.tree)
+                    }
                 }
             }
-        }
     }
 
     override fun render() {
@@ -105,7 +111,8 @@ class EntityInspectorWindow(
         ImGui.textWrapped("Изменение данных некоторых компонентов может повлечь за собой неккоректную работу Engine")
         ImGui.separator()
         ImGuiUtil.child("Компоненты") {
-            val flags = ImGuiTableFlags.Resizable or ImGuiTableFlags.RowBg or ImGuiTableFlags.BordersInnerV or ImGuiTableFlags.SizingStretchProp
+            val flags =
+                ImGuiTableFlags.Resizable or ImGuiTableFlags.RowBg or ImGuiTableFlags.BordersInnerV or ImGuiTableFlags.SizingStretchProp
             val columnsCount = if (showTypes.get()) 3 else 2
 
             if (ImGui.beginTable("voice", columnsCount, flags)) {

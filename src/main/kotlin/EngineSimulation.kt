@@ -63,7 +63,7 @@ class EngineSimulation(
         val phases = scriptSystemDispatcher.phases
 
         // Фаза подготовки данных
-        tickDaraPreparation()
+        tickDataPreparation()
         tickItemOwnershipSystem()
         tickInteractorLocations()
         tickPlayerHandSystem()
@@ -149,7 +149,7 @@ class EngineSimulation(
     }
 
     interface SimulationTickExtension {
-        fun World.tickDaraPreparation() {}
+        fun World.tickDataPreparation() {}
         fun World.beforeInteractions() {}
         fun World.afterInput() {}
         fun World.afterInteractions() {}

@@ -43,7 +43,7 @@ class ItemLoader(
         itemLoadContext: ItemLoadContext,
         transactionContext: TransactionContext,
     ): EngineItem {
-        require(uuid is Uuid)
+        Uuid.from(uuid.value)
         return withContext(Dispatchers.IO) {
             val diagnosticContext = itemLoadContext.logContext()
             try {

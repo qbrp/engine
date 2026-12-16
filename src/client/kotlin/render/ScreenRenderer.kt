@@ -4,7 +4,8 @@ import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.network.chat.Component
 import net.minecraft.util.CommonColors
-import org.lain.cyberia.ecs.getComponent
+import org.joml.Matrix4d
+import org.joml.Matrix4f
 import org.lain.cyberia.ecs.iterate
 import org.lain.engine.client.EngineClient
 import org.lain.engine.client.GameSession
@@ -12,34 +13,35 @@ import org.lain.engine.client.chat.tickVoiceBlipPlaybackSystem
 import org.lain.engine.client.control.PhotoModeGuide
 import org.lain.engine.client.mc.MinecraftClient
 import org.lain.engine.client.render.ui.ColorMc
-import org.lain.engine.client.render.ui.InteractionProgressionRenderState
 import org.lain.engine.client.render.ui.hud.MovementStatusRenderState
 import org.lain.engine.client.render.ui.hud.NarrationMessageRenderState
 import org.lain.engine.client.render.ui.hud.LittleNotificationsRenderManager
 import org.lain.engine.client.render.ui.hud.renderMovementStatus
 import org.lain.engine.client.render.ui.hud.renderNarrations
-import org.lain.engine.client.render.ui.renderInteractionProgression
 import org.lain.engine.client.render.world.BlockHintInspectionRenderState
 import org.lain.engine.player.NarrationEvent
-import org.lain.engine.player.interaction.Progression
 import org.lain.engine.util.math.lerp
 import kotlin.math.pow
 
 class ScreenRenderer(private val client: EngineClient) {
     private val gameSession
         get() = client.gameSession
-    private val window = client.window
     private var ticks = 0
+    val camera = client.camera
+    val window = client.window
     var hudHidden = false
     var isFirstPerson = false
     val littleNotificationsRenderer = LittleNotificationsRenderManager(window)
     val narrations = mutableListOf<NarrationMessageRenderState>()
-    val interactionProgression = InteractionProgressionRenderState(0f)
     val movementStatus = MovementStatusRenderState()
     var chatOpen = false
     var blockHintInspectionRenderState: BlockHintInspectionRenderState? = null
     var zoom: Float = 1f
         private set
+    var projectionMatrix: Matrix4f = Matrix4f()
+        internal set
+    var viewMatrix: Matrix4f = Matrix4f()
+        internal set
     private var photoModeCaption = PhotoModeCaption(Component.empty(), 0f)
 
     fun emitPhotoModeOnCaption(value: Boolean) {
@@ -80,22 +82,16 @@ class ScreenRenderer(private val client: EngineClient) {
         val gameSession = gameSession
         if (gameSession != null) {
             gameSession.world.tickVoiceBlipPlaybackSystem(dt)
-            val mainPlayer = gameSession.mainPlayer
             val targetZoom = gameSession.photoMode?.zoom ?: 1f
             zoom = lerp(zoom, targetZoom, 0.02f.pow(dt))
             if (!hudHidden) {
                 renderNarrations(context, narrations, dt)
-                renderInteractionProgression(
-                    context,
-                    interactionProgression,
-                    with(mainPlayer.world) { mainPlayer.entity.getComponent<Progression>() },
-                    dt
-                )
             }
             if (!hudHidden || gameSession.guide.mode is PhotoModeGuide) {
                 littleNotificationsRenderer.render(context)
             }
             gameSession.guide.tick()
+            gameSession.spatialCaptions.render(context, dt)
             renderMovementStatus(
                 context,
                 movementStatus,

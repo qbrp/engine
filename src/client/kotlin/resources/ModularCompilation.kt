@@ -18,7 +18,7 @@ fun Modules.compileAssets(): Assets {
     val textures = mutableMapOf<String, MutableMap<EngineId, Asset>>()
 
     locationed.forEach { (location, module) ->
-        val catalog = AssetCatalog(location.directory.toSourceFile(), module)
+        val catalog = AssetCatalog(location.directory.toFile().toSourceFile(), module)
         val spriteAtlasRules = catalog.spriteAtlases
 
         fun textureAtlasList(atlas: String) = textures.getOrPut(atlas) { mutableMapOf() }

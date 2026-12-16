@@ -8,7 +8,7 @@ class NamespaceDraft : MutableContentRegistry()
 data class ScriptSystemDraft(
     val queryComponents: List<EngineId>,
     val side: SystemSide,
-    val entityHandleScript: Script<ScriptContext.SystemEntityHandle, *>,
+    val entityHandleScript: VoidScript<ScriptContext.SystemEntityHandle>,
 ) {
     companion object {
         val CONTENT_TYPE = ContentType<ScriptSystemId, ScriptSystemDraft>(

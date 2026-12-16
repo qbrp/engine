@@ -121,15 +121,6 @@ local categories = {
         template_name = "sound_events"
     },
 
-    progression_animations = {
-        id = "progression_animations",
-        type = "ProgressionAnimationDraft",
-        kind = "progression_animations",
-        target = "progression_animations",
-        draft_id = "progression_animations",
-        template_name = "progression_animations"
-    },
-
     listeners = {
         id = "listeners",
         type = "EventListeners",
@@ -166,7 +157,6 @@ function drafts.contents()
         scripts = {},
         operations = {},
         sound_events = {},
-        progression_animations = {},
         equipment_slots = {},
         chat_pipelines = {}
     }

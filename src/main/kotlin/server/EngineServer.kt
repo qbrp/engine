@@ -3,10 +3,8 @@ package org.lain.engine.server
 import kotlinx.coroutines.asCoroutineDispatcher
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.lain.engine.EngineSimulation
-import org.lain.engine.chat.ServiceChat
 import org.lain.engine.chat.acoustic.AcousticSimulator
 import org.lain.engine.chat.tickChatInputSystem
-import org.lain.engine.chat.trySendJoinMessage
 import org.lain.engine.data.*
 import org.lain.engine.player.*
 import org.lain.engine.player.character.CharacterManager
@@ -55,7 +53,6 @@ class EngineServer(
 
     var stopped = false
     val tickTimes = FixedSizeList<Int>(20)
-    val chat: ServiceChat = ServiceChat(this)
     val itemLoader = ItemLoader(this, database)
     val playerPersistence = PlayerPersistence(this)
     val characterManager = CharacterManager(this, platform.backend)
@@ -72,7 +69,7 @@ class EngineServer(
         thread,
         globals.useAdventureMode
     )
-    val callbacks = simulation.callbacks
+    val callbacks get() = simulation.callbacks
 
     fun run() {
         handler.run()
@@ -90,7 +87,7 @@ class EngineServer(
         } catch (e: CompilationFailedException) {
             if (player != null) {
                 e.log()
-                handler.onServerNotification(
+                handler.sendNotification(
                     player, Notification.COMPILATION_ERROR, false
                 )
             }
@@ -116,14 +113,14 @@ class EngineServer(
         build.log()
     }
 
-    override fun World.tickDaraPreparation() = with(platform) {
+    override fun World.tickDataPreparation() = with(platform) {
         handler.processHandlerTasks()
         taskQueue.flush { it.run() }
         tickDataPreparation()
     }
 
     override fun World.afterInteractions() {
-        tickTestAction(chat)
+        tickTestAction()
         tickEntityInspection(handler) // Отсылаем слепок данных игроку
     }
 
@@ -155,7 +152,6 @@ class EngineServer(
     // dataPrepare
     fun updateGlobals(update: (ServerGlobals) -> ServerGlobals) = execute {
         globals = update(globals)
-        chat.onSettingsUpdated(globals.chatSettings)
         handler.onServerSettingsUpdate()
         simulation.useAdventureMode = globals.useAdventureMode
     }
@@ -172,7 +168,6 @@ class EngineServer(
             }
 
             handler.onPlayerInstantiation(player, notifications)
-            chat.trySendJoinMessage(player)
         }
 
     override fun execute(r: Runnable) {

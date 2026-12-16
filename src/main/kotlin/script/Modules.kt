@@ -1,13 +1,18 @@
 package org.lain.engine.script
 
 import com.charleskorn.kaml.Yaml
+import com.charleskorn.kaml.YamlConfiguration
+import com.google.common.annotations.VisibleForTesting
 import kotlinx.serialization.Serializable
 import org.lain.engine.util.file.FileSystem
 import org.lain.engine.util.file.readFile
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.pathString
 
 private const val MODULE_FILE_NAME = "module.yaml"
+private val moduleYaml = Yaml(configuration = YamlConfiguration(strictMode = false))
 
 @Serializable
 data class ModuleSet(
@@ -29,8 +34,8 @@ data class Module(
         get() = (namespaces + namespace).distinct()
 }
 
-data class ModuleLocation(val config: File) {
-    val directory: File = config.parentFile
+data class ModuleLocation(val config: Path) {
+    val directory: Path = requireNotNull(config.parent)
 }
 
 @Serializable
@@ -54,22 +59,35 @@ class ModuleNamespaceOverlapException(
     ) {
         val message: String
             get() = "Пространство имён $namespace принадлежит нескольким модулям: ${
-                modules.joinToString { it.config.path }
+                modules.joinToString { it.config.pathString }
             }"
     }
 }
 
 class ModuleManager {
+    @set:VisibleForTesting
     var modules: Modules = Modules(emptyMap())
-        private set
+        internal set
 
-    fun composeModules(): Modules = synchronized(modules) {
-        return findModuleFiles()
-            .withSet(
-                Yaml.default
-                    .readFile<ModuleSet>(FileSystem.moduleSet)
-                    .enabled
+    fun composeModules(
+        path: Path = FileSystem.modules.toPath(),
+        set: Set<NamespaceId> = Yaml.default.readFile<ModuleSet>(FileSystem.moduleSet).enabled
+    ): Modules = synchronized(modules) {
+        return Files.find(
+            path,
+            Int.MAX_VALUE,
+            { path, attributes ->
+                attributes.isRegularFile && path.fileName.toString() == MODULE_FILE_NAME
+            }
+        ).use { paths ->
+            Modules(
+                paths
+                    .toList()
+                    .map { ModuleLocation(it) }
+                    .associateWith { moduleYaml.readFile<Module>(it.config) }
             )
+        }
+            .withSet(set)
             .validated()
             .also { modules = it }
     }
@@ -80,27 +98,7 @@ class ModuleManager {
     }
 }
 
-private fun findModuleFiles(): Modules {
-    return Files.find(
-        FileSystem.modules.toPath(),
-        Int.MAX_VALUE,
-        { path, attributes ->
-            attributes.isRegularFile &&
-                    path.fileName.toString() == MODULE_FILE_NAME
-        }
-    ).use { paths ->
-        Modules(
-            paths
-                .toList()
-                .map { ModuleLocation(it.toFile()) }
-                .associate { it to Yaml.default.readFile<Module>(it.config) }
-        )
-    }
-}
-
-private fun Modules.withSet(
-    enabled: Set<NamespaceId>
-): Modules {
+private fun Modules.withSet(enabled: Set<NamespaceId>): Modules {
     return Modules(
         locationed.filterValues { module ->
             module.namespace in enabled
@@ -112,7 +110,7 @@ private fun Modules.validated(): Modules {
     val ownersByNamespace = mutableMapOf<NamespaceId, MutableList<ModuleLocation>>()
 
     locationed.forEach { (file, module) ->
-        val ownedNamespaces = module.namespaces + module.namespace
+        val ownedNamespaces = module.allNamespaces
         ownedNamespaces.forEach { namespace ->
             ownersByNamespace
                 .computeIfAbsent(namespace) { mutableListOf() }

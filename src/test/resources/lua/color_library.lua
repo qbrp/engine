@@ -6,6 +6,7 @@ return {
         local opaque_float = engine.color.rgbf(0, 0, 0)
         local adjusted = original:with_alpha(17)
         local adjusted_float = original:with_alpha_f(0.5)
+        assert(original:with_alphaf(0.5) == adjusted_float)
         local adjusted_other = original.with_alpha(translucent, 80)
 
         assert(original.alpha == 255)
@@ -19,6 +20,8 @@ return {
 
     rejects_invalid_channels = function()
         local c = engine.color
+        assert(type(c.black.with_alpha) == "function")
+        assert(type(c.black.with_alpha_f) == "function")
         return not pcall(c.rgb, -1, 0, 0)
             and not pcall(c.rgb, 256, 0, 0)
             and not pcall(c.rgb, 0.5, 0, 0)

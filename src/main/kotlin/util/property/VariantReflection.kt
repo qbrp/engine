@@ -15,8 +15,10 @@ import org.lain.engine.data.requireBool
 import org.lain.engine.data.requireDouble
 import org.lain.engine.data.requireFloat
 import org.lain.engine.data.requireInt
+import org.lain.engine.data.requireLong
 import org.lain.engine.data.requireString
 import org.lain.engine.script.InputType
+import org.lain.engine.util.Color
 import org.lain.engine.util.collectionTypeArgumentOrNull
 import org.lain.engine.util.mapTypeArgumentsOrNull
 import org.lain.engine.util.propertyClassifier
@@ -32,7 +34,7 @@ fun Variant.decodeTyped(expectedType: KType): Any? {
         is DictionaryVariant -> decodeTyped(expectedType)
         is ListVariant -> decodeTyped(expectedType)
         is ObjectRef -> value
-        is TaggedVariant -> error("Tagged variants is not supported")
+        is TaggedVariant -> decode()
         Nil -> null
     }
 }
@@ -42,11 +44,14 @@ fun ScalarVariant.decodeTyped(expectedType: KType): Any {
     return when {
         classifier == UUID::class -> UUID.fromString(requireString())
         classifier == Uuid::class -> Uuid(UUID.fromString(requireString()))
+        classifier == Color::class -> Color(requireInt())
         classifier == Float::class -> requireFloat()
         classifier == Double::class -> requireDouble()
         classifier == String::class -> requireString()
         classifier == Int::class -> requireInt()
-        classifier == BoolVariant::class -> requireBool()
+        classifier == Long::class -> requireLong()
+        classifier == Short::class -> requireLong()
+        classifier == Boolean::class -> requireBool()
         classifier == Char::class -> requireString()[0]
         classifier.isSubclassOf(Enum::class) -> decodeEnum(expectedType)
         else -> decode()

@@ -1,6 +1,6 @@
 package org.lain.engine.script.lua.library.ecs
 
-import org.lain.engine.data.Uuid
+import org.lain.engine.data.PersistentId
 import org.lain.engine.item.Item
 import org.lain.engine.item.ItemAssets
 import org.lain.engine.item.ItemName
@@ -106,7 +106,7 @@ fun ItemBinding(cache: Boolean = false) = ComponentBinding(
     },
     fromLuaValue = { _, value ->
         Item(
-            Uuid.from(value["uuid"].tojstring()),
+            PersistentId(value["uuid"].tojstring()),
             value["prefab_id"].asEngineId().toItemPrefabId()
         )
     },

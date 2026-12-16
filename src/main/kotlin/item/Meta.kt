@@ -4,7 +4,6 @@ import kotlinx.serialization.Serializable
 import org.lain.cyberia.ecs.Component
 import org.lain.cyberia.ecs.getComponent
 import org.lain.cyberia.ecs.requireComponent
-import org.lain.engine.player.interaction.ProgressionAnimationId
 import org.lain.engine.script.EngineId
 import org.lain.engine.data.PersistentId
 import org.lain.engine.util.math.snapshot
@@ -34,17 +33,6 @@ data class ItemAssets(val assets: Map<String, EngineId>) : Component {
             return ItemAssets(mapOf("default" to asset))
         }
     }
-}
-
-@Serializable
-data class ItemProgressionAnimations(val animations: Map<String, ProgressionAnimationId>) : Component
-
-context(world: World)
-fun EngineItem.getDefaultModel() = this.requireComponent<ItemAssets>().default
-
-context(world: World)
-fun EngineItem.getProgressionAnimation(key: String): ProgressionAnimationId? {
-    return this.getComponent<ItemProgressionAnimations>()?.animations[key]
 }
 
 @Serializable
