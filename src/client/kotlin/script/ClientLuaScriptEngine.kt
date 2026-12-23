@@ -13,6 +13,7 @@ import org.lain.engine.script.lua.library.EndpointUserdataType
 import org.lain.engine.script.lua.library.coerceToLua
 import org.lain.engine.script.lua.library.luaEntity
 import org.lain.engine.script.lua.library.luaWorld
+import org.lain.engine.script.lua.library.luaScene
 import org.lain.engine.script.lua.luaTable
 import org.lain.engine.script.lua.toDynamicSnapshot
 import org.lain.engine.transport.Endpoint
@@ -58,6 +59,16 @@ class ClientLuaScriptEngine(
     val typewriterEffectUserdataType = TypewriterEffectUserdataType()
     val coercedMessages = HashMap<MessageId, LuaValue>()
     lateinit var gameSessionTable: LuaTable
+    private var sceneWorld: World? = null
+    private var sceneTable: LuaValue = NIL
+
+    override fun sceneFor(world: World): LuaValue =
+        if (sceneWorld === world) sceneTable else NIL
+
+    fun clearScene() {
+        sceneWorld = null
+        sceneTable = NIL
+    }
 
     override fun tickPush(world: World) = with(world) {
         super.tickPush(world)
@@ -78,6 +89,10 @@ class ClientLuaScriptEngine(
 
     fun setupClientGameSession(gameSession: GameSession) {
         val world = gameSession.world
+        if (sceneWorld !== world) {
+            sceneTable = gameSession.renderScene.componentWorld.luaScene(gameSession.simulation)
+            sceneWorld = world
+        }
         setupGame(RuntimeDependencies(gameSession.simulation))
         gameSessionTable = GameSessionTable(gameSession)
         engineTable["game_session"] = gameSessionTable

@@ -56,7 +56,9 @@ open class LuaScriptEngine(
     val componentLibrary = ComponentLibrary(namespacedStorage, false, this)
 
     val playerMetaTable: LuaTable = PlayerMetaTable()
+    val componentManagerMetaTable: LuaTable = ComponentManagerMetaTable()
     val worldMetaTable: LuaTable = WorldMetaTable()
+    val sceneMetaTable: LuaTable = SceneMetaTable()
     val entityMetaTable: LuaTable = EntityMetaTable()
     val playerInventoryMetaTable: LuaTable = PlayerInventoryMetaTable()
     val playerModeMetaTable = PlayerModeMetaTable()
@@ -108,6 +110,8 @@ open class LuaScriptEngine(
         "uuid"(UuidLibrary())
         "callback_types"(dependencies.callbackTypes.toLuaList { it.id.luaStr() })
     }
+
+    open fun sceneFor(world: World): LuaValue = LuaValue.NIL
 
     override fun loadWorld(world: World) {
         val worldTable = LuaUserdata(world).setmetatable(worldMetaTable)

@@ -5,14 +5,12 @@
 
 ---@alias WorldId string
 
----@class World
+---@class World : ComponentManager
 ---@field id WorldId идентификатор типа namespace:id (например minecraft:overworld)
 ---@field is_client boolean
 ---@field players Player[] (!) при получении значение аллоцируется новый список
+---@field scene Scene? сцена текущей клиентской сессии
 world = {}
-
----@return Entity
-function world:add_entity() end
 
 ---@alias DynamicVoxel Entity
 ---@alias DynamicVoxelError
@@ -35,13 +33,6 @@ function world:get_dynamic_voxel(position) end
 ---@param networked boolean? false
 ---@return Entity
 function world:emit(type, event, networked) end
-
---- Пройтись по всем сущностям в мире, имеющих компоненты из `types`
---- Функция `fun` принимает в качестве аргументов последовательность полученных компонентов
---- из сущности в порядке `types`
----@param types ComponentTypeHolder[]
----@param fun fun(world: World, entity: Entity, ...)
-function world:iterate(types, fun) end
 
 ---@param pos Vec3
 ---@param volume number

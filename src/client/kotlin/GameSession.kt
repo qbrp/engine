@@ -181,6 +181,7 @@ class GameSession(
 
     fun loadBuild(build: Build) {
         simulation.loadBuild(build)
+        renderScene.registerScriptComponentTypes()
         luaContext.setupClientGameSession(this)
         client.audioManager.invalidateCache()
         inventoryTab = build.inventoryTab
@@ -323,6 +324,7 @@ class GameSession(
         characterChange?.cancel()
         characterChange = null
         world.clearPlayerRenderState(renderScene)
+        luaContext.clearScene()
         replicationController.close()
         client.renderer.invalidate()
         handler.close()

@@ -173,9 +173,17 @@ class UserdataLuaTableBuilder<T>(context: LuaScriptEngine) : LuaTableBuilder(con
     @Suppress("UNCHECKED_CAST")
     fun LuaValue.cast() = checkuserdata() as T
 
+    private var inheritedMethods: LuaTable? = null
+
+    fun inheritMethods(parent: LuaTable) {
+        inheritedMethods = parent
+        metatable(LuaTable().apply { set("__index", parent) })
+    }
+
     fun indexSelf(fn: (self: T, key: LuaValue) -> LuaValue) {
         index { self, key ->
             table.rawget(key).takeUnless(LuaValue::isnil)
+                ?: inheritedMethods?.get(key)?.takeUnless(LuaValue::isnil)
                 ?: fn(self.cast(), key)
         }
     }

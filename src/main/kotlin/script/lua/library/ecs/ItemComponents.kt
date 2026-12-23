@@ -14,7 +14,7 @@ import org.lain.engine.script.lua.*
 import org.lain.engine.script.lua.library.ComponentBinding
 import org.lain.engine.script.lua.library.asEngineId
 import org.lain.engine.script.lua.library.asEnginePlayer
-import org.lain.engine.script.lua.library.checkLuaEntity
+import org.lain.engine.script.lua.library.checkGameplayLuaEntity
 import org.lain.engine.script.lua.library.coerceToLua
 import org.lain.engine.script.lua.library.luaId
 import org.lain.engine.script.lua.library.luaEntity
@@ -91,7 +91,7 @@ fun GiveItemBinding(cache: Boolean = false) = ComponentBinding(
             }
         }
     },
-    fromLuaValue = { _, value -> GiveItemEvent(value["player"].asEnginePlayer(), value["item"].checkLuaEntity()) },
+    fromLuaValue = { _, value -> GiveItemEvent(value["player"].asEnginePlayer(), value["item"].checkGameplayLuaEntity()) },
 )
 
 fun ItemBinding(cache: Boolean = false) = ComponentBinding(
