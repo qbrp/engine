@@ -7,12 +7,20 @@ import org.lain.engine.util.ecs.ComponentWorld
 import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue.NIL
 
+internal class LuaScene(
+    val storage: ComponentWorld,
+    val simulation: EngineSimulation,
+)
+
 context(lua: LuaScriptEngine)
-fun SceneMetaTable() = luaUserdataTable<LuaComponentManager> {
-    inheritMethods(lua.componentManagerMetaTable)
+fun SceneMetaTable() = luaUserdataTable<LuaScene> {
+    componentManagerMethods(
+        componentManager = LuaScene::storage,
+        simulation = LuaScene::simulation,
+    )
     indexSelf { _, _ -> NIL }
 }
 
 context(lua: LuaScriptEngine)
 fun ComponentWorld.luaScene(simulation: EngineSimulation): LuaUserdata =
-    LuaUserdata(LuaComponentManager(this, simulation)).apply { setmetatable(lua.sceneMetaTable) }
+    LuaUserdata(LuaScene(this, simulation)).apply { setmetatable(lua.sceneMetaTable) }

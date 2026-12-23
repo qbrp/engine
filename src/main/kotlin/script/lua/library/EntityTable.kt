@@ -15,6 +15,7 @@ import org.lain.engine.script.lua.luaBool
 import org.lain.engine.script.lua.luaUserdataTable
 import org.lain.engine.script.lua.toLuaTable
 import org.lain.cyberia.ecs.EntityId
+import org.lain.engine.util.ecs.ComponentWorld
 import org.lain.engine.world.World
 import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
@@ -135,12 +136,16 @@ fun EntityId.luaEntity(): LuaValue {
 
 context(lua: LuaScriptEngine, world: World)
 fun EntityId.cacheLuaEntity(): LuaEntityComponent =
-    cacheLuaEntity(world.luaComponentManager(), world.luaWorld())
+    cacheLuaEntity(world.componentManager, world.simulation, world, world.luaWorld())
 
 context(lua: LuaScriptEngine)
-internal fun EntityId.cacheLuaEntity(manager: LuaComponentManager, managerL: LuaValue): LuaEntityComponent {
-    val storage = manager.storage
-    val entity = LuaEntity(storage, storage, manager.world, this, managerL, luaEntityRef(), manager.simulation)
+internal fun EntityId.cacheLuaEntity(
+    storage: ComponentWorld,
+    simulation: EngineSimulation,
+    world: World?,
+    managerL: LuaValue,
+): LuaEntityComponent {
+    val entity = LuaEntity(storage, storage, world, this, managerL, luaEntityRef(), simulation)
     val entityTable = LuaUserdata(entity)
     entityTable.setmetatable(lua.entityMetaTable)
     return LuaEntityComponent(entity, entityTable)

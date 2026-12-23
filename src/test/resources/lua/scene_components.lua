@@ -1,6 +1,6 @@
 return function(world, scene, script_type, native_type)
-    assert(world.add_entity == scene.add_entity)
-    assert(world.iterate == scene.iterate)
+    assert(type(world.add_entity) == "function" and type(scene.add_entity) == "function")
+    assert(type(world.iterate) == "function" and type(scene.iterate) == "function")
     assert(world.scene == nil)
     assert(scene.emit == nil and scene.invoke_command == nil)
 
@@ -27,6 +27,16 @@ return function(world, scene, script_type, native_type)
         count = count + 1
     end)
     assert(count == 1)
+
+    local gameplay_count = 0
+    world:iterate({ script_type, native_type }, function(manager, entity, data, mass)
+        assert(manager == world and entity == gameplay)
+        assert(data == gameplay_data and mass.kg == 20)
+        assert(entity:get_component(native_type) == mass)
+        gameplay_count = gameplay_count + 1
+    end)
+    assert(gameplay_count == 1)
+
     assert(node:require_component(script_type).value == 11)
     assert(gameplay:require_component(script_type).value == 5)
     assert(gameplay:require_component(native_type).kg == 20)

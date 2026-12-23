@@ -23,7 +23,11 @@ import org.luaj.vm2.LuaValue.NIL
 
 context(lua: LuaScriptEngine)
 fun WorldMetaTable() = luaUserdataTable<World> {
-    inheritMethods(lua.componentManagerMetaTable)
+    componentManagerMethods(
+        componentManager = World::componentManager,
+        simulation = World::simulation,
+        gameplayWorld = { it },
+    )
 
     functionSelf2("invoke_command") { world, command ->
         val commandL = command.tojstring()

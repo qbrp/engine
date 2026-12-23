@@ -30,6 +30,10 @@ class SceneTableTest : LuaScriptEngineTestBase() {
         scene.addEntity()
         val sceneL = scene.luaScene(world.simulation)
         val worldL = world.luaWorld()
+        for (meta in listOf(worldMetaTable, sceneMetaTable)) {
+            assertTrue(meta.rawget("add_entity").isfunction())
+            assertTrue(meta.rawget("iterate").isfunction())
+        }
         val script = LuaTable().apply {
             set("access", componentLibrary.scriptComponentAccess(CoreScriptComponents.HAND))
         }

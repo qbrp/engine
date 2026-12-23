@@ -56,7 +56,6 @@ open class LuaScriptEngine(
     val componentLibrary = ComponentLibrary(namespacedStorage, false, this)
 
     val playerMetaTable: LuaTable = PlayerMetaTable()
-    val componentManagerMetaTable: LuaTable = ComponentManagerMetaTable()
     val worldMetaTable: LuaTable = WorldMetaTable()
     val sceneMetaTable: LuaTable = SceneMetaTable()
     val entityMetaTable: LuaTable = EntityMetaTable()

@@ -8,45 +8,39 @@ import org.lain.engine.EngineSimulation
 import org.lain.engine.script.ScriptComponent
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.castedLuaValue
-import org.lain.engine.script.lua.luaTable
+import org.lain.engine.script.lua.UserdataLuaTableBuilder
 import org.lain.engine.script.lua.toList
 import org.lain.engine.util.ecs.ComponentWorld
 import org.lain.engine.world.World
 import org.luaj.vm2.LuaValue
 import org.luaj.vm2.LuaValue.NIL
 
-internal data class LuaComponentManager(
-    val storage: ComponentWorld,
-    val simulation: EngineSimulation,
-    val world: World? = null,
-)
-
-internal fun World.luaComponentManager() = LuaComponentManager(componentManager, simulation, this)
-
-private fun LuaValue.asLuaComponentManager(): LuaComponentManager = when (val value = checkuserdata()) {
-    is World -> value.luaComponentManager()
-    is LuaComponentManager -> value
-    else -> error("Expected a ComponentManager")
-}
-
 context(lua: LuaScriptEngine)
-fun ComponentManagerMetaTable() = luaTable {
+internal fun <T> UserdataLuaTableBuilder<T>.componentManagerMethods(
+    componentManager: (T) -> ComponentWorld,
+    simulation: (T) -> EngineSimulation,
+    gameplayWorld: (T) -> World? = { null },
+) {
     function1("add_entity") { self ->
-        val manager = self.asLuaComponentManager()
-        val entity = manager.storage.addEntity().cacheLuaEntity(manager, self).coercedTable
+        val instance = self.cast()
+        val storage = componentManager(instance)
+        val entity = storage.addEntity()
+            .cacheLuaEntity(storage, simulation(instance), gameplayWorld(instance), self).coercedTable
         debugScript("entity", "($entity) added")
         entity
     }
 
     function3("iterate") { self, types, func ->
-        val manager = self.asLuaComponentManager()
-        val storage = manager.storage
-        val tick = manager.simulation.ticks
+        val instance = self.cast()
+        val storage = componentManager(instance)
+        val sim = simulation(instance)
+        val world = gameplayWorld(instance)
+        val tick = sim.ticks
         val accesses = types.checktable().toList { it.fetchComponentAccess() }
         val entityArray = storage.getComponentArray(LuaEntityComponent.TYPE)
 
         fun getOrCreateEntityComponent(entityId: EntityId): LuaEntityComponent {
-            return entityArray.componentOf(entityId) ?: entityId.cacheLuaEntity(manager, self)
+            return entityArray.componentOf(entityId) ?: entityId.cacheLuaEntity(storage, sim, world, self)
         }
 
         fun Component.luaPresentation(entity: EntityId, access: LuaComponentAccess): LuaValue = with(storage) {
@@ -57,7 +51,7 @@ fun ComponentManagerMetaTable() = luaTable {
                         ?.let { entity.getComponent(it) }
                         ?.takeIf { it.tick == tick }
                         ?.component
-                        ?: access.asGeneric().toLua(manager.world, entity, this@luaPresentation)
+                        ?: access.asGeneric().toLua(world, entity, this@luaPresentation)
                             .also { value ->
                                 cachedType?.let { type ->
                                     entity.setComponent(LuaCachedComponentBinding(tick, value), type)
