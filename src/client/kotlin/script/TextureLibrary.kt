@@ -29,10 +29,10 @@ fun TextureLibrary(): LuaTable {
     return luaTable {
         function1("look") { value ->
             val look = value.checktable().toLook()
-            LookTextureReference(lua.client.lookTextureManager, look).coerceToLua()
+            LookTextureReference(lua.client.lookTextureManager, look).toLuaUserdata()
         }
     }
 }
 
 context(lua: ClientLuaScriptEngine)
-fun LookTextureReference.coerceToLua() = lua.lookTextureReferenceType.newInstance(this)
+fun LookTextureReference.toLuaUserdata() = lua.lookTextureReferenceType.newInstance(this)

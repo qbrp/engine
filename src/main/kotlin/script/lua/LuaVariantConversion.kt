@@ -12,7 +12,7 @@ import java.time.Instant
 import kotlin.reflect.KClass
 
 context(lua: LuaScriptEngine)
-fun LuaValue.toDynamicSnapshot(): Variant = when(type()) {
+fun LuaValue.toVariant(): Variant = when(type()) {
     LuaValue.TNIL -> Nil
     LuaValue.TBOOLEAN -> BoolVariant(toboolean())
     LuaValue.TINT -> IntVariant(toint())
@@ -45,7 +45,7 @@ fun LuaValue.toDynamicSnapshot(): Variant = when(type()) {
         if (isArray) {
             ListVariant(
                 List(maxIndex) { index ->
-                    table.get(index + 1).toDynamicSnapshot()
+                    table.get(index + 1).toVariant()
                 }
             )
         } else {
@@ -53,8 +53,8 @@ fun LuaValue.toDynamicSnapshot(): Variant = when(type()) {
                 buildMap(keys.size) {
                     for (key in keys) {
                         put(
-                            key.toDynamicSnapshot(),
-                            table.get(key).toDynamicSnapshot()
+                            key.toVariant(),
+                            table.get(key).toVariant()
                         )
                     }
                 }
@@ -82,8 +82,8 @@ fun Variant.toLuaValue(): LuaValue = when (this) {
             .flatMap { (k, v) -> listOf(k.toLuaValue(), v.toLuaValue()) }
             .toTypedArray()
     )
-    is ListVariant -> values.toLuaList { it.toLuaValue() }
-    is ObjectRef -> value.toLua()
-    is IdVariant -> value.toLua()
-    is TaggedVariant -> decode().toLua()
+    is ListVariant -> values.toLuaTable { it.toLuaValue() }
+    is ObjectRef -> value.toLuaValue()
+    is IdVariant -> value.toLuaValue()
+    is TaggedVariant -> decode().toLuaValue()
 }

@@ -19,7 +19,7 @@ import org.lain.engine.client.render.player.CharacterSkin
 import org.lain.engine.client.render.player.getRenderNode
 import org.lain.engine.client.render.ui.DiscordAuthorizationScreen
 import org.lain.engine.client.render.ui.EngineTitleMenu
-import org.lain.engine.client.render.ui.chat.ChatInputScreen
+import org.lain.engine.client.render.ui.chat.legacy.ChatInputScreen
 import org.lain.engine.client.resources.MeshModel
 import org.lain.engine.client.util.getClientItem
 import org.lain.engine.data.PersistentIdComponent

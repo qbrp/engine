@@ -14,7 +14,7 @@ import org.lain.engine.player.character.Skin
 import org.lain.engine.script.lua.luaNum
 import org.lain.engine.script.lua.luaStr
 import org.lain.engine.script.lua.luaTable
-import org.lain.engine.script.lua.toLuaList
+import org.lain.engine.script.lua.toLuaTable
 import org.luaj.vm2.LuaTable
 
 fun BiologicalCategory.toLuaValue() = when (this) {
@@ -78,7 +78,7 @@ fun Look.toLuaValue() = luaTable {
 
 context(lua: LuaScriptEngine)
 fun CharacterData.toLuaValue() = profile.toLuaValue().apply {
-    set("looks", looks.toLuaList { it.toLuaValue() })
+    set("looks", looks.toLuaTable { it.toLuaValue() })
     set("base_look", baseLook.toLuaValue())
 }
 

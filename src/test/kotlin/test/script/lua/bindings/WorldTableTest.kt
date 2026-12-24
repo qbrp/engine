@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.lain.engine.script.lua.library.luaWorld
+import org.lain.engine.script.lua.library.toLuaUserdata
 import org.lain.engine.test.support.DummyWorld
 import org.lain.engine.test.support.LuaScriptEngineTestBase
 
@@ -13,16 +13,16 @@ class WorldTableTest : LuaScriptEngineTestBase() {
     fun wrappersAreCachedByWorldInstanceAndReusedDuringRegistration() = with(createLuaEngine("lua/scene_components.lua")) {
         val first = DummyWorld()
         val second = DummyWorld()
-        val firstL = first.luaWorld()
-        val secondL = second.luaWorld()
-        assertSame(firstL, first.luaWorld())
+        val firstL = first.toLuaUserdata()
+        val secondL = second.toLuaUserdata()
+        assertSame(firstL, first.toLuaUserdata())
         assertNotSame(firstL, secondL)
         assertTrue(worldsL.get(first.id.value).isnil())
 
         loadWorld(first)
         assertSame(firstL, worldsL.get(first.id.value))
         loadWorld(first)
-        assertSame(firstL, first.luaWorld())
+        assertSame(firstL, first.toLuaUserdata())
         assertSame(firstL, worldsL.get(first.id.value))
     }
 
@@ -31,17 +31,17 @@ class WorldTableTest : LuaScriptEngineTestBase() {
         val first = DummyWorld()
         val second = DummyWorld()
         loadWorld(first)
-        val firstL = first.luaWorld()
+        val firstL = first.toLuaUserdata()
         loadWorld(second)
-        val secondL = second.luaWorld()
+        val secondL = second.toLuaUserdata()
 
         removeWorld(first)
         assertSame(secondL, worldsL.get(second.id.value))
-        assertSame(secondL, second.luaWorld())
-        assertNotSame(firstL, first.luaWorld())
+        assertSame(secondL, second.toLuaUserdata())
+        assertNotSame(firstL, first.toLuaUserdata())
 
         removeWorld(second)
         assertTrue(worldsL.get(second.id.value).isnil())
-        assertNotSame(secondL, second.luaWorld())
+        assertNotSame(secondL, second.toLuaUserdata())
     }
 }

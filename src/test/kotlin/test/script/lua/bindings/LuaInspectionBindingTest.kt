@@ -20,7 +20,7 @@ import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.LuaTableBinding
 import org.lain.engine.script.lua.LuaValueBinding
 import org.lain.engine.script.lua.library.LuaEntity
-import org.lain.engine.script.lua.toDynamicSnapshot
+import org.lain.engine.script.lua.toVariant
 import org.lain.engine.script.lua.toLuaValue
 import org.lain.engine.test.support.DummyWorld
 import org.lain.engine.test.support.LuaScriptEngineTestBase
@@ -119,7 +119,7 @@ class LuaInspectionBindingTest : LuaScriptEngineTestBase() {
         val source = Any()
         val userdata = LuaUserdata(source)
 
-        val variant = assertInstanceOf(ObjectRef::class.java, userdata.toDynamicSnapshot())
+        val variant = assertInstanceOf(ObjectRef::class.java, userdata.toVariant())
 
         assertSame(source, variant.value)
         assertSame(source, variant.toLuaValue().checkuserdata())
@@ -161,7 +161,7 @@ class LuaInspectionBindingTest : LuaScriptEngineTestBase() {
 
         assertSame(instant, binding.value)
         assertSame(instant, userdata.checkuserdata())
-        assertEquals(instant.encodeToTaggedVariant(), userdata.toDynamicSnapshot())
+        assertEquals(instant.encodeToTaggedVariant(), userdata.toVariant())
     }
 
     @Test

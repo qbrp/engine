@@ -18,7 +18,7 @@ class LuaScriptSerializerRegistry(private val engine: LuaScriptEngine) {
         registerResult<Boolean> { it.checkboolean() }
         registerResult<String> { it.checkjstring() }
         registerResult<Int> { it.checkint() }
-        registerResult<Variant> { with(engine) { it.toDynamicSnapshot() } }
+        registerResult<Variant> { with(engine) { it.toVariant() } }
         registerCommonArguments(engine)
     }
 

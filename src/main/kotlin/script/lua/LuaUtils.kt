@@ -54,7 +54,6 @@ fun LuaValue.toKotlin(): Any? {
         LuaValue.TBOOLEAN -> toboolean()
         LuaValue.TINT -> toint()
         LuaValue.TSTRING -> tojstring()
-        LuaValue.TFUNCTION -> { checkfunction().call() }
         LuaValue.TTABLE -> { checktable().toMap { it.toKotlin() } }
         else -> error("Invalid type: " + type())
     }
@@ -94,7 +93,7 @@ fun LuaTable.toOperationInput(): Input {
         "selection" -> InputType.Selection(
             when (val variants = get("variants")) {
                 is LuaTable -> SelectionVariants.Static(
-                    variants.toDynamicSnapshot().toSelectionEntries()
+                    variants.toVariant().toSelectionEntries()
                 )
                 is LuaFunction -> SelectionVariants.Dynamic(
                     lua.createScript<ScriptContext.OperationInputResolution, Variant>(variants)

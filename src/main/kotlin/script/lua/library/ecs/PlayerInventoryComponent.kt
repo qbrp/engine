@@ -8,14 +8,14 @@ import org.lain.engine.player.toEquipmentSlotId
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.library.ComponentBinding
-import org.lain.engine.script.lua.library.checkGameplayLuaEntity
-import org.lain.engine.script.lua.library.luaId
-import org.lain.engine.script.lua.library.luaEntity
+import org.lain.engine.script.lua.library.checkGameplayEntityId
+import org.lain.engine.script.lua.library.toLuaUserdata
+import org.lain.engine.script.lua.library.toLuaEntity
 import org.lain.engine.script.lua.library.resolveIdReference
 import org.lain.engine.script.lua.luaTable
 import org.lain.engine.script.lua.luaValue
-import org.lain.engine.script.lua.toLuaListUserdata
-import org.lain.engine.script.lua.toLuaMutableMapUserdata
+import org.lain.engine.script.lua.asLuaList
+import org.lain.engine.script.lua.asLuaMutableMap
 import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
 import org.luaj.vm2.LuaValue.NIL
@@ -33,10 +33,10 @@ fun PlayerInventoryMetaTable() = luaTable {
         val (player, inventory) = self.asLuaPlayerInventory()
         context(player.world) {
             when (key.tojstring()) {
-                "main_hand_item" -> inventory.mainHandItem?.luaEntity() ?: NIL
-                "off_hand_item" -> inventory.offHandItem?.luaEntity() ?: NIL
+                "main_hand_item" -> inventory.mainHandItem?.toLuaEntity() ?: NIL
+                "off_hand_item" -> inventory.offHandItem?.toLuaEntity() ?: NIL
                 "selected_slot" -> luaValue(inventory.selectedSlot)
-                "items" -> inventory.items.toList().toLuaListUserdata { it.luaEntity() }
+                "items" -> inventory.items.toList().asLuaList { it.toLuaEntity() }
                 else -> NIL
             }
         }
@@ -58,14 +58,14 @@ fun EquipmentBinding(cache: Boolean = false) = ComponentBinding(
     toLuaValue = { world, _, component ->
         luaTable {
             "slots"(
-                component.slots.toLuaMutableMapUserdata(
-                    keyToLua = { it.engineId.luaId() },
+                component.slots.asLuaMutableMap(
+                    keyToLua = { it.engineId.toLuaUserdata() },
                     keyFromLua = { it.resolveIdReference().toEquipmentSlotId() },
                     valueToLua = { value ->
-                        world?.let { with(world) { value.luaEntity() } }
+                        world?.let { with(world) { value.toLuaEntity() } }
                             ?: error("cannot create lua entity in this context")
                     },
-                    valueFromLua = { it.checkGameplayLuaEntity() }
+                    valueFromLua = { it.checkGameplayEntityId() }
                 )
             )
         }

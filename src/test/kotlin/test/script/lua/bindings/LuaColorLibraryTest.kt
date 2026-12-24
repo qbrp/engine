@@ -9,7 +9,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.lain.engine.data.ObjectRef
 import org.lain.engine.script.lua.LuaScriptEngine
-import org.lain.engine.script.lua.library.asColor
+import org.lain.engine.script.lua.library.checkColor
 import org.lain.engine.script.lua.loadScript
 import org.lain.engine.script.lua.toLuaValue
 import org.lain.engine.test.support.LuaScriptEngineTestBase
@@ -36,7 +36,7 @@ class LuaColorLibraryTest : LuaScriptEngineTestBase() {
             val value = library.get(formatting.name.lowercase(Locale.ROOT))
             val expected = Color(rgb, false)
 
-            assertEquals(expected, value.asColor())
+            assertEquals(expected, value.checkColor())
             assertEquals(expected.red, value.get("red").checkint())
             assertEquals(expected.green, value.get("green").checkint())
             assertEquals(expected.blue, value.get("blue").checkint())
@@ -52,13 +52,13 @@ class LuaColorLibraryTest : LuaScriptEngineTestBase() {
     fun createsAndAdjustsColorsFromLua() {
         val result = functions.get("create_and_adjust").call().checktable()
 
-        assertEquals(Color(12, 34, 56), result.get(1).asColor())
-        assertEquals(Color(1, 2, 3, 4), result.get(2).asColor())
-        assertEquals(Color(0.1f, 0.5f, 1f, 0.25f), result.get(3).asColor())
-        assertEquals(Color(0, 0, 0), result.get(4).asColor())
-        assertEquals(Color(12, 34, 56, 17), result.get(5).asColor())
-        assertEquals(Color(12, 34, 56, 128), result.get(6).asColor())
-        assertEquals(Color(1, 2, 3, 80), result.get(7).asColor())
+        assertEquals(Color(12, 34, 56), result.get(1).checkColor())
+        assertEquals(Color(1, 2, 3, 4), result.get(2).checkColor())
+        assertEquals(Color(0.1f, 0.5f, 1f, 0.25f), result.get(3).checkColor())
+        assertEquals(Color(0, 0, 0), result.get(4).checkColor())
+        assertEquals(Color(12, 34, 56, 17), result.get(5).checkColor())
+        assertEquals(Color(12, 34, 56, 128), result.get(6).checkColor())
+        assertEquals(Color(1, 2, 3, 80), result.get(7).checkColor())
     }
 
     @Test
@@ -77,7 +77,7 @@ class LuaColorLibraryTest : LuaScriptEngineTestBase() {
         val restored = value.toLuaValue()
         assertEquals(7, restored.get("red").checkint())
         assertEquals(10, restored.get("alpha").checkint())
-        assertEquals(Color(7, 8, 9, 20), restored.get("with_alpha").call(restored, LuaValue.valueOf(20)).asColor())
+        assertEquals(Color(7, 8, 9, 20), restored.get("with_alpha").call(restored, LuaValue.valueOf(20)).checkColor())
         assertFalse(restored.get("with_alpha").isnil())
     }
 }

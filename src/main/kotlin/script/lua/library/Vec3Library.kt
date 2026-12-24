@@ -13,19 +13,19 @@ class Vec3Library(private val lua: LuaScriptEngine) {
     private val functions = with(lua) {
         luaUserdataTable<MutableEVec3> {
             functionSelf("copy") { vector ->
-                coerceToLua(MutableEVec3(vector))
+                toLuaUserdata(MutableEVec3(vector))
             }
             functionSelf2("set") { vector, other ->
-                vector.set(other.asEngineVec3())
+                vector.set(other.checkVec3())
                 NIL
             }
             functionSelf2("add") { vector, other ->
-                val source = other.asEngineVec3()
+                val source = other.checkVec3()
                 vector.mutateAdd(source.x, source.y, source.z)
                 NIL
             }
             functionSelf2("sub") { vector, other ->
-                vector.mutateSub(other.asEngineVec3())
+                vector.mutateSub(other.checkVec3())
                 NIL
             }
             functionSelf2("mul") { vector, scalar ->
@@ -45,14 +45,14 @@ class Vec3Library(private val lua: LuaScriptEngine) {
                 NIL
             }
             functionSelf2("dot") { vector, other ->
-                val source = other.asEngineVec3()
+                val source = other.checkVec3()
                 luaValue((vector.x * source.x + vector.y * source.y + vector.z * source.z).toDouble())
             }
             functionSelf("length_squared") { vector ->
                 luaValue((vector.x * vector.x + vector.y * vector.y + vector.z * vector.z).toDouble())
             }
             functionSelf("length") { vector -> luaValue(vector.length().toDouble()) }
-            functionSelf("normalized") { vector -> coerceToLua(MutableEVec3(vector.normalize())) }
+            functionSelf("normalized") { vector -> toLuaUserdata(MutableEVec3(vector.normalize())) }
         }
     }
 
@@ -60,38 +60,38 @@ class Vec3Library(private val lua: LuaScriptEngine) {
         luaTable {
             index { self, key ->
                 when (key.tojstring()) {
-                    "x" -> luaValue(self.asEngineVec3().x.toDouble())
-                    "y" -> luaValue(self.asEngineVec3().y.toDouble())
-                    "z" -> luaValue(self.asEngineVec3().z.toDouble())
+                    "x" -> luaValue(self.checkVec3().x.toDouble())
+                    "y" -> luaValue(self.checkVec3().y.toDouble())
+                    "z" -> luaValue(self.checkVec3().z.toDouble())
                     else -> functions[key]
                 }
             }
             newIndex { self, key, value ->
                 when (key.tojstring()) {
-                    "x" -> self.asEngineVec3().x = value.checknumber().tofloat()
-                    "y" -> self.asEngineVec3().y = value.checknumber().tofloat()
-                    "z" -> self.asEngineVec3().z = value.checknumber().tofloat()
+                    "x" -> self.checkVec3().x = value.checknumber().tofloat()
+                    "y" -> self.checkVec3().y = value.checknumber().tofloat()
+                    "z" -> self.checkVec3().z = value.checknumber().tofloat()
                     else -> error("vec3 has no writable field '${key.tojstring()}'")
                 }
             }
             function2("__add") { left, right ->
-                val source = right.asEngineVec3()
-                coerceToLua(
-                    MutableEVec3(left.asEngineVec3()).also {
+                val source = right.checkVec3()
+                toLuaUserdata(
+                    MutableEVec3(left.checkVec3()).also {
                         it.mutateAdd(source.x, source.y, source.z)
                     }
                 )
             }
             function2("__sub") { left, right ->
-                coerceToLua(
-                    MutableEVec3(left.asEngineVec3()).also {
-                        it.mutateSub(right.asEngineVec3())
+                toLuaUserdata(
+                    MutableEVec3(left.checkVec3()).also {
+                        it.mutateSub(right.checkVec3())
                     }
                 )
             }
             function1("__unm") { value ->
-                coerceToLua(
-                    MutableEVec3(value.asEngineVec3()).also {
+                toLuaUserdata(
+                    MutableEVec3(value.checkVec3()).also {
                         it.x = -it.x
                         it.y = -it.y
                         it.z = -it.z
@@ -100,11 +100,11 @@ class Vec3Library(private val lua: LuaScriptEngine) {
             }
             function2("__mul") { left, right ->
                 val (vector, scalar) = if (left.isnumber()) {
-                    right.asEngineVec3() to left.checknumber().tofloat()
+                    right.checkVec3() to left.checknumber().tofloat()
                 } else {
-                    left.asEngineVec3() to right.checknumber().tofloat()
+                    left.checkVec3() to right.checknumber().tofloat()
                 }
-                coerceToLua(
+                toLuaUserdata(
                     MutableEVec3(vector).also {
                         it.x *= scalar
                         it.y *= scalar
@@ -114,19 +114,19 @@ class Vec3Library(private val lua: LuaScriptEngine) {
             }
             function2("__div") { value, scalar ->
                 val divisor = scalar.checknumber().tofloat()
-                coerceToLua(
-                    MutableEVec3(value.asEngineVec3()).also {
+                toLuaUserdata(
+                    MutableEVec3(value.checkVec3()).also {
                         it.mutateDiv(divisor, divisor, divisor)
                     }
                 )
             }
             function2("__eq") { left, right ->
-                val a = left.asEngineVec3()
-                val b = right.asEngineVec3()
+                val a = left.checkVec3()
+                val b = right.checkVec3()
                 luaValue(a.x == b.x && a.y == b.y && a.z == b.z)
             }
             tostring { value ->
-                val vector = value.asEngineVec3()
+                val vector = value.checkVec3()
                 "vec3(${vector.x}, ${vector.y}, ${vector.z})"
             }
         }
@@ -137,7 +137,7 @@ class Vec3Library(private val lua: LuaScriptEngine) {
             "operator_functions"(operatorFunctions)
             "functions"(functions)
             function3("new") { x, y, z ->
-                coerceToLua(
+                toLuaUserdata(
                     MutableEVec3(
                         x.optdouble(0.0).toFloat(),
                         y.optdouble(0.0).toFloat(),
@@ -148,7 +148,7 @@ class Vec3Library(private val lua: LuaScriptEngine) {
         }
     }
 
-    fun coerceToLua(vec: MutableEVec3): LuaUserdata {
+    fun toLuaUserdata(vec: MutableEVec3): LuaUserdata {
         return LuaUserdata(vec)
             .also {
                 it.setmetatable(operatorFunctions)
@@ -156,7 +156,7 @@ class Vec3Library(private val lua: LuaScriptEngine) {
     }
 }
 
-fun LuaValue.asEngineVec3() = checkuserdata() as MutableEVec3
+fun LuaValue.checkVec3() = checkuserdata() as MutableEVec3
 
 context(lua: LuaScriptEngine)
-fun MutableEVec3.coerceToLua(): LuaValue = lua.vec3Library.coerceToLua(this)
+fun MutableEVec3.toLuaUserdata(): LuaUserdata = lua.vec3Library.toLuaUserdata(this)

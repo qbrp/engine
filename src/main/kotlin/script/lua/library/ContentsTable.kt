@@ -16,7 +16,7 @@ fun <K : Identifiable, V : Any> Map<K, V>.toLuaIdTable(
 ): LuaTable {
     val table = LuaTable()
     entries.forEach { (key, value) ->
-        table[key.engineId.luaId()] = valueTransform(key, value)
+        table[key.engineId.toLuaUserdata()] = valueTransform(key, value)
     }
     return table
 }
@@ -26,13 +26,13 @@ fun ContentsTable(contents: CompiledContents) = luaTable {
     "equipment_slots"(
         contents.equipmentSlots.toLuaIdTable { id, slot -> slot.toLuaTable(id) }
     )
-    "endpoints"(contents.endpoints.toLuaIdTable { _, endpoint -> endpoint.coerceToLua() })
-    "chat_pipelines"(contents.chatPipelines.toLuaIdTable { _, pipeline -> pipeline.coerceToLua() })
+    "endpoints"(contents.endpoints.toLuaIdTable { _, endpoint -> endpoint.toLuaUserdata() })
+    "chat_pipelines"(contents.chatPipelines.toLuaIdTable { _, pipeline -> pipeline.toLuaUserdata() })
 }
 
 context(lua: LuaScriptEngine)
 fun EquipmentSlot.toLuaTable(id: EquipmentSlotId): LuaTable = luaTable {
-    "id"(id.engineId.luaId())
+    "id"(id.engineId.toLuaUserdata())
     "name"(name.luaStr())
     "part"(part.name.lowercase().luaStr())
 }

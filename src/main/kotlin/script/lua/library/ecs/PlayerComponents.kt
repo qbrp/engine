@@ -8,10 +8,9 @@ import org.lain.engine.script.CoreScriptComponents
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.lua.*
 import org.lain.engine.script.lua.library.ComponentBinding
-import org.lain.engine.script.lua.library.asEngineId
+import org.lain.engine.script.lua.library.checkEngineId
 import org.lain.engine.script.lua.library.setLuaScriptComponent
-import org.lain.engine.script.lua.library.coerceToLua
-import org.lain.engine.script.lua.library.luaId
+import org.lain.engine.script.lua.library.toLuaUserdata
 import org.lain.engine.world.World
 import org.luaj.vm2.LuaValue.NIL
 
@@ -37,7 +36,7 @@ fun PlayerPhysicsMetaTable() = LuaUserdataType<PlayerPhysics> {
     indexSelf { self, key ->
         when (key.tojstring()) {
             "no_clip" -> self.noClip.luaBool()
-            "collides" -> self.collides.toLuaList { it.coerceToLua() }
+            "collides" -> self.collides.toLuaTable { it.toLuaUserdata() }
             else -> NIL
         }
     }
@@ -85,8 +84,8 @@ context(luaScriptEngine: LuaScriptEngine)
 fun PlayerVelocityMetaTable() = LuaUserdataType<Velocity>() {
     indexSelf { self, key ->
         when (key.tojstring()) {
-            "motion" -> self.motion.coerceToLua()
-            "previous" -> self.prev.coerceToLua()
+            "motion" -> self.motion.toLuaUserdata()
+            "previous" -> self.prev.toLuaUserdata()
             else -> NIL
         }
     }
@@ -99,9 +98,9 @@ fun ChatPipelineAvailabilityBinding() = ComponentBinding(
     toLuaValue = { _, _, component ->
         luaTable {
             "enabled"(
-                component.pipelines.toLuaMutableMapUserdata(
-                    keyToLua = { it.engineId.luaId() },
-                    keyFromLua = { ChatPipelineId(it.asEngineId()) },
+                component.pipelines.asLuaMutableMap(
+                    keyToLua = { it.engineId.toLuaUserdata() },
+                    keyFromLua = { ChatPipelineId(it.checkEngineId()) },
                     valueToLua = { state -> state.luaBool() },
                     valueFromLua = { state -> state.toboolean() }
                 )
@@ -113,7 +112,7 @@ fun ChatPipelineAvailabilityBinding() = ComponentBinding(
 
 context(luaScriptEngine: LuaScriptEngine)
 private fun LuaPlayerComponent(player: EnginePlayer) = luaTable {
-    "object"(player.coerceToLua())
+    "object"(player.toLuaUserdata())
 }
 
 context(world: World, lua: LuaScriptEngine)

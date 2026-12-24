@@ -9,7 +9,7 @@ import org.lain.cyberia.ecs.getComponent
 import org.lain.cyberia.ecs.setComponent
 import org.lain.engine.script.lua.LuaScriptComponent
 import org.lain.engine.script.lua.LuaScriptEngine
-import org.lain.engine.script.lua.asUserdataOrThrow
+import org.lain.engine.script.lua.checkUserdata
 import org.lain.engine.script.lua.luaBool
 import org.lain.engine.script.lua.luaUserdataTable
 import org.lain.engine.script.lua.toLuaTable
@@ -138,15 +138,15 @@ fun EntityMetaTable() = luaUserdataTable<LuaEntity> {
 }
 
 context(lua: LuaScriptEngine, world: ComponentWorldAccess)
-fun EntityId.luaEntity(): LuaValue {
+fun EntityId.toLuaEntity(): LuaValue {
     return getComponent<LuaEntityComponent>()?.coercedTable ?: cacheLuaEntity(world).coercedTable
 }
 
 context(lua: LuaScriptEngine)
 fun EntityId.cacheLuaEntity(
     storage: ComponentWorldAccess,
-    componentWorldL: LuaValue = storage.gameplayWorldOrNull()?.luaWorld()
-        ?: storage.renderSceneOrNull()?.luaScene()
+    componentWorldL: LuaValue = storage.gameplayWorldOrNull()?.toLuaUserdata()
+        ?: storage.renderSceneOrNull()?.toLuaUserdata()
         ?: error("Unsupported component world access"),
 ): LuaEntityComponent {
     val world = storage.gameplayWorldOrNull()
@@ -155,12 +155,12 @@ fun EntityId.cacheLuaEntity(
         storage,
         storage,
         world,
-        world?.luaWorld(),
+        world?.toLuaUserdata(),
         scene,
-        scene?.luaScene(),
+        scene?.toLuaUserdata(),
         this,
         componentWorldL,
-        luaEntityRef()
+        toLuaEntityRef()
     )
     val entityTable = LuaUserdata(entity)
     entityTable.setmetatable(lua.entityMetaTable)
@@ -168,12 +168,12 @@ fun EntityId.cacheLuaEntity(
         .also { with(storage) { setComponent(it) } }
 }
 
-fun LuaValue.checkLuaEntity(): EntityId {
-    return asUserdataOrThrow<LuaEntity>().id
+fun LuaValue.checkEntityId(): EntityId {
+    return checkUserdata<LuaEntity>().id
 }
 
-fun LuaValue.checkGameplayLuaEntity(): EntityId {
-    val entity = asUserdataOrThrow<LuaEntity>()
+fun LuaValue.checkGameplayEntityId(): EntityId {
+    val entity = checkUserdata<LuaEntity>()
     require(entity.world != null) { "Expected a gameplay entity, got a scene entity" }
     return entity.id
 }

@@ -6,7 +6,7 @@ import org.lain.engine.script.lua.LuaUserdataType
 import org.lain.engine.script.lua.NIL
 import org.lain.engine.script.lua.luaBool
 import org.lain.engine.script.lua.luaStr
-import org.lain.engine.script.lua.toLuaList
+import org.lain.engine.script.lua.toLuaTable
 import org.lain.engine.script.lua.library.ecs.projectLuaComponent
 import org.lain.engine.world.VoxelDoor
 import org.lain.engine.world.VoxelMeta
@@ -23,14 +23,14 @@ fun VoxelMetaUserdataType() = LuaUserdataType<VoxelMeta> {
     indexSelf { self, key ->
         when(key.tojstring()) {
             "id" -> self.id.luaStr()
-            "tags" -> self.tags.toList().toLuaList { it.value.luaStr() }
+            "tags" -> self.tags.toList().toLuaTable { it.value.luaStr() }
             else -> NIL
         }
     }
 }
 
 context(lua: LuaScriptEngine)
-fun VoxelMeta.coerceToLua(): LuaUserdata = lua.voxelMetaUserdataType.newInstance(this)
+fun VoxelMeta.toLuaUserdata(): LuaUserdata = lua.voxelMetaUserdataType.newInstance(this)
 
 fun World.pullVoxelDoor() {
     projectLuaComponent<VoxelDoor>(CoreScriptComponents.VOXEL_DOOR) { value, _ ->

@@ -40,4 +40,4 @@ fun ComponentStateUserdataType() = LuaUserdataType<ComponentState> {
 }
 
 context(lua: LuaScriptEngine)
-fun ComponentState.coerceToLua() = lua.componentStateUserdataType.newInstance(this)
+fun ComponentState.toLuaUserdata() = lua.componentStateUserdataType.newInstance(this)

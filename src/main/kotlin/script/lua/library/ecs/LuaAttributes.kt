@@ -9,9 +9,9 @@ import org.lain.engine.script.CoreScriptComponents
 import org.lain.engine.script.lua.LuaScriptComponent
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.castedLuaValue
-import org.lain.engine.script.lua.library.asEngineVec3
-import org.lain.engine.script.lua.library.asVec2
-import org.lain.engine.script.lua.toLua
+import org.lain.engine.script.lua.library.checkVec3
+import org.lain.engine.script.lua.library.checkVec2
+import org.lain.engine.script.lua.toLuaValue
 import org.lain.engine.util.math.EVec3
 import org.lain.engine.util.math.ImmutableEVec3
 import org.lain.engine.util.math.ImmutableVec2
@@ -31,7 +31,7 @@ fun World.pushAttributesLua() {
         }.castedLuaValue.checktable()
         AttributeType.all.values.forEach { attribute ->
             val value = component.effective[attribute.id] ?: attribute.default
-            table.rawset(attribute.id.local, value.toLua())
+            table.rawset(attribute.id.local, value.toLuaValue())
         }
     }
 }
@@ -61,8 +61,8 @@ private fun LuaValue.readAttribute(type: AttributeType<*>): Any = when (val defa
     is Int -> checkint()
     is Boolean -> checkboolean()
     is String -> checkjstring()
-    is Vec2 -> ImmutableVec2(asVec2())
-    is EVec3 -> ImmutableEVec3(asEngineVec3())
+    is Vec2 -> ImmutableVec2(checkVec2())
+    is EVec3 -> ImmutableEVec3(checkVec3())
     else -> checkuserdata().also { value ->
         if (!default::class.isInstance(value)) {
             throw LuaError("Неверный тип значения атрибута '${type.id.local}'")

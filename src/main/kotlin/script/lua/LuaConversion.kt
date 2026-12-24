@@ -2,12 +2,9 @@ package org.lain.engine.script.lua
 
 import org.lain.cyberia.ecs.EntityId
 import org.lain.engine.script.EngineId
-import org.lain.engine.script.lua.library.coerceToLua
-import org.lain.engine.script.lua.library.luaColor
-import org.lain.engine.script.lua.library.luaEntityRef
-import org.lain.engine.script.lua.library.luaId
-import org.lain.engine.script.lua.library.text.coerceToLua
-import org.lain.engine.script.lua.library.toLuaInstant
+import org.lain.engine.script.lua.library.toLuaUserdata
+import org.lain.engine.script.lua.library.toLuaEntityRef
+import org.lain.engine.script.lua.library.text.toLuaUserdata
 import org.lain.engine.util.math.EVec3
 import org.lain.engine.util.math.Vec2
 import org.lain.engine.util.math.asMutable
@@ -44,10 +41,9 @@ fun Int.luaNum(): LuaInteger = luaValue(this)
 
 fun Long.luaNum(): LuaNumber = luaValue(this)
 
-inline fun <reified T : Any> LuaValue.asUserdata() = checkuserdata(T::class.java) as? T
+inline fun <reified T : Any> LuaValue.userdataOrNull(): T? = touserdata() as? T
 
-inline fun <reified T : Any> LuaValue.asUserdataOrThrow() = checkuserdata(T::class.java) as T?
-    ?: error("expected userdata type ${T::class}, got ${touserdata()::class}")
+inline fun <reified T : Any> LuaValue.checkUserdata(): T = checkuserdata(T::class.java) as T
 
 //// Коллекции
 
@@ -88,7 +84,7 @@ fun LuaTable.toStringMap(): Map<String, String> {
 
 // Списки
 
-fun <T> Collection<T>.toLuaList(transform: (T) -> LuaValue): LuaTable {
+fun <T> Collection<T>.toLuaTable(transform: (T) -> LuaValue): LuaTable {
     return LuaTable.listOf(
         map(transform).toTypedArray()
     )
@@ -107,7 +103,7 @@ fun LuaTable.toStringList() = toList { elem -> elem.checkjstring() }
 /// Any
 
 context(lua: LuaScriptEngine)
-fun Any?.toLua(): LuaValue = when (this) {
+fun Any?.toLuaValue(): LuaValue = when (this) {
     null -> LuaValue.NIL
     is LuaValue -> this
 
@@ -117,16 +113,16 @@ fun Any?.toLua(): LuaValue = when (this) {
     is Float -> LuaValue.valueOf(this.toDouble())
     is Boolean -> LuaValue.valueOf(this)
 
-    is Instant -> toLuaInstant()
-    is EntityId -> luaEntityRef()
-    is EngineId -> luaId()
-    is Color -> luaColor()
-    is Vec2 -> asMutable().coerceToLua()
-    is EVec3 -> asMutable().coerceToLua()
-    is TextNode -> coerceToLua()
-    is TextStyle -> coerceToLua()
-    is ClickEvent -> coerceToLua()
-    is HoverEvent -> coerceToLua()
+    is Instant -> toLuaUserdata()
+    is EntityId -> toLuaEntityRef()
+    is EngineId -> toLuaUserdata()
+    is Color -> toLuaUserdata()
+    is Vec2 -> asMutable().toLuaUserdata()
+    is EVec3 -> asMutable().toLuaUserdata()
+    is TextNode -> toLuaUserdata()
+    is TextStyle -> toLuaUserdata()
+    is ClickEvent -> toLuaUserdata()
+    is HoverEvent -> toLuaUserdata()
 
     else -> LuaValue.userdataOf(this)
 }

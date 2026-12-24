@@ -19,17 +19,16 @@ import org.lain.engine.script.lua.LuaScriptComponent
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.LuaUserdataType
 import org.lain.engine.script.lua.NIL
-import org.lain.engine.script.lua.asUserdataOrThrow
+import org.lain.engine.script.lua.checkUserdata
 import org.lain.engine.script.lua.castedLuaValue
 import org.lain.engine.script.lua.library.asScript
 import org.lain.engine.script.lua.luaTable
 import org.lain.engine.script.lua.nullable
 import org.lain.engine.script.lua.toList
-import org.lain.engine.script.lua.toLuaList
 import org.lain.engine.script.lua.toLuaTable
-import org.lain.engine.script.lua.library.checkGameplayLuaEntity
+import org.lain.engine.script.lua.library.checkGameplayEntityId
 import org.lain.engine.script.lua.library.fetchComponentAccess
-import org.lain.engine.script.lua.library.luaEntity
+import org.lain.engine.script.lua.library.toLuaEntity
 import org.lain.engine.script.lua.library.setLuaScriptComponent
 import org.lain.engine.world.World
 import org.luaj.vm2.LuaTable
@@ -82,26 +81,26 @@ private fun LuaTable.toVerb(): Verb {
 
 context(lua: LuaScriptEngine)
 private fun VerbLookup.toLuaComponent(): LuaTable = luaTable {
-    "input"(input.toLuaList { it.toLuaTable() })
-    "verbs"(verbs.toLuaList { it.toLuaVerb() })
+    "input"(input.toLuaTable { it.toLuaTable() })
+    "verbs"(verbs.toLuaTable { it.toLuaVerb() })
 }
 
 context(lua: LuaScriptEngine, world: World)
 private fun Hand.toLuaComponent(): LuaTable = luaTable {
-    "owner"(owner.luaEntity())
+    "owner"(owner.toLuaEntity())
     "side"(
         when (side) {
             HandType.MAIN -> "main"
             HandType.OFFHAND -> "offhand"
         }
     )
-    "opposite"(opposite.luaEntity())
-    "item"(item?.luaEntity())
+    "opposite"(opposite.toLuaEntity())
+    "item"(item?.toLuaEntity())
 }
 
 context(lua: LuaScriptEngine, world: World)
 private fun Interactor.toLuaComponent(): LuaTable = luaTable {
-    "owner"(owner.luaEntity())
+    "owner"(owner.toLuaEntity())
 }
 
 data class LuaUsingItem(val world: World, val component: UsingItem)
@@ -110,13 +109,13 @@ context(lua: LuaScriptEngine)
 fun UsingItemUserdataType() = LuaUserdataType<LuaUsingItem> {
     indexSelf { self, key ->
         when(key.tojstring()) {
-            "item" -> with(self.world) { self.component.item.luaEntity() }
+            "item" -> with(self.world) { self.component.item.toLuaEntity() }
             else -> NIL
         }
     }
     newIndexSelf { self, key, value ->
         if (key.tojstring() == "item") {
-            self.component.item = value.checkGameplayLuaEntity()
+            self.component.item = value.checkGameplayEntityId()
         }
     }
 }
@@ -177,9 +176,9 @@ fun World.pullUsingItem() {
     removeOrphanedLuaComponents<UsingItem>(CoreScriptComponents.USING_ITEM)
     projectLuaComponent<UsingItem>(CoreScriptComponents.USING_ITEM) { value, _ ->
         val item = if (value.isuserdata()) {
-            value.asUserdataOrThrow<LuaUsingItem>().component.item
+            value.checkUserdata<LuaUsingItem>().component.item
         } else {
-            value.checktable()["item"].checkGameplayLuaEntity()
+            value.checktable()["item"].checkGameplayEntityId()
         }
         UsingItem(item)
     }

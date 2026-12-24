@@ -3,9 +3,9 @@ package org.lain.engine.script.lua.library.text
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.LuaUserdataType
 import org.lain.engine.script.lua.NIL
-import org.lain.engine.script.lua.asUserdataOrThrow
-import org.lain.engine.script.lua.library.asColor
-import org.lain.engine.script.lua.library.luaColor
+import org.lain.engine.script.lua.checkUserdata
+import org.lain.engine.script.lua.library.checkColor
+import org.lain.engine.script.lua.library.toLuaUserdata
 import org.lain.engine.script.lua.luaBool
 import org.lain.engine.script.lua.luaStr
 import org.lain.engine.script.lua.luaTable
@@ -18,49 +18,49 @@ import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
 
 context(lua: LuaScriptEngine)
-fun TextStyle.coerceToLua(): LuaUserdata = lua.textStyleUserdataType.newInstance(this)
+fun TextStyle.toLuaUserdata(): LuaUserdata = lua.textStyleUserdataType.newInstance(this)
 
 context(lua: LuaScriptEngine)
-fun ClickEvent.coerceToLua() = lua.clickEventUserdataType.newInstance(this)
+fun ClickEvent.toLuaUserdata() = lua.clickEventUserdataType.newInstance(this)
 
 context(lua: LuaScriptEngine)
-fun HoverEvent.coerceToLua() = lua.hoverEventUserdataType.newInstance(this)
+fun HoverEvent.toLuaUserdata() = lua.hoverEventUserdataType.newInstance(this)
 
 fun LuaTable.toTextStyle() = TextStyle(
-    color = get("color").nullable()?.asColor(),
+    color = get("color").nullable()?.checkColor(),
     bold = get("bold").nullable()?.checkboolean(),
     italic = get("italic").nullable()?.checkboolean(),
     underlined = get("underlined").nullable()?.checkboolean(),
     strikethrough = get("strikethrough").nullable()?.checkboolean(),
     obfuscated = get("obfuscated").nullable()?.checkboolean(),
-    clickEvent = get("click_event").nullable()?.asUserdataOrThrow<ClickEvent>(),
-    hoverEvent = get("hover_event").nullable()?.asUserdataOrThrow<HoverEvent>(),
+    clickEvent = get("click_event").nullable()?.checkUserdata<ClickEvent>(),
+    hoverEvent = get("hover_event").nullable()?.checkUserdata<HoverEvent>(),
     insertion = get("insertion").nullable()?.checkjstring(),
 )
 
-fun LuaValue.getOrCreateTextStyle() = if (istable()) {
+fun LuaValue.toTextStyle() = if (istable()) {
     checktable().toTextStyle()
 } else {
-    asUserdataOrThrow<TextStyle>()
+    checkUserdata<TextStyle>()
 }
 
 context(lua: LuaScriptEngine)
 fun TextStyleUserdataType() = LuaUserdataType {
     functionSelf2("with") { self, styleL ->
-        val style = styleL.getOrCreateTextStyle()
-        style.applyTo(self).coerceToLua()
+        val style = styleL.toTextStyle()
+        style.applyTo(self).toLuaUserdata()
     }
 
     indexSelf { self, key ->
         when (key.tojstring()) {
-            "color" -> self.color?.luaColor() ?: NIL
+            "color" -> self.color?.toLuaUserdata() ?: NIL
             "bold" -> self.bold?.luaBool() ?: NIL
             "italic" -> self.italic?.luaBool() ?: NIL
             "underlined" -> self.underlined?.luaBool() ?: NIL
             "strikethrough" -> self.strikethrough?.luaBool() ?: NIL
             "obfuscated" -> self.obfuscated?.luaBool() ?: NIL
-            "click_event" -> self.clickEvent?.coerceToLua() ?: NIL
-            "hover_event" -> self.hoverEvent?.coerceToLua() ?: NIL
+            "click_event" -> self.clickEvent?.toLuaUserdata() ?: NIL
+            "hover_event" -> self.hoverEvent?.toLuaUserdata() ?: NIL
             "insertion" -> self.insertion?.luaStr() ?: NIL
             else -> NIL
         }
@@ -70,23 +70,23 @@ fun TextStyleUserdataType() = LuaUserdataType {
 context(lua: LuaScriptEngine)
 fun ClickEventLibrary() = luaTable {
     function1("open_url") { value ->
-        ClickEvent.OpenUrl(value.checkjstring()).coerceToLua()
+        ClickEvent.OpenUrl(value.checkjstring()).toLuaUserdata()
     }
     function1("run_command") { value ->
-        ClickEvent.RunCommand(value.checkjstring()).coerceToLua()
+        ClickEvent.RunCommand(value.checkjstring()).toLuaUserdata()
     }
     function1("suggest_command") { value ->
-        ClickEvent.SuggestCommand(value.checkjstring()).coerceToLua()
+        ClickEvent.SuggestCommand(value.checkjstring()).toLuaUserdata()
     }
     function1("copy") { value ->
-        ClickEvent.Copy(value.checkjstring()).coerceToLua()
+        ClickEvent.Copy(value.checkjstring()).toLuaUserdata()
     }
 }
 
 context(lua: LuaScriptEngine)
 fun HoverEventLibrary() = luaTable {
     function1("show_text") { value ->
-        HoverEvent.ShowText(value.checkjstring()).coerceToLua()
+        HoverEvent.ShowText(value.checkjstring()).toLuaUserdata()
     }
 }
 

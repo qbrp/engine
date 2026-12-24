@@ -12,12 +12,11 @@ import org.lain.engine.player.OutfitDisplay
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.lua.*
 import org.lain.engine.script.lua.library.ComponentBinding
-import org.lain.engine.script.lua.library.asEngineId
-import org.lain.engine.script.lua.library.asEnginePlayer
-import org.lain.engine.script.lua.library.checkGameplayLuaEntity
-import org.lain.engine.script.lua.library.coerceToLua
-import org.lain.engine.script.lua.library.luaId
-import org.lain.engine.script.lua.library.luaEntity
+import org.lain.engine.script.lua.library.checkEngineId
+import org.lain.engine.script.lua.library.checkPlayer
+import org.lain.engine.script.lua.library.checkGameplayEntityId
+import org.lain.engine.script.lua.library.toLuaUserdata
+import org.lain.engine.script.lua.library.toLuaEntity
 
 context(lua: LuaScriptEngine)
 fun ItemNameUserdataType() = LuaUserdataType<ItemName> {
@@ -45,11 +44,11 @@ fun AssetVariantsBinding(cache: Boolean = false) = ComponentBinding(
     cache = cache,
     toLuaValue = { _, _, component ->
         luaTable {
-            "default"(component.default?.luaId())
+            "default"(component.default?.toLuaUserdata())
             "assets"(
                 component.assets.toLuaTable(
                     keyTransform = { it.luaStr() },
-                    valueTransform = { it.luaId() }
+                    valueTransform = { it.toLuaUserdata() }
                 )
             )
         }
@@ -57,7 +56,7 @@ fun AssetVariantsBinding(cache: Boolean = false) = ComponentBinding(
     fromLuaValue = { _, value ->
         ItemAssets(
             value["assets"].checktable().toMap(
-                valueTransform = { it.asEngineId() }
+                valueTransform = { it.checkEngineId() }
             )
         )
     },
@@ -86,12 +85,12 @@ fun GiveItemBinding(cache: Boolean = false) = ComponentBinding(
     toLuaValue = { world, _, component ->
         with(world ?: error("world not available")) {
             luaTable {
-                "player"(component.target.coerceToLua())
-                "item"(component.item.luaEntity())
+                "player"(component.target.toLuaUserdata())
+                "item"(component.item.toLuaEntity())
             }
         }
     },
-    fromLuaValue = { _, value -> GiveItemEvent(value["player"].asEnginePlayer(), value["item"].checkGameplayLuaEntity()) },
+    fromLuaValue = { _, value -> GiveItemEvent(value["player"].checkPlayer(), value["item"].checkGameplayEntityId()) },
 )
 
 fun ItemBinding(cache: Boolean = false) = ComponentBinding(
@@ -101,13 +100,13 @@ fun ItemBinding(cache: Boolean = false) = ComponentBinding(
     toLuaValue = { _, _, component ->
         luaTable {
             "uuid"(component.uuid.toString())
-            "prefab_id"(component.id.engineId.luaId())
+            "prefab_id"(component.id.engineId.toLuaUserdata())
         }
     },
     fromLuaValue = { _, value ->
         Item(
             PersistentId(value["uuid"].tojstring()),
-            value["prefab_id"].asEngineId().toItemPrefabId()
+            value["prefab_id"].checkEngineId().toItemPrefabId()
         )
     },
 )

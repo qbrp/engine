@@ -26,6 +26,18 @@ class ObservableMap<K, V>(entries: Map<K, V> = emptyMap()) : AbstractMap<K, V>()
 
     override fun subscribe(listener: (MapChange<K, V>) -> Unit): Subscription = changed.subscribe(listener)
 
+    operator fun plusAssign(entry: Pair<K, V>) {
+        put(entry.first, entry.second)
+    }
+
+    operator fun plusAssign(entries: Map<K, V>) {
+        putAll(entries)
+    }
+
+    operator fun minusAssign(key: K) {
+        remove(key)
+    }
+
     fun put(key: K, value: V): V? = synchronized(lock) {
         val change = changeFor(key, value)
         val old = items.put(key, value)

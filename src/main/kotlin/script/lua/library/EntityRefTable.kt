@@ -19,4 +19,4 @@ fun EntityRefUserdataType() = LuaUserdataType<EntityId> {
 }
 
 context(lua: LuaScriptEngine)
-fun EntityId.luaEntityRef() = lua.entityRefUserdataType.newInstance(this)
+fun EntityId.toLuaEntityRef() = lua.entityRefUserdataType.newInstance(this)

@@ -10,12 +10,13 @@ import org.lain.engine.script.lua.luaStr
 import org.lain.engine.script.lua.luaUserdataTable
 import org.lain.engine.script.lua.luaValue
 import org.lain.engine.script.lua.nullable
-import org.lain.engine.script.lua.toLuaList
+import org.lain.engine.script.lua.toLuaTable
 import org.lain.engine.script.lua.toVoxelPos
 import org.lain.engine.util.math.snapshot
 import org.lain.engine.world.World
 import org.lain.engine.world.invokeCommand
 import org.lain.engine.world.setDynamicVoxel
+import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
 import org.luaj.vm2.LuaValue.NIL
 
@@ -56,7 +57,7 @@ fun WorldMetaTable() = luaUserdataTable<World> {
                     "($entity) created dynamic voxel, networked = $networked"
                 )
                 LuaValue.varargsOf(
-                    entity.luaEntity(),
+                    entity.toLuaEntity(),
                     NIL
                 )
             }
@@ -66,7 +67,7 @@ fun WorldMetaTable() = luaUserdataTable<World> {
     functionSelf2("get_dynamic_voxel") { world, pos ->
         val voxelPos = pos.toVoxelPos()
         with(world) {
-            chunkStorage.getDynamicVoxel(voxelPos)?.luaEntity() ?: NIL
+            chunkStorage.getDynamicVoxel(voxelPos)?.toLuaEntity() ?: NIL
         }
     }
 
@@ -84,14 +85,14 @@ fun WorldMetaTable() = luaUserdataTable<World> {
                 component,
                 access.componentType,
                 networked
-            ).luaEntity()
+            ).toLuaEntity()
         }
     }
 
     val coroutineScope = CoroutineScope(Dispatchers.Default)
     functionSelfV("simulate_acoustic") { world, args ->
         val server = world.server ?: error("Симуляция акустики возможна только на стороне сервера")
-        val pos = args.arg(0).checktable().asEngineVec3()
+        val pos = args.arg(0).checktable().checkVec3()
         val volume = args.arg(1).tofloat()
         val maxVolume = args.arg(2).tofloat()
         val attenuation = args.arg(3).tofloat()
@@ -120,17 +121,17 @@ fun WorldMetaTable() = luaUserdataTable<World> {
         when (key.tojstring()) {
             "id" -> self.id.value.luaStr()
             "is_client" -> self.isClient.luaBool()
-            "players" -> self.players.toLuaList { it.coerceToLua() }
-            "entity" -> with(self) { self.state.luaEntity() }
-            "scene" -> self.renderScene?.luaScene() ?: NIL
+            "players" -> self.players.toLuaTable { it.toLuaUserdata() }
+            "entity" -> with(self) { self.state.toLuaEntity() }
+            "scene" -> self.renderScene?.toLuaUserdata() ?: NIL
             else -> NIL
         }
     }
 }
 
 context(lua: LuaScriptEngine)
-fun World.luaWorld(): LuaValue {
-    return lua.worldValue(this)
+fun World.toLuaUserdata(): LuaUserdata {
+    return lua.getOrCreateWorldValue(this)
 }
 
-fun LuaValue.asEngineWorld() = this.checkuserdata() as World
+fun LuaValue.checkWorld() = this.checkuserdata() as World

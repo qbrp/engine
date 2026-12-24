@@ -24,13 +24,13 @@ import org.lain.engine.script.lua.library.LuaCachedComponentBinding
 import org.lain.engine.script.lua.library.LuaComponentBinding
 import org.lain.engine.script.lua.library.LuaComponentBindingId
 import org.lain.engine.script.lua.library.LuaComponentBindingRegistry
-import org.lain.engine.script.lua.library.checkLuaEntity
+import org.lain.engine.script.lua.library.checkEntityId
 import org.lain.engine.script.lua.library.ecs.ChatPipelineAvailabilityBinding
 import org.lain.engine.script.lua.library.ecs.ItemNameBinding
 import org.lain.engine.script.lua.library.ecs.LocationBinding
 import org.lain.engine.script.lua.library.ecs.MovementStatusBinding
-import org.lain.engine.script.lua.library.luaEntity
-import org.lain.engine.script.lua.library.luaWorld
+import org.lain.engine.script.lua.library.toLuaEntity
+import org.lain.engine.script.lua.library.toLuaUserdata
 import org.lain.engine.script.lua.library.setLuaScriptComponent
 import org.lain.engine.script.lua.loadScript
 import org.lain.engine.test.support.DummyWorld
@@ -107,8 +107,8 @@ class LuaComponentBindingCacheTest : LuaScriptEngineTestBase() {
         val firstEntity = addEntity(10f)
         val secondEntity = addEntity(20f)
 
-        val first = iterate().associateBy { it.entity.checkLuaEntity() }
-        val repeated = iterate().associateBy { it.entity.checkLuaEntity() }
+        val first = iterate().associateBy { it.entity.checkEntityId() }
+        val repeated = iterate().associateBy { it.entity.checkEntityId() }
         val firstValue = first.getValue(firstEntity).components.single()
         val secondValue = first.getValue(secondEntity).components.single()
 
@@ -151,7 +151,7 @@ class LuaComponentBindingCacheTest : LuaScriptEngineTestBase() {
 
         assertNotSame(previous.entity, current.entity)
         assertNotSame(previous.components.single(), current.components.single())
-        assertEquals(replacement, current.entity.checkLuaEntity())
+        assertEquals(replacement, current.entity.checkEntityId())
         assertEquals(20f, current.components.single().get("kg").tofloat())
         assertEquals(2, binding.conversions)
     }
@@ -184,7 +184,7 @@ class LuaComponentBindingCacheTest : LuaScriptEngineTestBase() {
 
     @Test
     fun iterationReusesThePresentationCachedByEntityRead() {
-        val entity = luaEntity(addEntity(10f))
+        val entity = toLuaEntity(addEntity(10f))
         val value = read(entity)
 
         val row = iterate().single()
@@ -277,7 +277,7 @@ class LuaComponentBindingCacheTest : LuaScriptEngineTestBase() {
     @Test
     fun removingComponentBeforeFirstReadDoesNotCacheAReadableRemovedValue() {
         val entity = addEntity(10f)
-        val entityL = luaEntity(entity)
+        val entityL = toLuaEntity(entity)
 
         val removed = read(entityL, "remove_component")
 
@@ -291,7 +291,7 @@ class LuaComponentBindingCacheTest : LuaScriptEngineTestBase() {
     @Test
     fun missingComponentDoesNotCreateANegativeCacheEntry() {
         val entity = world.addEntity()
-        val entityL = luaEntity(entity)
+        val entityL = toLuaEntity(entity)
         assertTrue(read(entityL).isnil())
         assertTrue(iterate().isEmpty())
         assertEquals(0, binding.conversions)
@@ -308,7 +308,7 @@ class LuaComponentBindingCacheTest : LuaScriptEngineTestBase() {
         world.addEntity { setComponent(Mass(mass)) }
     }
 
-    private fun luaEntity(entity: EntityId): LuaValue = with(lua) { with(world) { entity.luaEntity() } }
+    private fun toLuaEntity(entity: EntityId): LuaValue = with(lua) { with(world) { entity.toLuaEntity() } }
 
     private fun holder(binding: LuaComponentBinding<*>): LuaValue = LuaTable().apply {
         set("access", lua.componentLibrary.bindingComponentAccess(binding))
@@ -326,7 +326,7 @@ class LuaComponentBindingCacheTest : LuaScriptEngineTestBase() {
     ): List<Row> = iterateHolders(bindings.map(::holder), world)
 
     private fun iterateHolders(holders: List<LuaValue>, world: World = this.world): List<Row> {
-        val worldL = with(lua) { world.luaWorld() }
+        val worldL = with(lua) { world.toLuaUserdata() }
         val rows = iterateFunction.invoke(LuaValue.varargsOf((listOf(worldL) + holders).toTypedArray()))
             .arg1().checktable()
         return (1..rows.length()).map { index ->
@@ -351,7 +351,7 @@ class LuaComponentBindingCacheTest : LuaScriptEngineTestBase() {
             private set
 
         context(lua: LuaScriptEngine)
-        override fun toLua(world: World?, entity: EntityId, component: Mass): LuaValue {
+        override fun toLuaValue(world: World?, entity: EntityId, component: Mass): LuaValue {
             conversions++
             return LuaTable().apply { set("kg", LuaValue.valueOf(component.mass.toDouble())) }
         }

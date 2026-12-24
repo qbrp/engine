@@ -19,13 +19,13 @@ data class LuaFileModule(
     val file: ModuleLocation,
     val document: LuaUserdata,
     val directory: LuaUserdata,
-    val namespacesL: LuaTable = module.allNamespaces.toLuaList { it.value.luaStr() },
+    val namespacesL: LuaTable = module.allNamespaces.toLuaTable { it.value.luaStr() },
     val allowedNamespacesL: LuaTable = module.allNamespaces.associateWith { luaValue(true) }
         .toLuaTable(
             keyTransform = { it.value.luaStr() },
             valueTransform = { it }
         ),
-    val dependsL: LuaTable = module.depends.toLuaList { it.module.value.luaStr() }
+    val dependsL: LuaTable = module.depends.toLuaTable { it.module.value.luaStr() }
 )
 
 data class LuaModuleFile(val path: Path)
@@ -84,7 +84,7 @@ fun ModuleUserdataType() = LuaUserdataType<LuaFileModule> {
         val idReference = args.arg1()
         val result = runCatching {
             when (idReference.type()) {
-                LuaValue.TUSERDATA -> idReference.asEngineId()
+                LuaValue.TUSERDATA -> idReference.checkEngineId()
                 LuaValue.TSTRING -> module.resolveId(idReference.tojstring())
                 else -> error("Invalid id type: ${idReference.typename()} (should be string or userdata)")
             }
@@ -110,7 +110,7 @@ fun ModuleUserdataType() = LuaUserdataType<LuaFileModule> {
 context(lua: LuaScriptEngine)
 fun ModulesTable(moduleManager: ModuleManager) = luaTable {
     "enabled"(
-        moduleManager.modules.locationed.toList().toLuaList { (file, module) ->
+        moduleManager.modules.locationed.toList().toLuaTable { (file, module) ->
             lua.moduleUserdataType.newInstance(
                 LuaFileModule(
                     module,

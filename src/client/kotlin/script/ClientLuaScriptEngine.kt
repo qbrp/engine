@@ -10,11 +10,10 @@ import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.LuaType
 import org.lain.engine.script.lua.NIL
 import org.lain.engine.script.lua.library.EndpointUserdataType
-import org.lain.engine.script.lua.library.coerceToLua
-import org.lain.engine.script.lua.library.luaEntity
-import org.lain.engine.script.lua.library.luaWorld
+import org.lain.engine.script.lua.library.toLuaUserdata
+import org.lain.engine.script.lua.library.toLuaEntity
 import org.lain.engine.script.lua.luaTable
-import org.lain.engine.script.lua.toDynamicSnapshot
+import org.lain.engine.script.lua.toVariant
 import org.lain.engine.transport.Endpoint
 import org.lain.engine.world.World
 import org.luaj.vm2.LuaTable
@@ -35,16 +34,16 @@ class ClientLuaScriptEngine(
             with(context.world) {
                 luaTable {
                     "game_session"(gameSessionTable)
-                    "world"(context.world.luaWorld())
-                    "item"(context.item.luaEntity())
+                    "world"(context.world.toLuaUserdata())
+                    "item"(context.item.toLuaEntity())
                 }
             }
         }
         scriptSerialization.registerArguments<ClientScriptContext.TypingIndicatorEntryResolving> { context ->
             luaTable {
-                "pipeline"(context.pipeline.coerceToLua())
+                "pipeline"(context.pipeline.toLuaUserdata())
                 "player_id"(context.playerId.toString())
-                "player"(context.player?.coerceToLua() ?: NIL)
+                "player"(context.player?.toLuaUserdata() ?: NIL)
             }
         }
     }
@@ -71,14 +70,14 @@ class ClientLuaScriptEngine(
 
     override fun createEndpointUserdataType(): LuaType<Endpoint<DynamicPacket>, LuaUserdata> = EndpointUserdataType {
         functionSelf2("send_serverbound") { self, value ->
-            self.sendC2S(DynamicPacket(value.toDynamicSnapshot()))
+            self.sendC2S(DynamicPacket(value.toVariant()))
             NIL
         }
     }
 
     fun setupClientGameSession(gameSession: GameSession) {
         val world = gameSession.world
-        sceneValue(gameSession.renderScene)
+        getOrCreateSceneValue(gameSession.renderScene)
         setupGame(RuntimeDependencies(gameSession.simulation))
         gameSessionTable = GameSessionTable(gameSession)
         engineTable["game_session"] = gameSessionTable

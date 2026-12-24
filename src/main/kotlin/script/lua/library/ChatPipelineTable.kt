@@ -8,15 +8,15 @@ import org.lain.engine.script.lua.luaNum
 import org.lain.engine.script.lua.luaStr
 
 context(lua: LuaScriptEngine)
-fun ChatPipeline.coerceToLua() = lua.chatPipelineUserdataType.newInstance(this)
+fun ChatPipeline.toLuaUserdata() = lua.chatPipelineUserdataType.newInstance(this)
 
 context(lua: LuaScriptEngine)
 fun ChatPipelineUserdataType() = LuaUserdataType<ChatPipeline> {
     indexSelf { self, key ->
         when (key.tojstring()) {
-            "id" -> self.id.engineId.luaId()
+            "id" -> self.id.engineId.toLuaUserdata()
             "name" -> self.name.luaStr()
-            "color" -> self.color.luaColor()
+            "color" -> self.color.toLuaUserdata()
             "indicator_range" -> self.indicatorRange?.luaNum() ?: NIL
             else -> NIL
         }

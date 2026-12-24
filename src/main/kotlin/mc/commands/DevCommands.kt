@@ -8,8 +8,7 @@ import org.lain.engine.mc.getWorld
 import org.lain.engine.mc.ecs.wrapEngineItemStack
 import org.lain.engine.script.ScriptEngine
 import org.lain.engine.script.lua.LuaFunctionChunk
-import org.lain.engine.script.lua.library.coerceToLua
-import org.lain.engine.script.lua.library.luaWorld
+import org.lain.engine.script.lua.library.toLuaUserdata
 import org.lain.engine.util.getServerStats
 import org.lain.engine.util.requireEngineMinecraftServer
 import org.luaj.vm2.LuaError
@@ -34,8 +33,8 @@ fun ServerCommandDispatcher.registerEngineDeveloperCommands() {
                                 it.sendFeedback(
                                     function.execute(
                                         luaContext,
-                                        (it.player?.coerceToLua() ?: LuaValue.NIL), //player
-                                        (it.player?.world ?: engine.getWorld(it.source.level)).luaWorld() //world
+                                        (it.player?.toLuaUserdata() ?: LuaValue.NIL), //player
+                                        (it.player?.world ?: engine.getWorld(it.source.level)).toLuaUserdata() //world
                                     )
                                         .tojstring(),
                                     false

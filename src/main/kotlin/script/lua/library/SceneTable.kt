@@ -13,5 +13,5 @@ fun ServersideSceneMetaTable() = luaUserdataTable<RenderSceneAccess> {
 }
 
 context(lua: LuaScriptEngine)
-fun RenderSceneAccess.luaScene(): LuaUserdata =
-    lua.sceneValue(this)
+fun RenderSceneAccess.toLuaUserdata(): LuaUserdata =
+    lua.getOrCreateSceneValue(this)

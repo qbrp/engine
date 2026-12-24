@@ -10,11 +10,11 @@ import org.lain.engine.script.EntityRpcReceiver
 import org.lain.engine.script.lua.LuaScriptComponent
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.castedLuaValue
-import org.lain.engine.script.lua.library.coerceToLua
+import org.lain.engine.script.lua.library.toLuaUserdata
 import org.lain.engine.script.lua.library.setLuaScriptComponent
 import org.lain.engine.script.lua.luaTable
-import org.lain.engine.script.lua.toDynamicSnapshot
-import org.lain.engine.script.lua.toLuaList
+import org.lain.engine.script.lua.toVariant
+import org.lain.engine.script.lua.toLuaTable
 import org.lain.engine.script.lua.toLuaValue
 import org.lain.engine.world.DynamicVoxelInterest
 import org.lain.engine.world.World
@@ -44,7 +44,7 @@ fun EntityRpcMessageMetaTable() = luaTable {
         val (sender, data) = self.asLuaEntityRpcMessage()
         context(lua) {
             when (key.tojstring()) {
-                "sender" -> sender.coerceToLua()
+                "sender" -> sender.toLuaUserdata()
                 "data" -> data
                 else -> NIL
             }
@@ -53,14 +53,14 @@ fun EntityRpcMessageMetaTable() = luaTable {
 }
 
 context(lua: LuaScriptEngine)
-private fun EntityRpcReceiver.Message.coerceToLua(): LuaUserdata =
+private fun EntityRpcReceiver.Message.toLuaUserdata(): LuaUserdata =
     LuaUserdata(LuaEntityRpcMessage(sender, value.toLuaValue().checktable())).also {
         it.setmetatable(lua.entityRpcMessageMetaTable)
     }
 
 context(lua: LuaScriptEngine)
 private fun LuaEntityRpcReceiver.refreshMessages() {
-    messages = receiver.values.toLuaList { it.coerceToLua() }
+    messages = receiver.values.toLuaTable { it.toLuaUserdata() }
 }
 
 context(lua: LuaScriptEngine)
@@ -75,7 +75,7 @@ fun EntityRpcReceiverMetaTable() = luaTable {
 }
 
 context(lua: LuaScriptEngine)
-private fun EntityRpcReceiver.coerceToLua(): LuaUserdata =
+private fun EntityRpcReceiver.toLuaUserdata(): LuaUserdata =
     LuaUserdata(LuaEntityRpcReceiver(this)).also {
         it.setmetatable(lua.entityRpcReceiverMetaTable)
     }
@@ -87,13 +87,13 @@ private fun LuaValue.asLuaEntityRpcQueue() = checkuserdata() as LuaEntityRpcQueu
 context(lua: LuaScriptEngine)
 fun EntityRpcQueueMetaTable() = luaTable {
     function2("send") { self, value ->
-        self.asLuaEntityRpcQueue().queue.values.add(value.checktable().toDynamicSnapshot())
+        self.asLuaEntityRpcQueue().queue.values.add(value.checktable().toVariant())
         NIL
     }
 }
 
 context(lua: LuaScriptEngine)
-fun EntityRpcQueue.coerceToLua(): LuaUserdata = LuaUserdata(LuaEntityRpcQueue(this)).also {
+fun EntityRpcQueue.toLuaUserdata(): LuaUserdata = LuaUserdata(LuaEntityRpcQueue(this)).also {
     it.setmetatable(lua.entityRpcQueueMetaTable)
 }
 
@@ -108,7 +108,7 @@ fun World.tickNetworkingLibrary() {
             val receiver = EntityRpcReceiver(LinkedList())
             entity.setComponent(receiver)
             entity.setLuaScriptComponent(
-                receiver.coerceToLua(),
+                receiver.toLuaUserdata(),
                 CoreScriptComponents.ENTITY_RPC_RECEIVER
             )
         }
@@ -116,7 +116,7 @@ fun World.tickNetworkingLibrary() {
 
     iterate<EntityRpcReceiver>() { entity, receiver ->
         receiverComponents.getOrSet(entity) {
-            LuaScriptComponent(receiver.coerceToLua(), CoreScriptComponents.ENTITY_RPC_RECEIVER, lua)
+            LuaScriptComponent(receiver.toLuaUserdata(), CoreScriptComponents.ENTITY_RPC_RECEIVER, lua)
         }.castedLuaValue.asLuaEntityRpcReceiver().refreshMessages()
     }
 

@@ -4,11 +4,12 @@ import kotlinx.serialization.Serializable
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.LuaUserdataType
 import org.lain.engine.script.lua.NIL
-import org.lain.engine.script.lua.asUserdataOrThrow
+import org.lain.engine.script.lua.checkUserdata
 import org.lain.engine.script.lua.luaStr
 import org.lain.engine.script.lua.luaTable
 import org.lain.engine.script.lua.nullable
 import org.luaj.vm2.LuaTable
+import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
 import java.time.Instant
 import java.time.LocalDateTime
@@ -20,7 +21,7 @@ import java.util.Locale
 context(lua: LuaScriptEngine)
 fun InstantUserdataType() = LuaUserdataType<Instant> {
     functionSelf2("zoned") { self, zoneL ->
-        val zone = zoneL.asUserdataOrThrow<ZoneId>()
+        val zone = zoneL.checkUserdata<ZoneId>()
         lua.zonedDateTimeUserdataType.newInstance(self.atZone(zone))
     }
 
@@ -58,7 +59,7 @@ fun TimeLibraryTable() = luaTable {
     }
 
     function("now") {
-        Instant.now().toLuaInstant()
+        Instant.now().toLuaUserdata()
     }
 
     function3("format") { zonedDateTimeL, patternL, localeL ->
@@ -73,6 +74,6 @@ fun TimeLibraryTable() = luaTable {
 }
 
 context(lua: LuaScriptEngine)
-fun Instant.toLuaInstant(): LuaValue {
+fun Instant.toLuaUserdata(): LuaUserdata {
     return lua.instantUserdataType.newInstance(this)
 }

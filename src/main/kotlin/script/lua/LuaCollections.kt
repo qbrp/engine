@@ -67,7 +67,7 @@ class LuaList<T>(
         return values.getOrNull(kotlinIndex)?.let(valueToLua) ?: LuaValue.NIL
     }
 
-    fun toTable(): LuaTable = values.toLuaList(valueToLua)
+    fun toTable(): LuaTable = values.toLuaTable(valueToLua)
 
     context(lua: LuaScriptEngine)
     fun toLuaValue(): LuaUserdata = lua.listUserdataType.newInstance(this)
@@ -130,7 +130,7 @@ class LuaMutableList<T>(
         onChanged()
     }
 
-    fun toTable(): LuaTable = values.toLuaList(valueToLua)
+    fun toTable(): LuaTable = values.toLuaTable(valueToLua)
 
     context(lua: LuaScriptEngine)
     fun toLuaValue(): LuaUserdata = lua.mutableListUserdataType.newInstance(this)
@@ -169,7 +169,7 @@ class LuaQueue<T : Any>(
         onChanged()
     }
 
-    fun toTable(): LuaTable = values.toLuaList(valueToLua)
+    fun toTable(): LuaTable = values.toLuaTable(valueToLua)
 
     context(lua: LuaScriptEngine)
     fun toLuaValue(): LuaUserdata = lua.queueUserdataType.newInstance(this)
@@ -244,7 +244,7 @@ internal fun LuaQueueUserdataType() = LuaUserdataType<LuaQueue<*>> {
 }
 
 context(lua: LuaScriptEngine)
-fun <K : Any, V : Any> MutableMap<K, V>.toLuaMutableMapUserdata(
+fun <K : Any, V : Any> MutableMap<K, V>.asLuaMutableMap(
     keyToLua: (K) -> LuaValue,
     keyFromLua: (LuaValue) -> K,
     valueToLua: (V) -> LuaValue,
@@ -260,12 +260,12 @@ fun <K : Any, V : Any> MutableMap<K, V>.toLuaMutableMapUserdata(
 ).toLuaValue()
 
 context(lua: LuaScriptEngine)
-fun <T> List<T>.toLuaListUserdata(
+fun <T> List<T>.asLuaList(
     valueToLua: (T) -> LuaValue,
 ): LuaUserdata = LuaList(this, valueToLua).toLuaValue()
 
 context(lua: LuaScriptEngine)
-fun <T> MutableList<T>.toLuaMutableListUserdata(
+fun <T> MutableList<T>.asLuaMutableList(
     valueToLua: (T) -> LuaValue,
     valueFromLua: (LuaValue) -> T,
     onChanged: () -> Unit = {},
@@ -277,7 +277,7 @@ fun <T> MutableList<T>.toLuaMutableListUserdata(
 ).toLuaValue()
 
 context(lua: LuaScriptEngine)
-fun <T : Any> Queue<T>.toLuaQueueUserdata(
+fun <T : Any> Queue<T>.asLuaQueue(
     valueToLua: (T) -> LuaValue,
     valueFromLua: (LuaValue) -> T,
     onChanged: () -> Unit = {},

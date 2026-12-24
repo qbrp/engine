@@ -13,7 +13,7 @@ import org.lain.engine.script.ScriptComponentType
 import org.lain.engine.script.ScriptSystemComponentAccess
 import org.lain.engine.script.lua.LuaScriptComponent
 import org.lain.engine.script.lua.LuaScriptEngine
-import org.lain.engine.script.lua.asUserdataOrThrow
+import org.lain.engine.script.lua.checkUserdata
 import org.lain.engine.script.lua.castedLuaValue
 import org.lain.cyberia.ecs.EntityId
 import org.lain.engine.world.World
@@ -68,7 +68,7 @@ fun EntityId.setComponentLua(world: World?, value: LuaValue, componentAccess: Lu
             binding.cacheComponentType?.let { type -> removeComponent(type) }
 
             setComponent(component, componentAccess.componentType)
-            binding.toLua(world, this, component)
+            binding.toLuaValue(world, this, component)
         }
 
         is LuaComponentAccess.Script -> {
@@ -100,7 +100,7 @@ fun EntityId.getComponentLua(
             val cachedType = componentAccess.cachedComponentType
             cachedType?.let { getComponent(it) }
                 ?.takeIf { it.tick == lua.ticks }?.component
-                ?: binding.toLua(world, this, getComponent(binding.componentType) ?: return null)
+                ?: binding.toLuaValue(world, this, getComponent(binding.componentType) ?: return null)
                     .also { value ->
                         cachedType?.let { type ->
                             write.setComponentWithType(this, LuaCachedComponentBinding(lua.ticks, value), type)
@@ -121,7 +121,7 @@ fun EntityId.removeComponentLua(world: World?, componentAccess: LuaComponentAcce
             val cached = binding.cacheComponentType?.let { removeComponent(it) }
             component?.let {
                 cached?.takeIf { it.tick == lua.ticks }?.component
-                    ?: binding.toLua(world, this, it)
+                    ?: binding.toLuaValue(world, this, it)
             }
         }
 
@@ -136,20 +136,20 @@ fun LuaValue.fetchComponentAccess(): LuaComponentAccess {
 }
 
 fun LuaValue.asLuaComponentAccess(): LuaComponentAccess {
-    return asUserdataOrThrow<LuaComponentAccess>()
+    return checkUserdata<LuaComponentAccess>()
 }
 
 fun LuaComponentAccess.asScript() = (this as? LuaComponentAccess.Script)?.type
     ?: error("$this is not a script component type access")
 
 context(lua: LuaScriptEngine)
-fun LuaComponentAccess.toLua(
+fun LuaComponentAccess.toLuaValue(
     world: World,
     entity: EntityId,
     component: Component,
 ): LuaValue {
     return when (this) {
-        is LuaComponentAccess.Native -> asGeneric().toLua(world, entity, component)
+        is LuaComponentAccess.Native -> asGeneric().toLuaValue(world, entity, component)
         is LuaComponentAccess.Script -> (component as LuaScriptComponent).castedLuaValue
     }
 }

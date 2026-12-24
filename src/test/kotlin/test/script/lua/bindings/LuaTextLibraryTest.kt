@@ -6,7 +6,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.lain.engine.data.ObjectRef
 import org.lain.engine.script.lua.LuaScriptEngine
-import org.lain.engine.script.lua.library.text.coerceToLua
+import org.lain.engine.script.lua.library.text.toLuaUserdata
 import org.lain.engine.script.lua.loadScript
 import org.lain.engine.script.lua.toList
 import org.lain.engine.script.lua.toLuaValue
@@ -58,7 +58,7 @@ class LuaTextLibraryTest : LuaScriptEngineTestBase() {
             ),
         )
 
-        val visited = functions.get("walk").call(node.coerceToLua()).checktable().toList { it.checkjstring() }
+        val visited = functions.get("walk").call(node.toLuaUserdata()).checktable().toList { it.checkjstring() }
 
         assertEquals(listOf("root", "first", "nested", "dynamic", "last"), visited)
     }
@@ -81,7 +81,7 @@ class LuaTextLibraryTest : LuaScriptEngineTestBase() {
             children = listOf(Fragment(), Literal("text")),
         )
 
-        assertSame(node, functions.get("style").call(node.coerceToLua()).checkuserdata())
+        assertSame(node, functions.get("style").call(node.toLuaUserdata()).checkuserdata())
     }
 
     @Test
@@ -126,7 +126,7 @@ class LuaTextLibraryTest : LuaScriptEngineTestBase() {
             resolutions++
             Literal("resolved")
         }
-        val value = node.coerceToLua()
+        val value = node.toLuaUserdata()
         assertEquals(0, resolutions)
 
         val result = functions.get("resolve").call(value)
@@ -142,14 +142,14 @@ class LuaTextLibraryTest : LuaScriptEngineTestBase() {
             hoverEvent = HoverEvent.ShowText("hover"),
         )
         val values = listOf(
-            Fragment(style = style, children = listOf(Literal("text"))).coerceToLua(),
-            Literal("text").coerceToLua(),
-            Dynamic(Unit) { Literal("text") }.coerceToLua(),
-            style.coerceToLua(),
-            style.clickEvent!!.coerceToLua(),
-            style.hoverEvent!!.coerceToLua(),
-            ClickEvent.OpenUrl("https://example.com").coerceToLua(),
-            ClickEvent.SuggestCommand("/suggest").coerceToLua(),
+            Fragment(style = style, children = listOf(Literal("text"))).toLuaUserdata(),
+            Literal("text").toLuaUserdata(),
+            Dynamic(Unit) { Literal("text") }.toLuaUserdata(),
+            style.toLuaUserdata(),
+            style.clickEvent!!.toLuaUserdata(),
+            style.hoverEvent!!.toLuaUserdata(),
+            ClickEvent.OpenUrl("https://example.com").toLuaUserdata(),
+            ClickEvent.SuggestCommand("/suggest").toLuaUserdata(),
         )
 
         for (original in values) {

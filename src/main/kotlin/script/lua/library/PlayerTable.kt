@@ -35,13 +35,13 @@ fun PlayerMetaTable() = luaUserdataTable<EnginePlayer> {
     indexSelf { player, key ->
         when (key.tojstring()) {
             "uuid" -> player.id.value.toString().luaStr()
-            "id" -> player.entity.luaEntityRef()
-            "entity" -> with(player.world) { player.entity.luaEntity() }
-            "world" -> player.world.luaWorld()
+            "id" -> player.entity.toLuaEntityRef()
+            "entity" -> with(player.world) { player.entity.toLuaEntity() }
+            "world" -> player.world.toLuaUserdata()
             "display_name" -> player.displayNameString.luaStr()
             "user_name" -> player.username.luaStr()
             else -> with(player.world) {
-                val entity = player.entity.luaEntity()
+                val entity = player.entity.toLuaEntity()
                 val method = entity.get(key)
 
                 if (!method.isfunction()) {
@@ -58,10 +58,10 @@ fun PlayerMetaTable() = luaUserdataTable<EnginePlayer> {
     }
 }
 
-fun LuaValue.asEnginePlayer() = this.checkuserdata() as EnginePlayer
+fun LuaValue.checkPlayer() = this.checkuserdata() as EnginePlayer
 
 context(context: LuaScriptEngine)
-fun EnginePlayer.coerceToLua(): LuaUserdata {
+fun EnginePlayer.toLuaUserdata(): LuaUserdata {
     val userdata = LuaUserdata(this)
     userdata.setmetatable(context.playerMetaTable)
     return userdata

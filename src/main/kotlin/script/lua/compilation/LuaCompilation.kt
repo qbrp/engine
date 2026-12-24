@@ -11,7 +11,7 @@ import org.lain.engine.script.*
 import org.lain.engine.script.compilation.*
 import org.lain.engine.script.lua.*
 import org.lain.engine.script.lua.library.resolveIdReference
-import org.lain.engine.script.lua.library.asColor
+import org.lain.engine.script.lua.library.checkColor
 import org.lain.engine.script.Operation
 import org.lain.engine.util.ecs.ComponentMeta
 import org.lain.engine.script.toOperationId
@@ -91,7 +91,7 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
                         id to ChatPipeline(
                             id = id,
                             name = pipeline["name"].checkjstring(),
-                            color = pipeline["color"].asColor(),
+                            color = pipeline["color"].checkColor(),
                             indicatorRange = pipeline["indicator_range"].nullable()?.checkint(),
                             hotkey = pipeline["hotkey"].nullable()?.checktable()?.let { hotkeyL ->
                                 ChatPipelineHotkey(

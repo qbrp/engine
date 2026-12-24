@@ -10,11 +10,9 @@ import org.lain.engine.script.OperationSelection
 import org.lain.engine.script.OperationTarget
 import org.lain.engine.script.ScriptContext
 import org.lain.engine.script.lua.library.LuaComponentAccess
-import org.lain.engine.script.lua.library.coerceToLua
-import org.lain.engine.script.lua.library.luaId
-import org.lain.engine.script.lua.library.luaEntity
-import org.lain.engine.script.lua.library.luaWorld
-import org.lain.engine.script.lua.library.toLua
+import org.lain.engine.script.lua.library.toLuaUserdata
+import org.lain.engine.script.lua.library.toLuaEntity
+import org.lain.engine.script.lua.library.toLuaValue
 import org.lain.engine.util.math.toMutableVec3
 import org.lain.engine.util.text.asString
 import org.luaj.vm2.LuaTable
@@ -22,27 +20,27 @@ import org.luaj.vm2.LuaValue
 
 internal fun LuaScriptSerializerRegistry.registerCommonArguments(lua: LuaScriptEngine) = with(lua) {
     registerArguments<ScriptContext.Player> { context ->
-        context.player.coerceToLua()
+        context.player.toLuaUserdata()
     }
     registerArguments<ScriptContext.World> { context ->
-        context.world.luaWorld()
+        context.world.toLuaUserdata()
     }
     registerArguments<ScriptContext.VoxelAction> { (player, world, pos, meta) ->
         luaTableOf(
-            luaValue("player"), player?.coerceToLua() ?: LuaValue.NIL,
-            luaValue("world"), world.luaWorld(),
+            luaValue("player"), player?.toLuaUserdata() ?: LuaValue.NIL,
+            luaValue("world"), world.toLuaUserdata(),
             luaValue("voxel_pos"), pos.toLuaValue(),
-            luaValue("voxel_meta"), meta.coerceToLua(),
+            luaValue("voxel_meta"), meta.toLuaUserdata(),
         )
     }
     registerArguments<ScriptContext.OperationExecution> { (actor, target, inputs, behaviour) ->
         val world = actor.player.world
         luaTableOf(
-            luaValue("world"), world.luaWorld(),
+            luaValue("world"), world.toLuaUserdata(),
             luaValue("actor"), luaTableOf(
                 luaValue("type"), actor.type.name.lowercase().luaStr(),
-                luaValue("player"), actor.player.coerceToLua(),
-                luaValue("entity"), with(world) { actor.entity.luaEntity() },
+                luaValue("player"), actor.player.toLuaUserdata(),
+                luaValue("entity"), with(world) { actor.entity.toLuaEntity() },
             ),
             luaValue("target"), target?.toLuaValue() ?: LuaValue.NIL,
             luaValue("inputs"), inputs.toLuaTable(),
@@ -57,11 +55,11 @@ internal fun LuaScriptSerializerRegistry.registerCommonArguments(lua: LuaScriptE
     registerArguments<ScriptContext.OperationInputResolution> { (actor, operationId, inputId, inputs) ->
         val world = actor.player.world
         luaTableOf(
-            luaValue("world"), world.luaWorld(),
+            luaValue("world"), world.toLuaUserdata(),
             luaValue("actor"), luaTableOf(
                 luaValue("type"), actor.type.name.lowercase().luaStr(),
-                luaValue("player"), actor.player.coerceToLua(),
-                luaValue("entity"), with(world) { actor.entity.luaEntity() },
+                luaValue("player"), actor.player.toLuaUserdata(),
+                luaValue("entity"), with(world) { actor.entity.toLuaEntity() },
             ),
             luaValue("operation_id"), operationId.toString().luaStr(),
             luaValue("input_id"), inputId.luaStr(),
@@ -71,12 +69,12 @@ internal fun LuaScriptSerializerRegistry.registerCommonArguments(lua: LuaScriptE
 
     registerArguments<ScriptContext.EntityMaterialization> { (entity, world, persistentId, persistentData) ->
         luaTableOf(
-            luaValue("entity"), with(world) { entity.luaEntity() },
-            luaValue("world"), world.luaWorld(),
+            luaValue("entity"), with(world) { entity.toLuaEntity() },
+            luaValue("world"), world.toLuaUserdata(),
             luaValue("persistent_id"), persistentId.toString().luaStr(),
             luaValue("item"), (persistentData as? EntityPersistenceData.Item)?.let {
                 luaTableOf(
-                    luaValue("prefab_id"), it.prefabId.parse().luaId(),
+                    luaValue("prefab_id"), it.prefabId.parse().toLuaUserdata(),
                     luaValue("count"), it.count.luaNum(),
                     luaValue("max_count"), it.maxCount.luaNum()
                 )
@@ -86,9 +84,9 @@ internal fun LuaScriptSerializerRegistry.registerCommonArguments(lua: LuaScriptE
 
     registerArguments<ScriptContext.PlayerInputTick> { (player, input) ->
         luaTable {
-            "player"(player.coerceToLua())
-            "actions"(input.actions.toLuaList { it.toLuaTable() })
-            "last_actions"(input.lastActions.toLuaList { it.toLuaTable() })
+            "player"(player.toLuaUserdata())
+            "actions"(input.actions.toLuaTable { it.toLuaTable() })
+            "last_actions"(input.lastActions.toLuaTable { it.toLuaTable() })
             "is_spectating"(player.isSpectating)
             "social_interaction_distance"(SOCIAL_INTERACTION_DISTANCE)
             "extend_arm"(player.extendArm)
@@ -99,15 +97,15 @@ internal fun LuaScriptSerializerRegistry.registerCommonArguments(lua: LuaScriptE
 
     registerArguments<ScriptContext.ChatInput> { (player, text, pipeline) ->
         luaTable {
-            "player"(player.coerceToLua())
+            "player"(player.toLuaUserdata())
             "text"(text.asString())
-            "pipeline"(pipeline.coerceToLua())
+            "pipeline"(pipeline.toLuaUserdata())
         }
     }
 
     registerArguments<ScriptContext.ServerEndpointHandler> { (player, message) ->
         luaTable {
-            "player"(player.coerceToLua())
+            "player"(player.toLuaUserdata())
             "message"(message.toLuaValue())
         }
     }
@@ -118,12 +116,12 @@ internal fun LuaScriptSerializerRegistry.registerCommonArguments(lua: LuaScriptE
 
     registerArguments<ScriptContext.SystemEntityHandle> { context ->
         val arguments = Array<LuaValue>(context.components.size + 2) { NIL }
-        arguments[0] = context.world.luaWorld()
-        arguments[1] = with(context.world) { context.entity.luaEntity() }
+        arguments[0] = context.world.toLuaUserdata()
+        arguments[1] = with(context.world) { context.entity.toLuaEntity() }
         context.components.forEachIndexed { index, component ->
             val access = context.componentAccesses[index] as? LuaComponentAccess
                 ?: error("Script system component access is not a Lua component access")
-            arguments[index + 2] = access.toLua(context.world, context.entity, component)
+            arguments[index + 2] = access.toLuaValue(context.world, context.entity, component)
         }
         LuaValue.varargsOf(arguments)
     }
@@ -138,9 +136,9 @@ fun InputAction.toLuaTable() = when (this) {
 
 context(ctx: LuaScriptEngine)
 fun OperationTarget.toLuaValue(): LuaTable = luaTableOf(
-    luaValue("player"), player?.coerceToLua() ?: LuaValue.NIL,
+    luaValue("player"), player?.toLuaUserdata() ?: LuaValue.NIL,
     luaValue("voxel_pos"), voxelPos.toLuaValue(),
-    luaValue("pos"), pos.toMutableVec3().coerceToLua(),
+    luaValue("pos"), pos.toMutableVec3().toLuaUserdata(),
 )
 
 fun OperationSelection.toLuaValue() = luaTableOf(

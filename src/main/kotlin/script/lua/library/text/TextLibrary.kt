@@ -14,18 +14,18 @@ fun TextLibrary() = luaTable {
     "hover_event"(HoverEventLibrary())
 
     function1("literal") { text ->
-        Literal(text.checkjstring()).coerceToLua()
+        Literal(text.checkjstring()).toLuaUserdata()
     }
 
     function1("mini_message") { text ->
-        text.checkjstring().parseTextNode().coerceToLua()
+        text.checkjstring().parseTextNode().toLuaUserdata()
     }
 
     function1("style") { options ->
-        (options.nullable()?.checktable()?.toTextStyle() ?: TextStyle.EMPTY).coerceToLua()
+        (options.nullable()?.checktable()?.toTextStyle() ?: TextStyle.EMPTY).toLuaUserdata()
     }
 
     function1("build") { draft ->
-        draft.checktable().buildText().coerceToLua()
+        draft.checktable().buildText().toLuaUserdata()
     }
 }

@@ -17,9 +17,8 @@ import org.lain.engine.mc.voxelPos
 import org.lain.engine.player.handItem
 import org.lain.engine.player.username
 import org.lain.engine.script.lua.LuaFunctionChunk
-import org.lain.engine.script.lua.library.luaWorld
+import org.lain.engine.script.lua.library.toLuaUserdata
 import org.lain.engine.data.PersistentIdComponent
-import org.lain.engine.script.lua.library.coerceToLua
 import org.lain.engine.world.LightBehaviour
 import org.lain.engine.world.LightSource
 import org.lain.engine.world.Luminance
@@ -84,8 +83,8 @@ fun registerClientEngineCommands(engineClient: EngineClient) {
                                         literalText(
                                             function.execute(
                                                 this,
-                                                gameSession.mainPlayer.coerceToLua(), //playerId
-                                                gameSession.world.luaWorld() //world
+                                                gameSession.mainPlayer.toLuaUserdata(), //playerId
+                                                gameSession.world.toLuaUserdata() //world
                                             )
                                                 .tojstring()
                                         )

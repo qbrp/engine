@@ -9,7 +9,7 @@ import org.lain.engine.script.lua.luaNum
 context(lua: LuaScriptEngine)
 fun AcousticResultType() = LuaUserdataType<AcousticSimulationResult> {
     functionSelf2("volume_at") { self, pos ->
-        self.getVolume(pos.asEngineVec3())?.toDouble()?.luaNum() ?: NIL
+        self.getVolume(pos.checkVec3())?.toDouble()?.luaNum() ?: NIL
     }
     functionSelf("dispose") { self ->
         self.dispose()

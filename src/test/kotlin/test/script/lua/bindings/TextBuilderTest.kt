@@ -3,7 +3,7 @@ package org.lain.engine.test.script.lua.bindings
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
-import org.lain.engine.script.lua.library.text.coerceToLua
+import org.lain.engine.script.lua.library.text.toLuaUserdata
 import org.lain.engine.script.lua.loadScript
 import org.lain.engine.test.support.LuaScriptEngineTestBase
 import org.lain.engine.util.Color
@@ -25,7 +25,7 @@ class TextBuilderTest : LuaScriptEngineTestBase() {
             children = listOf(Literal("Привет")),
         )
 
-        val result = with(lua) { build.call(content.coerceToLua()) }
+        val result = with(lua) { build.call(content.toLuaUserdata()) }
         val node = assertInstanceOf(Fragment::class.java, result.checkuserdata())
 
         assertEquals("(( ʟПривет ))", node.asString())

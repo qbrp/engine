@@ -9,7 +9,7 @@ import org.lain.cyberia.ecs.setComponent
 import org.lain.engine.player.VoiceImage
 import org.lain.engine.player.VoiceProperties
 import org.lain.engine.script.lua.LuaScriptEngine
-import org.lain.engine.script.lua.library.luaEntity
+import org.lain.engine.script.lua.library.toLuaEntity
 import org.lain.engine.script.lua.loadScript
 import org.lain.engine.test.support.DummyWorld
 import org.lain.engine.test.support.LuaScriptEngineTestBase
@@ -71,7 +71,7 @@ class LuaVoiceImageBindingTest : LuaScriptEngineTestBase() {
 
     private fun bind(image: VoiceImage): LuaValue {
         val entity = with(world) { world.addEntity { setComponent(image) } }
-        val entityL = with(lua) { with(world) { entity.luaEntity() } }
+        val entityL = with(lua) { with(world) { entity.toLuaEntity() } }
         return functions.get("get").call(entityL)
     }
 

@@ -11,24 +11,21 @@ import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
 import java.util.UUID
 
-fun LuaValue.asEngineIdOrNull() = when(type()) {
-    LuaValue.TUSERDATA -> checkuserdata(EngineId::class.java) as? EngineId
-    else -> null
-}
+fun LuaValue.engineIdOrNull(): EngineId? = touserdata() as? EngineId
 
-fun LuaValue.asEngineId() = checkuserdata(EngineId::class.java) as? EngineId ?: error("Invalid id reference type")
+fun LuaValue.checkEngineId() = checkuserdata(EngineId::class.java) as? EngineId ?: error("Invalid id reference type")
 
 fun LuaValue.resolveIdReference(): EngineId {
     return when(type()) {
         LuaValue.TSTRING -> EngineId.parse(tojstring())
         LuaValue.TTABLE -> get("__id_reference").resolveIdReference()
-        LuaValue.TUSERDATA -> asEngineId()
+        LuaValue.TUSERDATA -> checkEngineId()
         else -> error("Invalid id reference type")
     }
 }
 
 context(lua: LuaScriptEngine)
-fun EngineId.luaId(): LuaValue = lua.idLibrary.newInstance(this)
+fun EngineId.toLuaUserdata(): LuaUserdata = lua.idLibrary.newInstance(this)
 
 class IdLibrary(private val lua: LuaScriptEngine) {
     private val type = with(lua) {
@@ -64,7 +61,7 @@ class IdLibrary(private val lua: LuaScriptEngine) {
                 LuaValue.varargsOf(id, error)
             }
             function1("fetch_local") { idL ->
-                idL.asEngineIdOrNull()?.local?.luaStr() ?: EngineId.fetchLocal(idL.tojstring()).luaStr()
+                idL.engineIdOrNull()?.local?.luaStr() ?: EngineId.fetchLocal(idL.tojstring()).luaStr()
             }
             function1("validate_local") { localL ->
                 EngineId.isValidLocal(localL.tojstring()).luaBool()

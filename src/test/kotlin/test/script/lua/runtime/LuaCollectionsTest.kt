@@ -7,17 +7,17 @@ import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.lain.engine.script.lua.toLuaListUserdata
-import org.lain.engine.script.lua.toLuaMutableListUserdata
-import org.lain.engine.script.lua.toLuaMutableMapUserdata
-import org.lain.engine.script.lua.toLuaQueueUserdata
+import org.lain.engine.script.lua.asLuaList
+import org.lain.engine.script.lua.asLuaMutableList
+import org.lain.engine.script.lua.asLuaMutableMap
+import org.lain.engine.script.lua.asLuaQueue
 import org.lain.engine.test.support.LuaScriptEngineTestBase
 import org.luaj.vm2.LuaValue
 
 class LuaCollectionsTest : LuaScriptEngineTestBase() {
     @Test
     fun listProvidesOneBasedReadAccess() = with(createLuaEngine("lua/empty.lua")) {
-        val value = listOf("one", "two").toLuaListUserdata(
+        val value = listOf("one", "two").asLuaList(
             valueToLua = LuaValue::valueOf,
         )
 
@@ -31,7 +31,7 @@ class LuaCollectionsTest : LuaScriptEngineTestBase() {
     fun mutableListMutationsUpdateBackingList() = with(createLuaEngine("lua/empty.lua")) {
         val values = mutableListOf(1, 2)
         var changes = 0
-        val value = values.toLuaMutableListUserdata(
+        val value = values.asLuaMutableList(
             valueToLua = LuaValue::valueOf,
             valueFromLua = LuaValue::checkint,
             onChanged = { changes++ },
@@ -50,7 +50,7 @@ class LuaCollectionsTest : LuaScriptEngineTestBase() {
     fun mutableMapSupportsIndexAccessAndNilRemoval() = with(createLuaEngine("lua/empty.lua")) {
         val values = mutableMapOf("first" to 1)
         var changes = 0
-        val value = values.toLuaMutableMapUserdata(
+        val value = values.asLuaMutableMap(
             keyToLua = LuaValue::valueOf,
             keyFromLua = LuaValue::checkjstring,
             valueToLua = LuaValue::valueOf,
@@ -71,7 +71,7 @@ class LuaCollectionsTest : LuaScriptEngineTestBase() {
     fun queueExposesQueueOperations() = with(createLuaEngine("lua/empty.lua")) {
         val values = LinkedList(listOf("first", "second"))
         var changes = 0
-        val value = values.toLuaQueueUserdata(
+        val value = values.asLuaQueue(
             valueToLua = LuaValue::valueOf,
             valueFromLua = LuaValue::checkjstring,
             onChanged = { changes++ },
@@ -90,8 +90,8 @@ class LuaCollectionsTest : LuaScriptEngineTestBase() {
     fun collectionMetatablesBelongToTheirCreatingEngine() {
         val first = createLuaEngine("lua/empty.lua")
         val second = createLuaEngine("lua/empty.lua")
-        val firstList = with(first) { listOf("first").toLuaListUserdata(LuaValue::valueOf) }
-        val secondList = with(second) { listOf("second").toLuaListUserdata(LuaValue::valueOf) }
+        val firstList = with(first) { listOf("first").asLuaList(LuaValue::valueOf) }
+        val secondList = with(second) { listOf("second").asLuaList(LuaValue::valueOf) }
 
         assertSame(first.listUserdataType.metaTable, firstList.getmetatable())
         assertSame(second.listUserdataType.metaTable, secondList.getmetatable())

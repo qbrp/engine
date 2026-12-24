@@ -12,11 +12,10 @@ import org.lain.engine.data.StringVariant
 import org.lain.engine.data.TaggedVariant
 import org.lain.engine.data.VariantTag
 import org.lain.engine.script.lua.LuaScriptEngine
-import org.lain.engine.script.lua.library.asVec2
-import org.lain.engine.script.lua.library.coerceToLua
+import org.lain.engine.script.lua.library.checkVec2
+import org.lain.engine.script.lua.library.toLuaUserdata
 import org.lain.engine.script.lua.loadScript
-import org.lain.engine.script.lua.toDynamicSnapshot
-import org.lain.engine.script.lua.toLua
+import org.lain.engine.script.lua.toVariant
 import org.lain.engine.script.lua.toLuaValue
 import org.lain.engine.test.support.LuaScriptEngineTestBase
 import org.lain.engine.util.math.ImmutableVec2
@@ -66,32 +65,32 @@ class LuaVec2LibraryTest : LuaScriptEngineTestBase() {
     fun invalidArgumentsProduceLuaErrors() {
         functions["invalid_arguments"].call()
         assertThrows(LuaError::class.java) {
-            lua.engineTable["vec3"]["new"].call().asVec2()
+            lua.engineTable["vec3"]["new"].call().checkVec2()
         }
     }
 
     @Test
     fun scriptValueRoundTripSnapshotsMutableVector() = with(lua) {
         val vector = MutableVec2(2f, 3f)
-        val value = vector.coerceToLua()
-        assertSame(vector, value.asVec2())
-        val scriptValue = value.toDynamicSnapshot()
+        val value = vector.toLuaUserdata()
+        assertSame(vector, value.checkVec2())
+        val scriptValue = value.toVariant()
         assertEquals(TaggedVariant(VariantTag("vec2"), DictionaryVariant(mapOf(
             StringVariant("x") to NumVariant(2.0), StringVariant("y") to NumVariant(3.0),
         ))), scriptValue)
         val restored = scriptValue.toLuaValue()
-        assertNotSame(vector, restored.asVec2())
+        assertNotSame(vector, restored.checkVec2())
         restored["add"].call(restored, vec2Library.library["new"].call(
             LuaValue.valueOf(1), LuaValue.valueOf(2),
         ))
-        assertEquals(Vec2(3f, 5f), restored.asVec2())
+        assertEquals(Vec2(3f, 5f), restored.checkVec2())
         assertEquals(Vec2(2f, 3f), vector)
     }
 
     @Test
     fun vec3ScriptValuesAlsoPreserveImmutableSnapshots() = with(lua) {
         val vector = MutableEVec3(1f, 2f, 3f)
-        val scriptValue = vector.coerceToLua().toDynamicSnapshot()
+        val scriptValue = vector.toLuaUserdata().toVariant()
         val expected = TaggedVariant(VariantTag("vec3"), DictionaryVariant(mapOf(
             StringVariant("x") to NumVariant(1.0), StringVariant("y") to NumVariant(2.0),
             StringVariant("z") to NumVariant(3.0),
@@ -106,9 +105,9 @@ class LuaVec2LibraryTest : LuaScriptEngineTestBase() {
     @Test
     fun readOnlyKotlinVectorIsCopiedBeforeLuaCanMutateIt() = with(lua) {
         val vector = ImmutableVec2(2f, 3f)
-        val value = vector.toLua()
+        val value = vector.toLuaValue()
         value.set("x", LuaValue.valueOf(9))
         assertEquals(2f, vector.x)
-        assertEquals(Vec2(9f, 3f), value.asVec2())
+        assertEquals(Vec2(9f, 3f), value.checkVec2())
     }
 }

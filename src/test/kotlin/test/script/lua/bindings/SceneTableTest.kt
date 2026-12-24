@@ -14,11 +14,10 @@ import org.lain.engine.script.EngineId
 import org.lain.engine.script.lua.library.LuaComponentBindingId
 import org.lain.engine.script.lua.library.LuaComponentBindingRegistry
 import org.lain.engine.render.scene.RenderSceneAccess
-import org.lain.engine.script.lua.library.checkGameplayLuaEntity
-import org.lain.engine.script.lua.library.checkLuaEntity
-import org.lain.engine.script.lua.library.luaScene
-import org.lain.engine.script.lua.library.luaEntity
-import org.lain.engine.script.lua.library.luaWorld
+import org.lain.engine.script.lua.library.checkGameplayEntityId
+import org.lain.engine.script.lua.library.checkEntityId
+import org.lain.engine.script.lua.library.toLuaUserdata
+import org.lain.engine.script.lua.library.toLuaEntity
 import org.lain.engine.script.lua.loadScript
 import org.lain.engine.test.support.DummyWorld
 import org.lain.engine.test.support.LuaScriptEngineTestBase
@@ -40,59 +39,59 @@ class SceneTableTest : LuaScriptEngineTestBase() {
     fun sceneWrappersAndEntitiesKeepTheirOwnScene() = with(createLuaEngine("lua/scene_components.lua")) {
         val first = scene()
         val second = scene()
-        val firstL = first.luaScene()
-        val secondL = second.luaScene()
-        assertSame(firstL, first.luaScene())
-        assertSame(secondL, second.luaScene())
+        val firstL = first.toLuaUserdata()
+        val secondL = second.toLuaUserdata()
+        assertSame(firstL, first.toLuaUserdata())
+        assertSame(secondL, second.toLuaUserdata())
         assertNotSame(firstL, secondL)
 
         val firstEntityL = firstL.get("add_entity").call(firstL)
         val secondEntityL = secondL.get("add_entity").call(secondL)
-        assertEquals(firstEntityL.checkLuaEntity(), secondEntityL.checkLuaEntity())
+        assertEquals(firstEntityL.checkEntityId(), secondEntityL.checkEntityId())
         assertNotSame(firstEntityL, secondEntityL)
         assertSame(firstL, firstEntityL.get("scene"))
         assertSame(secondL, secondEntityL.get("scene"))
         assertSame(firstL, firstEntityL.get("ecs"))
         assertSame(secondL, secondEntityL.get("ecs"))
-        with(first) { assertSame(firstEntityL, firstEntityL.checkLuaEntity().luaEntity()) }
-        with(second) { assertSame(secondEntityL, secondEntityL.checkLuaEntity().luaEntity()) }
+        with(first) { assertSame(firstEntityL, firstEntityL.checkEntityId().toLuaEntity()) }
+        with(second) { assertSame(secondEntityL, secondEntityL.checkEntityId().toLuaEntity()) }
     }
 
     @Test
     fun removingScenePreservesOtherScenesAndClearReleasesAllWrappers() = with(createLuaEngine("lua/scene_components.lua")) {
         val first = scene()
         val second = scene()
-        val firstL = sceneValue(first)
-        val secondL = second.luaScene()
+        val firstL = getOrCreateSceneValue(first)
+        val secondL = second.toLuaUserdata()
 
         removeScene(first)
-        assertSame(secondL, second.luaScene())
-        assertNotSame(firstL, first.luaScene())
+        assertSame(secondL, second.toLuaUserdata())
+        assertNotSame(firstL, first.toLuaUserdata())
 
         clearScenes()
-        assertNotSame(secondL, second.luaScene())
+        assertNotSame(secondL, second.toLuaUserdata())
     }
 
     @Test
     fun worldSceneBindingIsIndependentOfLuaCache() = with(createLuaEngine("lua/scene_components.lua")) {
         val world = DummyWorld()
         loadWorld(world)
-        val worldL = world.luaWorld()
+        val worldL = world.toLuaUserdata()
         val first = scene()
         val second = scene()
         assertTrue(worldL.get("scene").isnil())
 
         world.renderScene = first
-        assertSame(first.luaScene(), worldL.get("scene"))
+        assertSame(first.toLuaUserdata(), worldL.get("scene"))
         removeScene(first)
         assertSame(first, world.renderScene)
-        assertSame(first.luaScene(), worldL.get("scene"))
+        assertSame(first.toLuaUserdata(), worldL.get("scene"))
 
         world.renderScene = second
-        assertSame(second.luaScene(), worldL.get("scene"))
+        assertSame(second.toLuaUserdata(), worldL.get("scene"))
         clearScenes()
         assertSame(second, world.renderScene)
-        assertSame(second.luaScene(), worldL.get("scene"))
+        assertSame(second.toLuaUserdata(), worldL.get("scene"))
 
         world.renderScene = null
         assertTrue(worldL.get("scene").isnil())
@@ -105,8 +104,8 @@ class SceneTableTest : LuaScriptEngineTestBase() {
         val scene = scene()
         // Выравниваем ID следующих сущностей: World уже создал свою state-сущность.
         scene.addEntity()
-        val sceneL = scene.luaScene()
-        val worldL = world.luaWorld()
+        val sceneL = scene.toLuaUserdata()
+        val worldL = world.toLuaUserdata()
         for (meta in listOf(worldMetaTable, sceneMetaTable)) {
             assertTrue(meta.rawget("add_entity").isfunction())
             assertTrue(meta.rawget("iterate").isfunction())
@@ -125,10 +124,10 @@ class SceneTableTest : LuaScriptEngineTestBase() {
         )
         val gameplayL = result.arg(1)
         val nodeL = result.arg(2)
-        assertEquals(gameplayL.checkLuaEntity(), nodeL.checkLuaEntity())
-        assertTrue(world.exists(gameplayL.checkLuaEntity()))
-        assertFalse(scene.exists(nodeL.checkLuaEntity()))
-        assertThrows<IllegalArgumentException> { nodeL.checkGameplayLuaEntity() }
+        assertEquals(gameplayL.checkEntityId(), nodeL.checkEntityId())
+        assertTrue(world.exists(gameplayL.checkEntityId()))
+        assertFalse(scene.exists(nodeL.checkEntityId()))
+        assertThrows<IllegalArgumentException> { nodeL.checkGameplayEntityId() }
         Unit
     }
 }

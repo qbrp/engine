@@ -104,12 +104,12 @@ open class LuaScriptEngine(
     private val sceneTables = IdentityHashMap<RenderSceneAccess, LuaUserdata>()
     private val worldsL = LuaTable()
 
-    fun worldValue(world: World): LuaUserdata =
+    fun getOrCreateWorldValue(world: World): LuaUserdata =
         worldTables.getOrPut(world) {
             LuaUserdata(world).apply { setmetatable(worldMetaTable) }
         }
 
-    fun sceneValue(scene: RenderSceneAccess): LuaUserdata =
+    fun getOrCreateSceneValue(scene: RenderSceneAccess): LuaUserdata =
         sceneTables.getOrPut(scene) {
             LuaUserdata(scene).apply { setmetatable(sceneMetaTable) }
         }
@@ -145,11 +145,11 @@ open class LuaScriptEngine(
         "color"(ColorLibrary())
         "text"(TextLibrary())
         "uuid"(UuidLibrary())
-        "callback_types"(dependencies.callbackTypes.toLuaList { it.id.luaStr() })
+        "callback_types"(dependencies.callbackTypes.toLuaTable { it.id.luaStr() })
     }
 
     override fun loadWorld(world: World) {
-        worldsL[world.id.value.luaStr()] = worldValue(world)
+        worldsL[world.id.value.luaStr()] = getOrCreateWorldValue(world)
     }
 
     open fun setupTables() {

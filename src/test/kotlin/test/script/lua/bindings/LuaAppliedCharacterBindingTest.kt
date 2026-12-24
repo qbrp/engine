@@ -23,8 +23,8 @@ import org.lain.engine.player.character.ServerCharacterData
 import org.lain.engine.player.character.ServerCharacterId
 import org.lain.engine.player.character.Skin
 import org.lain.engine.script.lua.LuaScriptEngine
-import org.lain.engine.script.lua.library.luaEntity
-import org.lain.engine.script.lua.library.luaWorld
+import org.lain.engine.script.lua.library.toLuaEntity
+import org.lain.engine.script.lua.library.toLuaUserdata
 import org.lain.engine.script.lua.library.toLuaValue
 import org.lain.engine.script.lua.loadScript
 import org.lain.engine.test.support.DummyWorld
@@ -54,7 +54,7 @@ class LuaAppliedCharacterBindingTest : LuaScriptEngineTestBase() {
         val entity = addCharacter(profile)
 
         val character = read(entity).checktable()
-        val worldL = with(lua) { world.luaWorld() }
+        val worldL = with(lua) { world.toLuaUserdata() }
         val iterated = functions.get("iterate").call(worldL).get(1)
 
         assertSame(character, iterated)
@@ -122,7 +122,7 @@ class LuaAppliedCharacterBindingTest : LuaScriptEngineTestBase() {
                 setComponent(SelectedLook(selectedLook))
             }
         }
-        val entityL = with(lua) { with(world) { entity.luaEntity() } }
+        val entityL = with(lua) { with(world) { entity.toLuaEntity() } }
 
         val character = read(entity)
         val look = functions.get("get_look").call(entityL)
@@ -250,7 +250,7 @@ class LuaAppliedCharacterBindingTest : LuaScriptEngineTestBase() {
     }
 
     private fun read(entity: EntityId): LuaValue {
-        val entityL = with(lua) { with(world) { entity.luaEntity() } }
+        val entityL = with(lua) { with(world) { entity.toLuaEntity() } }
         return functions.get("get").call(entityL)
     }
 

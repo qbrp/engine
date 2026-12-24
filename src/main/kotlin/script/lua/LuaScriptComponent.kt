@@ -18,7 +18,7 @@ class LuaScriptComponent(
     private val lua: LuaScriptEngine
 ) : ScriptComponent {
     override val value: Variant
-        get() = with(lua) { luaValue.toDynamicSnapshot() }
+        get() = with(lua) { luaValue.toVariant() }
     override val inspectionValueNode: ScriptValueBinding
         get() = with(lua) { resolveLuaInspectionValue(luaValue) }
 

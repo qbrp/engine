@@ -8,7 +8,7 @@ import org.lain.engine.script.EngineId
 import org.lain.engine.script.StaticEndpoint
 import org.lain.engine.script.compilation.StaticEndpointId
 import org.lain.engine.script.lua.library.EndpointUserdataType
-import org.lain.engine.script.lua.library.coerceToLua
+import org.lain.engine.script.lua.library.toLuaUserdata
 import org.lain.engine.test.support.LuaScriptEngineTestBase
 import org.luaj.vm2.LuaTable
 
@@ -16,7 +16,7 @@ class LuaEndpointBindingTest : LuaScriptEngineTestBase() {
     @Test
     fun serverEndpointExposesClientboundSendAlongsideItsId() = with(createLuaEngine("lua/empty.lua")) {
         val endpoint = StaticEndpoint(StaticEndpointId(EngineId("test/service")), null, null)
-        val value = endpoint.coerceToLua()
+        val value = endpoint.toLuaUserdata()
 
         assertTrue(value.get("send_clientbound").isfunction())
         assertTrue(value.get("send_serverbound").isnil())

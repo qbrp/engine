@@ -20,7 +20,7 @@ class ComponentLibrary(
         LuaUserdataType<LuaComponentAccess> {
             indexSelf { self, key ->
                 when (key.tojstring()) {
-                    "id" -> self.id.luaId()
+                    "id" -> self.id.toLuaUserdata()
                     else -> NIL
                 }
             }

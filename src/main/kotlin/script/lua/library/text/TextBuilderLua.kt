@@ -1,6 +1,6 @@
 package org.lain.engine.script.lua.library.text
 
-import org.lain.engine.script.lua.asUserdataOrThrow
+import org.lain.engine.script.lua.checkUserdata
 import org.lain.engine.script.lua.nullable
 import org.lain.engine.script.lua.toList
 import org.lain.engine.util.text.Fragment
@@ -17,21 +17,21 @@ fun LuaTable.buildText(): Fragment {
     initial?.let { children.add(Literal(it)) }
 
     val siblings = this["children"].nullable()?.checktable()?.toList {
-        it.getTextNodeOrBuild()
+        it.toTextNode()
     }
     siblings?.let { children.addAll(it) }
 
     return Fragment(
-        this["style"].nullable()?.getOrCreateTextStyle() ?: TextStyle.EMPTY,
+        this["style"].nullable()?.toTextStyle() ?: TextStyle.EMPTY,
         this["kind"].nullable()?.tojstring(),
         children
     )
 }
 
-fun LuaValue.getTextNodeOrBuild() = if (this.istable()) {
+fun LuaValue.toTextNode() = if (this.istable()) {
     checktable().buildText()
 } else if (this.isstring()) {
     Literal(tojstring())
 } else {
-    asUserdataOrThrow<TextNode>()
+    checkUserdata<TextNode>()
 }

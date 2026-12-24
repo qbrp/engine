@@ -45,7 +45,7 @@ internal fun <T : ComponentWorldAccess> UserdataLuaTableBuilder<T>.componentMana
                         ?.let { entity.getComponent(it) }
                         ?.takeIf { it.tick == tick }
                         ?.component
-                        ?: access.asGeneric().toLua(world, entity, this@luaPresentation)
+                        ?: access.asGeneric().toLuaValue(world, entity, this@luaPresentation)
                             .also { value ->
                                 cachedType?.let { type ->
                                     entity.setComponent(LuaCachedComponentBinding(tick, value), type)
@@ -61,10 +61,10 @@ internal fun <T : ComponentWorldAccess> UserdataLuaTableBuilder<T>.componentMana
             1 -> {
                 val access1 = accesses[0]
                 storage.iterate1(access1.componentType) { entity, component ->
-                    val luaEntity = getOrCreateEntityComponent(entity)
+                    val toLuaEntity = getOrCreateEntityComponent(entity)
                     func.invoke(
                         self,
-                        luaEntity.coercedTable,
+                        toLuaEntity.coercedTable,
                         component.luaPresentation(entity, access1)
                     )
                 }
@@ -77,11 +77,11 @@ internal fun <T : ComponentWorldAccess> UserdataLuaTableBuilder<T>.componentMana
                     access1.componentType,
                     access2.componentType
                 ) { entity, component1, component2 ->
-                    val luaEntity = getOrCreateEntityComponent(entity)
+                    val toLuaEntity = getOrCreateEntityComponent(entity)
                     func.invoke(
                         arrayOf(
                             self,
-                            luaEntity.coercedTable,
+                            toLuaEntity.coercedTable,
                             component1.luaPresentation(entity, access1),
                             component2.luaPresentation(entity, access2)
                         )
@@ -98,11 +98,11 @@ internal fun <T : ComponentWorldAccess> UserdataLuaTableBuilder<T>.componentMana
                     access2.componentType,
                     access3.componentType
                 ) { entity, component1, component2, component3 ->
-                    val luaEntity = getOrCreateEntityComponent(entity)
+                    val toLuaEntity = getOrCreateEntityComponent(entity)
                     func.invoke(
                         arrayOf(
                             self,
-                            luaEntity.coercedTable,
+                            toLuaEntity.coercedTable,
                             component1.luaPresentation(entity, access1),
                             component2.luaPresentation(entity, access2),
                             component3.luaPresentation(entity, access3)
@@ -122,11 +122,11 @@ internal fun <T : ComponentWorldAccess> UserdataLuaTableBuilder<T>.componentMana
                     access3.componentType,
                     access4.componentType
                 ) { entity, component1, component2, component3, component4 ->
-                    val luaEntity = getOrCreateEntityComponent(entity)
+                    val toLuaEntity = getOrCreateEntityComponent(entity)
                     func.invoke(
                         arrayOf(
                             self,
-                            luaEntity.coercedTable,
+                            toLuaEntity.coercedTable,
                             component1.luaPresentation(entity, access1),
                             component2.luaPresentation(entity, access2),
                             component3.luaPresentation(entity, access3),
@@ -149,11 +149,11 @@ internal fun <T : ComponentWorldAccess> UserdataLuaTableBuilder<T>.componentMana
                     access4.componentType,
                     access5.componentType
                 ) { entity, component1, component2, component3, component4, component5 ->
-                    val luaEntity = getOrCreateEntityComponent(entity)
+                    val toLuaEntity = getOrCreateEntityComponent(entity)
                     func.invoke(
                         arrayOf(
                             self,
-                            luaEntity.coercedTable,
+                            toLuaEntity.coercedTable,
                             component1.luaPresentation(entity, access1),
                             component2.luaPresentation(entity, access2),
                             component3.luaPresentation(entity, access3),

@@ -13,7 +13,7 @@ import org.lain.engine.script.compilation.reportInvalidNamespace
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.LuaUserdataType
 import org.lain.engine.script.lua.NIL
-import org.lain.engine.script.lua.library.asEngineId
+import org.lain.engine.script.lua.library.checkEngineId
 import org.lain.engine.script.lua.luaTable
 import org.lain.engine.script.lua.nullable
 import org.luaj.vm2.LuaTable
@@ -76,7 +76,7 @@ fun ReportsCollectorUserdataType() = LuaUserdataType<CompilationReportBuilder> {
         self.abort(fatalDiagnostic)
     }
     functionSelf4("report_invalid_namespace") { self, namespace, id, kind ->
-        val engineId = id.asEngineId()
+        val engineId = id.checkEngineId()
         val target = kind.toReportTarget(engineId.local)
         self.reportInvalidNamespace(
             NamespaceId(namespace.tojstring()),

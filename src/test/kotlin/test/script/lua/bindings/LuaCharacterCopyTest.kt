@@ -31,7 +31,7 @@ class LuaCharacterCopyTest : LuaScriptEngineTestBase() {
             ),
         )
         val original = AppliedCharacter(character, OwnedCharacterId.server(character.id))
-        val value = with(lua) { binding.toLua(null, entity, original) }
+        val value = with(lua) { binding.toLuaValue(null, entity, original) }
         val copy = lua.globals.loadScript(lua.entrypoint).call().call(value, LuaValue.valueOf(0.01))
         assertNotSame(value, copy)
         assertNotSame(value["appearance"], copy["appearance"])

@@ -2,12 +2,9 @@ package org.lain.engine.script.lua
 
 import org.lain.cyberia.ecs.EntityId
 import org.lain.engine.script.EngineId
-import org.lain.engine.script.lua.library.coerceToLua
-import org.lain.engine.script.lua.library.luaColor
-import org.lain.engine.script.lua.library.luaEntityRef
-import org.lain.engine.script.lua.library.luaId
-import org.lain.engine.script.lua.library.text.coerceToLua
-import org.lain.engine.script.lua.library.toLuaInstant
+import org.lain.engine.script.lua.library.toLuaUserdata
+import org.lain.engine.script.lua.library.toLuaEntityRef
+import org.lain.engine.script.lua.library.text.toLuaUserdata
 import org.lain.engine.util.math.EVec3
 import org.lain.engine.util.math.Vec2
 import org.lain.engine.util.math.asMutable
@@ -34,7 +31,7 @@ open class LuaTableBuilder(private val context: LuaScriptEngine) {
     fun build(): LuaTable = table
 
     operator fun String.invoke(value: Any?) {
-        table.set(this, with(context) { value.toLua() })
+        table.set(this, with(context) { value.toLuaValue() })
     }
 
     operator fun String.invoke(block: LuaTableBuilder.() -> Unit) {

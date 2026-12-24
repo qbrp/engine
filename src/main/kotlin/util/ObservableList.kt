@@ -15,7 +15,7 @@ class ObservableList<T>(items: Iterable<T> = emptyList()): Collection<T>, Signal
     override val size: Int get() = synchronized(lock) { items.size }
     override fun isEmpty(): Boolean = size == 0
 
-    fun get(index: Int): T = synchronized(lock) { items[index] }
+    operator fun get(index: Int): T = synchronized(lock) { items[index] }
     override fun contains(element: T): Boolean = synchronized(lock) { items.contains(element) }
     override fun iterator(): Iterator<T> = synchronized(lock) { toList().iterator() }
 
@@ -30,6 +30,18 @@ class ObservableList<T>(items: Iterable<T> = emptyList()): Collection<T>, Signal
     fun toList(): List<T> = synchronized(lock) { items.toList() }
 
     override fun subscribe(listener: (ListChange<T>) -> Unit): Subscription = changed.subscribe(listener)
+
+    operator fun plusAssign(item: T) {
+        add(item)
+    }
+
+    operator fun plusAssign(elements: Iterable<T>) {
+        addAll(elements)
+    }
+
+    operator fun minusAssign(item: T) {
+        remove(item)
+    }
 
     fun add(item: T): Boolean = synchronized(lock) {
         val index = items.size

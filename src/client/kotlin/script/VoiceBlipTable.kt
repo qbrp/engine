@@ -17,7 +17,7 @@ import org.lain.engine.script.CoreScriptComponents
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.lua.LuaUserdataType
 import org.lain.engine.script.lua.NIL
-import org.lain.engine.script.lua.asUserdataOrThrow
+import org.lain.engine.script.lua.checkUserdata
 import org.lain.engine.script.lua.castedLuaValue
 import org.lain.engine.script.lua.library.ComponentBinding
 import org.lain.engine.script.lua.library.ecs.projectLuaComponent
@@ -48,7 +48,7 @@ fun VoiceBlipUserdataType() = LuaUserdataType<LuaVoiceBlip> {
 }
 
 context(lua: ClientLuaScriptEngine)
-fun LuaVoiceBlip.coerceToLua() = lua.voiceBlipUserdataType.newInstance(this)
+fun LuaVoiceBlip.toLuaUserdata() = lua.voiceBlipUserdataType.newInstance(this)
 
 fun LuaTable.toVoiceProperties() = VoiceProperties(
     speed = get("speed").nullable()?.checknumber()?.tofloat() ?: 0.6f,
@@ -76,7 +76,7 @@ fun luaVoiceBlip(
     val properties = if (propertiesL.istable()) {
         propertiesL.checktable().toVoiceProperties()
     } else {
-        propertiesL.asUserdataOrThrow<VoiceProperties>()
+        propertiesL.checkUserdata<VoiceProperties>()
     }
     val syllables = syllablesL.toList { it.checktable().toSyllable() }
     val ref = VoiceBlip(
@@ -105,7 +105,7 @@ fun World.tickLuaVoiceBlipComponentPull() {
         val playing = voiceBlipL["playing"].toboolean()
         val voiceBlip = if (!entity.hasComponent<VoiceBlipComponent>()) {
             VoiceBlipComponent(
-                voiceBlipL["handle"].asUserdataOrThrow<LuaVoiceBlip>().ref,
+                voiceBlipL["handle"].checkUserdata<LuaVoiceBlip>().ref,
                 false
             )
                 .also { entity.setComponent(it) }

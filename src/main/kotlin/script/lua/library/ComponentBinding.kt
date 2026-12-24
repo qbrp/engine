@@ -36,7 +36,7 @@ interface LuaComponentBinding<C : Component> {
     val id: EngineId
 
     context(lua: LuaScriptEngine)
-    fun toLua(world: World?, entity: EntityId, component: C): LuaValue
+    fun toLuaValue(world: World?, entity: EntityId, component: C): LuaValue
     context(lua: LuaScriptEngine)
     fun fromLua(entity: EntityId, value: LuaValue): C? = null
 }
@@ -54,7 +54,7 @@ class ComponentBinding<C : Component>(
         internal set
 
     context(lua: LuaScriptEngine)
-    override fun toLua(world: World?, entity: EntityId, component: C): LuaValue =
+    override fun toLuaValue(world: World?, entity: EntityId, component: C): LuaValue =
         lua.toLuaValue(world, entity, component)
 
     context(lua: LuaScriptEngine)
