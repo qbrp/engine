@@ -109,6 +109,7 @@ dependencies {
 
     implementation(libs.modern.ui.core)
     modImplementation(libs.modern.ui.fabric)
+    modImplementation(libs.modern.ui.markflow)
 
     shaded(libs.cyberia.ecs.api)
     shaded(libs.protobuf)
