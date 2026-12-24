@@ -27,7 +27,7 @@ import org.lain.engine.script.lua.nullable
 import org.lain.engine.script.lua.toList
 import org.lain.engine.script.lua.toLuaList
 import org.lain.engine.script.lua.toLuaTable
-import org.lain.engine.script.lua.library.checkLuaEntity
+import org.lain.engine.script.lua.library.checkGameplayLuaEntity
 import org.lain.engine.script.lua.library.fetchComponentAccess
 import org.lain.engine.script.lua.library.luaEntity
 import org.lain.engine.script.lua.library.setLuaScriptComponent
@@ -116,7 +116,7 @@ fun UsingItemUserdataType() = LuaUserdataType<LuaUsingItem> {
     }
     newIndexSelf { self, key, value ->
         if (key.tojstring() == "item") {
-            self.component.item = value.checkLuaEntity()
+            self.component.item = value.checkGameplayLuaEntity()
         }
     }
 }
@@ -179,7 +179,7 @@ fun World.pullUsingItem() {
         val item = if (value.isuserdata()) {
             value.asUserdataOrThrow<LuaUsingItem>().component.item
         } else {
-            value.checktable()["item"].checkLuaEntity()
+            value.checktable()["item"].checkGameplayLuaEntity()
         }
         UsingItem(item)
     }

@@ -16,6 +16,8 @@ import org.lain.engine.client.render.item.EngineItemDisplayContext
 import org.lain.engine.client.render.item.TransformationRenderInstance
 import org.lain.engine.client.render.item.minecraft
 import org.lain.engine.item.ItemStorage
+import org.lain.engine.listKotlinComponentTypeEntries
+import org.lain.engine.util.ecs.ComponentMeta
 import org.lain.engine.mc.ecs.ITEM_STACK_MATERIAL
 import org.lain.engine.script.CompiledNamespaces
 import org.lain.engine.script.CompiledContentsAccess
@@ -32,6 +34,12 @@ class RenderScene(
         ItemStorage()
     ),
 ) : MutableComponentAccess by componentWorld, IterationComponentAccess by componentWorld {
+
+    fun registerScriptComponentTypes() {
+        // Компоненты скриптов сцены локальны и не входят в геймплейные сохранения и репликацию.
+        val scriptTypes = namespacedStorage.components.values.map { it to ComponentMeta(false, false) }
+        componentWorld.registerComponentArrays(listKotlinComponentTypeEntries() + scriptTypes)
+    }
 
     companion object {
         val EMPTY = RenderScene(ThreadSafeCompiledContents(CompiledNamespaces()))

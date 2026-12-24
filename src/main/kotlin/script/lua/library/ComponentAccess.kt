@@ -88,57 +88,40 @@ fun EntityId.hasComponentLua(componentAccess: LuaComponentAccess): Boolean {
     )
 }
 
-context(lua: LuaScriptEngine)
-private fun EntityId.getComponentBindingLua(
-    world: World,
-    bindingAccess: LuaComponentAccess.Native,
-    getter: (ComponentType<Component>) -> Component?
-): LuaValue? = with(world) {
-    val binding = bindingAccess.asGeneric()
-    val tick = world.simulation.ticks
-    val cachedComponentType = bindingAccess.cachedComponentType
-    return cachedComponentType
-        ?.let { getComponent(it) }
-        ?.takeIf { it.tick == tick }?.component
-        ?: binding.toLua(
-            world,
-            this@getComponentBindingLua,
-            getter(binding.componentType) ?: return null
-        )
-            .also { value ->
-                cachedComponentType?.let { type ->
-                    setComponent(
-                        LuaCachedComponentBinding(tick, value),
-                        type
-                    )
-                }
-            }
-}
-
 context(read: ReadComponentAccess, lua: LuaScriptEngine)
-fun EntityId.getComponentLua(world: World, componentAccess: LuaComponentAccess): LuaValue? {
+fun EntityId.getComponentLua(
+    world: World?,
+    write: WriteComponentAccess,
+    tick: Long,
+    componentAccess: LuaComponentAccess,
+): LuaValue? {
     return when (componentAccess) {
         is LuaComponentAccess.Native -> {
-            getComponentBindingLua(world, componentAccess) { type ->
-                getComponent(type)
-            }
+            val binding = componentAccess.asGeneric()
+            val cachedType = componentAccess.cachedComponentType
+            cachedType?.let { getComponent(it) }
+                ?.takeIf { it.tick == tick }?.component
+                ?: binding.toLua(world, this, getComponent(binding.componentType) ?: return null)
+                    .also { value ->
+                        cachedType?.let { type ->
+                            write.setComponentWithType(this, LuaCachedComponentBinding(tick, value), type)
+                        }
+                    }
         }
 
-        is LuaComponentAccess.Script -> {
-            getComponent(componentAccess.type)?.castedLuaValue
-        }
+        is LuaComponentAccess.Script -> getComponent(componentAccess.type)?.castedLuaValue
     }
 }
 
 context(write: WriteComponentAccess, lua: LuaScriptEngine)
-fun EntityId.removeComponentLua(world: World, componentAccess: LuaComponentAccess): LuaValue? {
+fun EntityId.removeComponentLua(world: World?, tick: Long, componentAccess: LuaComponentAccess): LuaValue? {
     return when (componentAccess) {
         is LuaComponentAccess.Native -> {
             val binding = componentAccess.asGeneric()
             val component = removeComponent(binding.componentType)
             val cached = binding.cacheComponentType?.let { removeComponent(it) }
             component?.let {
-                cached?.takeIf { it.tick == world.simulation.ticks }?.component
+                cached?.takeIf { it.tick == tick }?.component
                     ?: binding.toLua(world, this, it)
             }
         }

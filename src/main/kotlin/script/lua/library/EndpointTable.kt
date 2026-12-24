@@ -30,7 +30,7 @@ fun ServerEndpointUserdataType() = EndpointUserdataType {
     functionSelf3("send_clientbound") { self, player, value ->
         val player = when (val jvmValue = player.checkuserdata()) {
             is EnginePlayer -> jvmValue
-            is LuaEntity -> with(jvmValue.world) {
+            is LuaEntity -> with(requireNotNull(jvmValue.world) { "Expected a gameplay entity" }) {
                 val entity = jvmValue.id
                 entity.getComponent<PlayerComponent>()?.player ?: run {
                     val debugName = entity.getEntityDebugNameId()

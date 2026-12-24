@@ -8,7 +8,7 @@ import org.lain.engine.player.toEquipmentSlotId
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.library.ComponentBinding
-import org.lain.engine.script.lua.library.checkLuaEntity
+import org.lain.engine.script.lua.library.checkGameplayLuaEntity
 import org.lain.engine.script.lua.library.luaId
 import org.lain.engine.script.lua.library.luaEntity
 import org.lain.engine.script.lua.library.resolveIdReference
@@ -65,7 +65,7 @@ fun EquipmentBinding(cache: Boolean = false) = ComponentBinding(
                         world?.let { with(world) { value.luaEntity() } }
                             ?: error("cannot create lua entity in this context")
                     },
-                    valueFromLua = { it.checkLuaEntity() }
+                    valueFromLua = { it.checkGameplayLuaEntity() }
                 )
             )
         }

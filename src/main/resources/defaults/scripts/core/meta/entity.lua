@@ -4,7 +4,7 @@
 --- Не импортируйте его, так как он может сломать поведение скриптов.
 
 ---@class Entity : ComponentState
----@field world World
+---@field world World|Scene хранилище сущности
 ---@field id integer
 ---@field readable boolean
 entity = {}
