@@ -21,10 +21,16 @@ class LuaType<T, M : LuaValue> internal constructor(
 }
 
 context(lua: LuaScriptEngine)
-fun <T> LuaUserdataType(builder: UserdataLuaTableBuilder<T>.() -> Unit): LuaType<T, LuaUserdata> {
+fun <T> LuaUserdataType(
+    onConstruct: (T) -> Unit = {},
+    builder: UserdataLuaTableBuilder<T>.() -> Unit
+): LuaType<T, LuaUserdata> {
     return LuaType(
         UserdataLuaTableBuilder<T>(lua).apply(builder).build(),
-        { LuaUserdata(it) }
+        {
+            onConstruct(it)
+            LuaUserdata(it)
+        }
     )
 }
 
@@ -115,4 +121,10 @@ inline fun <reified E : Enum<E>> LuaValue.checkEnum(): E {
     return enumValues<E>()
         .firstOrNull { it.name.equals(name, ignoreCase = true) }
         ?: throw LuaError("Неизвестное значение ${E::class.simpleName}: '$name'")
+}
+
+fun LuaTable.clear() {
+    for (key in keys()) {
+        rawset(key, LuaValue.NIL)
+    }
 }

@@ -141,6 +141,7 @@ class EngineSimulation(
         inventory.mainHandInteractor.destroyIfExists()
         inventory.offHandInteractor.destroyIfExists()
         player.entity.destroyIfExists()
+        scriptEngine.removePlayer(player)
     }
 
     fun tick() {

@@ -106,7 +106,7 @@ class SceneTableTest : LuaScriptEngineTestBase() {
         scene.addEntity()
         val sceneL = scene.toLuaUserdata()
         val worldL = world.toLuaUserdata()
-        for (meta in listOf(worldMetaTable, sceneMetaTable)) {
+        for (meta in listOf(worldUserdataType.metaTable, sceneUserdataType.metaTable)) {
             assertTrue(meta.rawget("add_entity").isfunction())
             assertTrue(meta.rawget("iterate").isfunction())
         }

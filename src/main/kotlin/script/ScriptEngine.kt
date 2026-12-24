@@ -22,6 +22,7 @@ interface ScriptEngine {
     fun tickEndTick()
 
     fun setupPlayer(player: EnginePlayer)
+    fun removePlayer(player: EnginePlayer) {}
 
     fun loadWorld(world: World)
 

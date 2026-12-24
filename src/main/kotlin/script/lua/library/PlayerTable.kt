@@ -62,7 +62,5 @@ fun LuaValue.checkPlayer() = this.checkuserdata() as EnginePlayer
 
 context(context: LuaScriptEngine)
 fun EnginePlayer.toLuaUserdata(): LuaUserdata {
-    val userdata = LuaUserdata(this)
-    userdata.setmetatable(context.playerMetaTable)
-    return userdata
+    return context.getOrCreatePlayerValue(this)
 }

@@ -38,6 +38,7 @@ fun ComponentWorld.addWorldStateEntity(): EntityId {
     return e
 }
 
+/** @see org.lain.engine.script.lua.library.WorldUserdataType использование players */
 class World(
     val id: WorldId,
     val simulation: EngineSimulation,

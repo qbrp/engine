@@ -66,8 +66,8 @@ open class LuaScriptEngine(
     val componentLibrary = ComponentLibrary(namespacedStorage, false, this)
 
     val playerMetaTable: LuaTable = PlayerMetaTable()
-    val worldMetaTable: LuaTable = WorldMetaTable()
-    val sceneMetaTable: LuaTable = createSceneUserdataType()
+    val worldUserdataType = WorldUserdataType()
+    val sceneUserdataType = createSceneUserdataType()
     val entityMetaTable: LuaTable = EntityMetaTable()
     val playerInventoryMetaTable: LuaTable = PlayerInventoryMetaTable()
     val playerModeMetaTable = PlayerModeMetaTable()
@@ -101,20 +101,31 @@ open class LuaScriptEngine(
     val hoverEventUserdataType = HoverEventUserdataType()
 
     private val worldTables = IdentityHashMap<World, LuaUserdata>()
+    private val playerTables = IdentityHashMap<EnginePlayer, LuaUserdata>()
     private val sceneTables = IdentityHashMap<RenderSceneAccess, LuaUserdata>()
     private val worldsL = LuaTable()
 
+    fun getOrCreatePlayerValue(player: EnginePlayer): LuaUserdata =
+        playerTables.getOrPut(player) {
+            LuaUserdata(player).apply { setmetatable(playerMetaTable) }
+        }
+
+    override fun removePlayer(player: EnginePlayer) {
+        playerTables.remove(player)
+    }
+
     fun getOrCreateWorldValue(world: World): LuaUserdata =
         worldTables.getOrPut(world) {
-            LuaUserdata(world).apply { setmetatable(worldMetaTable) }
+            worldUserdataType.newInstance(LuaWorld(world, this))
         }
 
     fun getOrCreateSceneValue(scene: RenderSceneAccess): LuaUserdata =
         sceneTables.getOrPut(scene) {
-            LuaUserdata(scene).apply { setmetatable(sceneMetaTable) }
+            sceneUserdataType.newInstance(scene)
         }
 
     fun removeWorld(world: World) {
+        playerTables.keys.removeIf { it.world === world }
         val worldTable = worldTables.remove(world) ?: return
         val key = world.id.value.luaStr()
         if (worldsL.rawget(key) === worldTable) worldsL.rawset(key, NIL)
@@ -132,7 +143,7 @@ open class LuaScriptEngine(
         "SCRIPTS_PATH"(scriptsPath)
         "MODULES_PATH"(FileSystem.modules.path)
         "player"(playerMetaTable)
-        "world"(worldMetaTable)
+        "world"(worldUserdataType.metaTable)
         "entity"(entityMetaTable)
         "logger"(logger)
         "vec2"(vec2Library.library)
@@ -169,7 +180,7 @@ open class LuaScriptEngine(
 
     protected open fun createEndpointUserdataType() = ServerEndpointUserdataType()
 
-    protected open fun createSceneUserdataType() = ServersideSceneMetaTable()
+    protected open fun createSceneUserdataType() = SceneUserdataType()
 
     context(context: CompilationContext)
     protected fun runEntrypoint(): LuaValue {
