@@ -102,7 +102,7 @@ fun OwnedCharacterId.databasePersistentId(): PersistentId {
 
 context(world: World)
 fun EntityId.savingSnapshot() =
-    world.componentManager.getSavableComponents(this)
+    world.componentWorld.getSavableComponents(this)
         .map { (type, component) -> SavingComponentSnapshot(component.snapshot(), type) }
 
 fun EnginePlayer.snapshotPersistent(): PersistentPlayerSnapshot = with(world) {

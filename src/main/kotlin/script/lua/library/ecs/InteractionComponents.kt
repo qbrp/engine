@@ -122,7 +122,7 @@ fun UsingItemUserdataType() = LuaUserdataType<LuaUsingItem> {
 }
 
 private inline fun <reified T : Component> World.removeOrphanedLuaComponents(type: ScriptComponentType) {
-    val source = componentManager.getComponentArray<T>()
+    val source = componentWorld.getComponentArray<T>()
     iterate(type) { entity, _ ->
         if (source.componentOf(entity) == null) {
             entity.removeComponent(type)

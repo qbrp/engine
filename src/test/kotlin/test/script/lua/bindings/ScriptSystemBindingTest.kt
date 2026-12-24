@@ -55,7 +55,7 @@ class ScriptSystemBindingTest : EngineTest() {
         val world = World(WorldId("binding-test"), simulation)
         simulation.loadWorld(world)
 
-        val entity = world.componentManager.addEntity()
+        val entity = world.componentWorld.addEntity()
         val replaced = MovementStatus(stamina = 0.9f)
         val current = MovementStatus(stamina = 0.6f)
         with(world) {

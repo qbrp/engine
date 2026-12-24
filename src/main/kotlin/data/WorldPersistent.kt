@@ -27,7 +27,7 @@ fun EngineServer.worldSavePath(world: World) = FileSystem.ensureDirectory(global
 
 fun EngineServer.saveWorld(world: World) = with(world) {
     val persistent = WorldPersistent(
-        world.componentManager.getSavableComponents(world.state)
+        world.componentWorld.getSavableComponents(world.state)
             .mapNotNull { (type, component) ->
                 when(component) {
                     is ScriptComponent -> ComponentPersistentRecord(

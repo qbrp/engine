@@ -684,7 +684,7 @@ class CharacterInstantiationTest : EngineTest() {
         assertNull(server.playerStorage.get(playerId))
         assertTrue(world.players.isEmpty())
         assertNull(world.persistentIdToEntity[playerId.asPersistentId()])
-        assertFalse(world.componentManager.exists(platform.preparedPlayer!!.entity))
+        assertFalse(world.componentWorld.exists(platform.preparedPlayer!!.entity))
         assertTrue(events().isEmpty())
         platform.preparationFailure = null
 
@@ -824,7 +824,7 @@ class CharacterInstantiationTest : EngineTest() {
     }
 
     private fun events(): List<CharacterApplyEvent> =
-        world.componentManager.getComponentArray<CharacterApplyEvent>().components.toList()
+        world.componentWorld.getComponentArray<CharacterApplyEvent>().components.toList()
 
     private fun confirmations(): List<CharacterApplyConfirmationPacket> =
         (Injector.resolve<ServerTransportContext>() as TestServerTransportContext).sentPackets

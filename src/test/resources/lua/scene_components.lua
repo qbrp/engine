@@ -8,7 +8,8 @@ return function(world, scene, script_type, native_type)
     local node = scene:add_entity()
     assert(gameplay.id.index == node.id.index)
     assert(gameplay.id.generation == node.id.generation)
-    assert(gameplay.world == world and node.world == scene)
+    assert(gameplay.world == world and gameplay.ecs == world)
+    assert(node.scene == scene and node.ecs == scene)
 
     local gameplay_data = { value = 5 }
     local scene_data = { value = 10 }

@@ -12,7 +12,7 @@ import org.lain.engine.world.World
 
 context(lua: LuaScriptEngine)
 fun World.applyLuaEntityRpcQueues() {
-    val queueComponents = componentManager.getComponentArray(CoreScriptComponents.ENTITY_RPC_QUEUE)
+    val queueComponents = componentWorld.getComponentArray(CoreScriptComponents.ENTITY_RPC_QUEUE)
 
     iterate<EntityRpcQueue>() { entity, queue ->
         queueComponents.getOrSet(entity) {

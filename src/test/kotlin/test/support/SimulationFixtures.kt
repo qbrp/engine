@@ -1,6 +1,5 @@
 package org.lain.engine.test.support
 
-import java.util.concurrent.ConcurrentHashMap
 import org.lain.engine.EngineSimulation
 import org.lain.engine.item.ItemAssets
 import org.lain.engine.item.ItemId
@@ -11,7 +10,6 @@ import org.lain.engine.script.CompiledNamespaces
 import org.lain.engine.script.EngineId
 import org.lain.engine.script.ScriptEngine
 import org.lain.engine.script.ThreadSafeCompiledContents
-import org.lain.engine.util.Storage
 import org.lain.engine.util.ecs.ComponentWorld
 import org.lain.engine.world.World
 import org.lain.engine.world.WorldId
@@ -37,8 +35,6 @@ fun TestComponentWorld(
 ): ComponentWorld {
     return ComponentWorld(
         Thread.currentThread(),
-        ConcurrentHashMap(),
-        Storage(),
         registerEngineKotlinComponents
     )
 }

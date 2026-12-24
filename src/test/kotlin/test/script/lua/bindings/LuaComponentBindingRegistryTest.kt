@@ -45,14 +45,14 @@ class LuaComponentBindingRegistryTest : EngineTest() {
     fun worldReregistrationPreservesCacheArrayAndStoredPresentation() {
         val world = DummyWorld()
         val type = requireNotNull(LuaComponentBindingRegistry.listBindings().first { it.cache }.cacheComponentType)
-        val array = world.componentManager.getComponentArray(type)
+        val array = world.componentWorld.getComponentArray(type)
         val cached = LuaCachedComponentBinding(0, LuaTable())
         val entity = world.addEntity()
         with(world) { entity.setComponent(cached, type) }
 
         world.registerComponentTypes(world.simulation.namespacedStorage)
 
-        assertSame(array, world.componentManager.getComponentArray(type))
+        assertSame(array, world.componentWorld.getComponentArray(type))
         assertSame(cached, with(world) { entity.getComponent(type) })
     }
 

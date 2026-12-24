@@ -1,8 +1,9 @@
 package org.lain.engine.client.script
 
+import icyllis.modernui.mc.MuiModApi
 import org.lain.cyberia.ecs.EntityId
 import org.lain.engine.client.GameSession
-import org.lain.engine.client.render.ui.EntityInspectorWindow
+import org.lain.engine.client.render.ui.EntityInspectorFragment
 import org.lain.engine.data.PersistentId
 import org.lain.engine.data.persistentId
 import org.lain.engine.script.EntityInspectionSnapshotDto
@@ -16,14 +17,15 @@ class EntityInspection(
     val persistentId: PersistentId
 ) {
     private var aborted: Boolean = false
-    var data: EntityInspectionSnapshotDto? = null
+    private var stopped: Boolean = false
+    @Volatile var data: EntityInspectionSnapshotDto? = null
         private set
-    var rate: Int = 5
+    @Volatile var rate: Int = 5
         private set
-    lateinit var window: EntityInspectorWindow
+    lateinit var fragment: EntityInspectorFragment
 
     fun abort(reason: String) {
-        window.abort(reason)
+        fragment.abort(reason)
         aborted = true
         gameSession.entityInspections.remove(persistentId)
     }
@@ -31,7 +33,7 @@ class EntityInspection(
     fun updateData(data: EntityInspectionSnapshotDto) {
         if (aborted) return
         this.data = data
-        window.onDataUpdated(data)
+        fragment.onDataUpdated(data)
     }
 
     fun updateRate(rate: Int) {
@@ -40,10 +42,10 @@ class EntityInspection(
         gameSession.handler.onEntityInspection(persistentId, rate)
     }
 
-    fun editValue(componentType: String, path: PropertyPathDto, editOperation: PropertyEdit) {
+    fun editValue(componentType: String, path: PropertyPathDto, editOperation: PropertyEdit, snapshotId: String? = null) {
         if (aborted) return
         val snapshot = data ?: return
-        gameSession.handler.onEntityInspectionEdit(persistentId, snapshot.snapshotId, componentType, path, editOperation)
+        gameSession.handler.onEntityInspectionEdit(persistentId, snapshotId ?: snapshot.snapshotId, componentType, path, editOperation)
     }
 
     fun markDirty(componentType: String) {
@@ -52,6 +54,11 @@ class EntityInspection(
     }
 
     fun stop() {
+        if (stopped) return
+        stopped = true
+        aborted = true
+        val current = gameSession.entityInspections[persistentId]
+        if (current != null && current !== this) return
         gameSession.handler.onEntityInspectionStop(persistentId)
         gameSession.entityInspections.remove(persistentId)
     }
@@ -60,9 +67,9 @@ class EntityInspection(
 fun GameSession.startInspection(entityId: EntityId): Unit = with(world) {
     val persistentId = entityId.persistentId()
     EntityInspection(this@startInspection, entityId, persistentId).also {
-        it.window = EntityInspectorWindow(it, entityId.getEntityDebugNameId().name, namespacedStorage)
+        it.fragment = EntityInspectorFragment(it, entityId.getEntityDebugNameId().name, namespacedStorage)
         entityInspections[persistentId] = it
         handler.onEntityInspection(persistentId, it.rate)
-        client.imGuiManager.addWindow(it.window)
+        MuiModApi.openScreen(it.fragment)
     }
 }

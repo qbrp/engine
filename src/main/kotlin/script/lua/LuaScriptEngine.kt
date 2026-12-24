@@ -4,6 +4,7 @@ import org.lain.engine.EngineSimulation
 import org.lain.engine.data.Variant
 import org.lain.engine.item.toItemPrefabId
 import org.lain.engine.player.EnginePlayer
+import org.lain.engine.render.scene.RenderSceneAccess
 import org.lain.engine.script.*
 import org.lain.engine.script.compilation.*
 import org.lain.engine.script.lua.compilation.*
@@ -21,6 +22,7 @@ import org.lain.engine.util.file.FileSystem
 import org.lain.engine.world.World
 import org.luaj.vm2.*
 import org.luaj.vm2.lib.jse.JsePlatform
+import java.util.IdentityHashMap
 
 open class LuaScriptEngine(
     val dependencies: Dependencies,
@@ -31,8 +33,8 @@ open class LuaScriptEngine(
     }
 
     //TODO: сделать счётчик не ручным, а привязать его условно к классу TickCounter
+    // к симуляции лучше не привязывать, ибо как я заметил, страдают тесты
     var ticks = 0L
-        private set
 
     override fun tickEndTick() {
         ticks++
@@ -52,7 +54,7 @@ open class LuaScriptEngine(
     internal val mutableListUserdataType = LuaMutableListUserdataType()
     internal val queueUserdataType = LuaQueueUserdataType()
     val logger = LoggerTable()
-    val worldsList = LuaTable()
+
     val idLibrary = IdLibrary(this)
     val vec2Library = Vec2Library(this)
     val vec3Library = Vec3Library(this)
@@ -65,7 +67,7 @@ open class LuaScriptEngine(
 
     val playerMetaTable: LuaTable = PlayerMetaTable()
     val worldMetaTable: LuaTable = WorldMetaTable()
-    val sceneMetaTable: LuaTable = SceneMetaTable()
+    val sceneMetaTable: LuaTable = createSceneUserdataType()
     val entityMetaTable: LuaTable = EntityMetaTable()
     val playerInventoryMetaTable: LuaTable = PlayerInventoryMetaTable()
     val playerModeMetaTable = PlayerModeMetaTable()
@@ -98,6 +100,34 @@ open class LuaScriptEngine(
     val clickEventUserdataType = ClickEventUserdataType()
     val hoverEventUserdataType = HoverEventUserdataType()
 
+    private val worldTables = IdentityHashMap<World, LuaUserdata>()
+    private val sceneTables = IdentityHashMap<RenderSceneAccess, LuaUserdata>()
+    private val worldsL = LuaTable()
+
+    fun worldValue(world: World): LuaUserdata =
+        worldTables.getOrPut(world) {
+            LuaUserdata(world).apply { setmetatable(worldMetaTable) }
+        }
+
+    fun sceneValue(scene: RenderSceneAccess): LuaUserdata =
+        sceneTables.getOrPut(scene) {
+            LuaUserdata(scene).apply { setmetatable(sceneMetaTable) }
+        }
+
+    fun removeWorld(world: World) {
+        val worldTable = worldTables.remove(world) ?: return
+        val key = world.id.value.luaStr()
+        if (worldsL.rawget(key) === worldTable) worldsL.rawset(key, NIL)
+    }
+
+    fun removeScene(scene: RenderSceneAccess) {
+        sceneTables.remove(scene)
+    }
+
+    fun clearScenes() {
+        sceneTables.clear()
+    }
+
     val engineTable = luaTable {
         "SCRIPTS_PATH"(scriptsPath)
         "MODULES_PATH"(FileSystem.modules.path)
@@ -118,11 +148,8 @@ open class LuaScriptEngine(
         "callback_types"(dependencies.callbackTypes.toLuaList { it.id.luaStr() })
     }
 
-    open fun sceneFor(world: World): LuaValue = LuaValue.NIL
-
     override fun loadWorld(world: World) {
-        val worldTable = LuaUserdata(world).setmetatable(worldMetaTable)
-        worldsList[world.id.value.luaStr()] = worldTable
+        worldsL[world.id.value.luaStr()] = worldValue(world)
     }
 
     open fun setupTables() {
@@ -142,6 +169,8 @@ open class LuaScriptEngine(
 
     protected open fun createEndpointUserdataType() = ServerEndpointUserdataType()
 
+    protected open fun createSceneUserdataType() = ServersideSceneMetaTable()
+
     context(context: CompilationContext)
     protected fun runEntrypoint(): LuaValue {
         val result = globals.loadScript(entrypoint).call(
@@ -153,7 +182,7 @@ open class LuaScriptEngine(
 
     open fun setupGame(dependencies: RuntimeDependencies) {
         runtimeDependencies = dependencies
-        engineTable["worlds"] = worldsList
+        engineTable["worlds"] = worldsL
         componentLibrary.setupSimulation()
     }
 

@@ -38,7 +38,7 @@ class LuaEntityInspectionTest : LuaScriptEngineTestBase() {
         with(lua) { world.pushInteractionComponents() }
 
         val component = with(world) { interactor.requireComponent(CoreScriptComponents.INTERACTOR) }
-        val builder = PropertyTreeBuilder(world.componentManager)
+        val builder = PropertyTreeBuilder(world.componentWorld)
         val root = with(builder) { component.inspectionValueNode.inspectScriptValue(PropertyLocation()) }
         val tree = builder.build().tree
         val ownerKey = PropertyValue.Scalar(StringVariant("owner"))

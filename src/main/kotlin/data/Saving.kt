@@ -17,7 +17,6 @@ import org.lain.engine.util.ecs.ComponentState
 import org.lain.engine.util.ecs.componentType
 import org.lain.engine.world.World
 import org.slf4j.LoggerFactory
-import kotlin.reflect.KClass
 
 val StorageCoroutineScope = CoroutineScope(Dispatchers.IO.limitedParallelism(4) + SupervisorJob())
 
@@ -97,7 +96,7 @@ data class WorldSaveSnapshot(
 
 context(world: World)
 fun EngineItem.saveSnapshot(
-    state: ComponentState = ComponentState(world.componentManager.getComponents(this)),
+    state: ComponentState = ComponentState(world.componentWorld.getComponents(this)),
     item: Item = requireComponent(),
     count: Count = requireComponent()
 ) =
@@ -121,7 +120,7 @@ fun World.createSaveSnapshot(
 ): WorldSaveSnapshot {
     val itemSnapshots = mutableListOf<EntitySnapshot>()
 
-    val entitiesToSave = componentManager.collect(filter) { component -> component.meta.savable }
+    val entitiesToSave = componentWorld.collect(filter) { component -> component.meta.savable }
     entitiesToSave.forEach { (entity, state) ->
         val item = entity.getComponent<Item>()
         if (item != null) {

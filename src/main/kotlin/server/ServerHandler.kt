@@ -206,10 +206,10 @@ class ServerHandler(
         val entity = world.persistentIdToEntity[persistentId]
             ?.takeIf { it == inspection.entity }
             ?: protocolError("Сущности $persistentId не существует")
-        val type = world.componentManager.getComponentsMap(entity).keys
+        val type = world.componentWorld.getComponentsMap(entity).keys
             .find { it.id == componentType }
             ?: protocolError("Компонент $componentType отсутствует у сущности $persistentId")
-        world.componentManager.markDirty(entity, type)
+        world.componentWorld.markDirty(entity, type)
     }
 
     //TODO: стоит переименовать эти ивенты в операции, потому-что весь смысл как раз в этом

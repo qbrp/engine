@@ -48,7 +48,7 @@ class LuaInspectionBindingTest : LuaScriptEngineTestBase() {
         val binding = assertInstanceOf(LuaTableBinding::class.java, inspect(table))
         assertSame(table, binding.entries.single().value.identity)
 
-        with(PropertyTreeBuilder(DummyWorld().componentManager)) {
+        with(PropertyTreeBuilder(DummyWorld().componentWorld)) {
             val root = binding.inspectScriptValue(PropertyLocation()).value as PropertyValue.Reference
             val compound = compounds.getValue(root.objectId) as PropertyCompound.Table
             assertEquals(root, compound.entries.single().value.value)
@@ -61,7 +61,7 @@ class LuaInspectionBindingTest : LuaScriptEngineTestBase() {
         val binding = assertInstanceOf(LuaCollectionBinding::class.java, inspect(table))
         assertSame(table, binding.values.single().identity)
 
-        with(PropertyTreeBuilder(DummyWorld().componentManager)) {
+        with(PropertyTreeBuilder(DummyWorld().componentWorld)) {
             val root = binding.inspectScriptValue(PropertyLocation()).value as PropertyValue.Reference
             val compound = compounds.getValue(root.objectId) as PropertyCompound.Collection
             assertEquals(root, compound.values.single().value)

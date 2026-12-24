@@ -4,7 +4,7 @@ import kotlin.reflect.KClass
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
 
-// Экземпляр ключа определяет сигнатуру; одинаковое имя не делает разные типы результата совместимыми.
+// Экземпляр ключа определяет сигнатуру; одинаковое имя не делает разные типы результата совместимыми
 class CallbackType<C : ScriptContext, R> @PublishedApi internal constructor(
     val id: String,
     val contextType: KClass<C>,

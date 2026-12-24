@@ -2,7 +2,7 @@ package org.lain.engine.test.client.chat
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.lain.engine.client.render.ui.chat.MessageFade
+import org.lain.engine.client.render.ui.chat.legacy.MessageFade
 
 class MessageFadeTest {
     private val lifetime = 200f

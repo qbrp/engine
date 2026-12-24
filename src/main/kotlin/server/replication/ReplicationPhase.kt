@@ -17,7 +17,7 @@ fun World.tickReplicationSystem(server: EngineServer) = runBlocking {
     val globals = server.globals
     val synchronizationRadius = globals.playerSynchronizationRadius
     val desynchronizationRadius = synchronizationRadius + globals.playerDesynchronizationThreshold
-    val frame = componentManager.withoutThreadRestriction {
+    val frame = componentWorld.withoutThreadRestriction {
         withContext(Dispatchers.Default) {
             launch { tickPlayerInterestsSystem(synchronizationRadius) }
             async { captureReplicationDelta() }

@@ -83,8 +83,8 @@ class GameSession(
         client.thread,
         setup.settings.useAdventureMode
     )
-    val world = World(world.id, simulation)
     val renderScene = RenderScene(namespacedStorage)
+    val world = World(world.id, simulation, renderScene = renderScene)
     val itemStorage: ItemStorage = this.world.itemStorage
 
     var synchronizationRadius: Int = setup.settings.synchronizationRadius
@@ -278,7 +278,7 @@ class GameSession(
     fun removeRemotePlayer(player: EnginePlayer) {
         if (!player.exists()) return
         chat.typingPlayers.stop(player.id)
-        with(world) { player.entity.clearPlayerRenderState(renderScene) }
+        with(world) { player.entity.clearPlayerRenderState(this@GameSession.renderScene) }
         simulation.preparePlayerDestroy(player)
         simulation.destroyPlayer(player)
         client.platform.onPlayerDestroy(client, player.id)
@@ -324,7 +324,8 @@ class GameSession(
         characterChange?.cancel()
         characterChange = null
         world.clearPlayerRenderState(renderScene)
-        luaContext.clearScene()
+        luaContext.clearScenes()
+        luaContext.removeWorld(world)
         replicationController.close()
         client.renderer.invalidate()
         handler.close()

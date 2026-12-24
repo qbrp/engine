@@ -20,7 +20,6 @@ import org.lain.engine.server.replication.PlayerReplicationState
 import org.lain.cyberia.ecs.EntityId
 import org.lain.cyberia.ecs.getComponent
 import org.lain.cyberia.ecs.setComponent
-import org.lain.engine.script.lua.library.ecs.LuaPlayerInventory
 import org.lain.engine.util.property.PropertyEdit
 import org.lain.engine.util.property.PropertyEditResult
 import org.lain.engine.util.property.Property
@@ -119,7 +118,7 @@ fun World.tickEntityInspection(handler: ServerHandler) {
 
 context(world: World)
 fun EntityId.inspectionSnapshot(): EntityInspectionSnapshot {
-    val components = world.componentManager.getComponentsMap(this)
+    val components = world.componentWorld.getComponentsMap(this)
     val componentSnapshots = mutableListOf<ComponentInspectionSnapshot>()
     val livePaths = mutableMapOf<String, Map<PropertyPathDto, PropertyPath>>()
     components.forEach { (type, component) ->
@@ -153,7 +152,7 @@ private fun Component.inspectionSnapshot(
     type: ComponentType<out Component>,
 ): Pair<ComponentInspectionSnapshot, ServerPropertyTree?> {
     val component = this@inspectionSnapshot
-    val builder = PropertyTreeBuilder(world.componentManager)
+    val builder = PropertyTreeBuilder(world.componentWorld)
     val location = PropertyLocation()
     val isScript = this is ScriptComponent
     return try {
@@ -185,7 +184,7 @@ fun EntityInspection.edit(
     val path = livePath(snapshotId, componentTypeId, propertyPath) ?: return
     try {
         @Suppress("UNCHECKED_CAST")
-        val componentType = world.componentManager.getComponentsMap(entity).keys
+        val componentType = world.componentWorld.getComponentsMap(entity).keys
             .firstOrNull { it.id == componentTypeId } as? ComponentType<Component>
             ?: error("Component $componentTypeId not found")
         val rootComponent = entity.getComponent<Component>(componentType)
@@ -193,7 +192,7 @@ fun EntityInspection.edit(
         val rootNode = rootComponent.propertyEditNode()
 
         when (val result = rootNode.edit(path.segments, operation)) {
-            PropertyEditResult.MutatedInPlace -> world.componentManager.markDirty(entity, componentType)
+            PropertyEditResult.MutatedInPlace -> world.componentWorld.markDirty(entity, componentType)
             is PropertyEditResult.Replaced -> {
                 val updatedRoot = result.value as? Component
                     ?: error("Root replacement is not a component: ${result.value}")

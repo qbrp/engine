@@ -30,12 +30,12 @@ class ClientReplicationController(
 
     init {
         with(replicationWorld) {
-            componentManager.networkedComponentChangeListener = listener@{ entity, type ->
+            componentWorld.networkedComponentChangeListener = listener@{ entity, type ->
                 val persistentId =
                     entity.getComponent<PersistentIdComponent>()?.id ?: return@listener
                 predictionState.onComponentChange(persistentId, type.id)
             }
-            componentManager.entityDestroyedListener = { _, persistentId ->
+            componentWorld.entityDestroyedListener = { _, persistentId ->
                 persistentId?.let(::removeEntity)
             }
 
@@ -81,8 +81,8 @@ class ClientReplicationController(
     }
 
     fun close() {
-        replicationWorld.componentManager.networkedComponentChangeListener = null
-        replicationWorld.componentManager.entityDestroyedListener = null
+        replicationWorld.componentWorld.networkedComponentChangeListener = null
+        replicationWorld.componentWorld.entityDestroyedListener = null
         authoritativeState.clear()
         predictionState.clear()
         targetsAwaitingResync.clear()
@@ -121,7 +121,7 @@ class ClientReplicationController(
 
     private fun unloadEntity(persistentId: PersistentId) = with(gameSession.world) {
         val entity = persistentIdToEntity[persistentId]
-            ?.takeIf(componentManager::exists)
+            ?.takeIf(componentWorld::exists)
 
         removeEntity(persistentId)
         entity?.let { unloadReplicatedEntity(it, gameSession::removeRemotePlayer) }
@@ -245,7 +245,7 @@ class ClientReplicationController(
             val snapshot = acceptedSnapshot.snapshot
             val removed = if (acceptedSnapshot.isFull) {
                 val authoritativeComponentTypes = snapshot.updated.mapTo(mutableSetOf()) { it.id }
-                val liveComponentTypes = componentManager.listArrays()
+                val liveComponentTypes = componentWorld.listArrays()
                     .asSequence()
                     .filter { componentArray ->
                         componentArray.meta.networking && componentArray.componentOf(entity) != null
@@ -315,7 +315,7 @@ class ClientReplicationController(
             } catch (e: Exception) {
                 throw ComponentReviveException(it.id, cause = e)
             }
-            componentManager.setComponentWithType(
+            componentWorld.setComponentWithType(
                 existing,
                 component,
                 runtimeComponentType(component),
@@ -335,7 +335,7 @@ class ClientReplicationController(
     private fun World.collectPredictionEntities(): Set<PersistentId> {
         return gameSession.mainPlayer.collectReplicationEntities()
             .mapNotNullTo(mutableSetOf()) { entity ->
-                if (componentManager.exists(entity)) {
+                if (componentWorld.exists(entity)) {
                     entity.getComponent<PersistentIdComponent>()?.id
                 } else {
                     null
@@ -362,7 +362,7 @@ class ClientReplicationController(
     ): ReplicationSnapshot? {
         val entity = persistentIdToEntity[persistentId] ?: return null
         val type = replicatedComponentType(componentTypeId) as ComponentType<Component>
-        return componentManager.getComponent(entity, type)?.replicationSnapshot()
+        return componentWorld.getComponent(entity, type)?.replicationSnapshot()
     }
 
     private fun World.replicatedComponentType(componentTypeId: String): ComponentType<out Component> =

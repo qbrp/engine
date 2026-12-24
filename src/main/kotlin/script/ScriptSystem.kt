@@ -60,7 +60,7 @@ fun ScriptSystem.tick(world: World) {
     if (side == SystemSide.CLIENT && !world.isClient) return
     if (side == SystemSide.SERVER && world.isClient) return
     var handle: MutableEntityHandle? = null
-    world.componentManager.iterate(componentTypes) { mutableComponentsCollection, entity ->
+    world.componentWorld.iterate(componentTypes) { mutableComponentsCollection, entity ->
         if (handle == null) {
             handle = MutableEntityHandle(world, entity, query, mutableComponentsCollection)
         } else {

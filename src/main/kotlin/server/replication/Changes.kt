@@ -49,14 +49,14 @@ data class Changes(
 
 context(world: World)
 inline fun <reified T : Component> EntityId.markUpdated() {
-    world.componentManager.markDirty(this, ComponentTypeRegistry.componentTypeOf(T::class))
+    world.componentWorld.markDirty(this, ComponentTypeRegistry.componentTypeOf(T::class))
 }
 
 context(world: World)
 inline fun <reified T : Component> EntityId.markRemoved() {
     val type = ComponentTypeRegistry.componentTypeOf(T::class)
     networkState().markRemoved(type)
-    world.componentManager.networkedComponentChangeListener?.invoke(this, type)
+    world.componentWorld.networkedComponentChangeListener?.invoke(this, type)
 }
 
 context(world: MutableComponentAccess)
@@ -78,7 +78,7 @@ context(world: World)
 fun Changes.collectUpdates(entityId: org.lain.cyberia.ecs.EntityId): List<Component> {
     val updates = mutableListOf<Component>()
     updated.forEachIndex { arrayId ->
-        world.componentManager.getComponentArray(arrayId).componentOf(entityId)
+        world.componentWorld.getComponentArray(arrayId).componentOf(entityId)
             ?.let { component -> updates += component }
     }
     return updates
@@ -88,7 +88,7 @@ context(world: World)
 fun Changes.collectRemoves(): List<ComponentType<*>> {
     val removes = mutableListOf<ComponentType<*>>()
     removed.forEachIndex { arrayId ->
-        removes += world.componentManager.getComponentArray(arrayId).type
+        removes += world.componentWorld.getComponentArray(arrayId).type
     }
     return removes
 }

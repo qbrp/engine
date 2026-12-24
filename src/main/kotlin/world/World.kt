@@ -3,6 +3,8 @@ package org.lain.engine.world
 import kotlinx.serialization.Serializable
 import org.lain.cyberia.ecs.*
 import org.lain.engine.EngineSimulation
+import org.lain.engine.render.scene.RenderSceneAccess
+import org.lain.engine.item.Item
 import org.lain.engine.item.ItemStorage
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.script.CallbackType
@@ -19,6 +21,8 @@ import org.lain.engine.util.ecs.ComponentWorld
 import org.lain.cyberia.ecs.EntityId
 import org.lain.engine.server.replication.Networked
 import org.lain.engine.data.loadWorldComponents
+import org.lain.engine.util.ObservableList
+import org.lain.engine.util.ecs.ComponentWorldAccess
 import org.lain.engine.util.ecs.getKotlinComponentTypeEntries
 import org.lain.engine.util.math.Pos
 import java.util.concurrent.ConcurrentHashMap
@@ -40,22 +44,45 @@ class World(
     val persistentIdToEntity: ConcurrentHashMap<PersistentId, EntityId> = ConcurrentHashMap(),
     val itemStorage: ItemStorage = ItemStorage(),
     registerEngineKotlinComponents: Boolean = true,
-    val componentManager: ComponentWorld = ComponentWorld(
+    override val componentWorld: ComponentWorld = ComponentWorld(
         simulation.thread,
-        persistentIdToEntity,
-        itemStorage,
         registerEngineKotlinComponents
     ),
-    val players: MutableList<EnginePlayer> = mutableListOf(),
+    val players: ObservableList<EnginePlayer> = ObservableList(),
     val playersWatchingChunkProvider: EnginePlayersWatchingChunkProvider? = null,
-    val server: EngineServer? = null
-) : MutableComponentAccess by componentManager, IterationComponentAccess by componentManager {
+    val server: EngineServer? = null,
+    val renderScene: RenderSceneAccess? = null
+) : ComponentWorldAccess, MutableComponentAccess by componentWorld, IterationComponentAccess by componentWorld {
+    init {
+        setupComponentIndexes()
+    }
+
     val isClient = simulation.isClient
-    val state: EntityId = componentManager.addWorldStateEntity()
+    val state: EntityId = componentWorld.addWorldStateEntity()
     val componentReviveSettings = ComponentReviveSettings(simulation.namespacedStorage, simulation.scriptEngine)
 
     private val scriptContext = ScriptContext.World(this)
     val chunkStorage: ChunkStorage = ChunkStorage(this, server)
+
+    private fun setupComponentIndexes() {
+        // Индексы принадлежат игровому миру; обработчики сохраняются при повторной регистрации массивов.
+        val ids = componentWorld.getComponentArray<PersistentIdComponent>()
+        ids.onSet = { component, entity -> persistentIdToEntity[component.id] = entity }
+        ids.onRemoved = { component, entity -> persistentIdToEntity.remove(component.id, entity) }
+
+        val items = componentWorld.getComponentArray<Item>()
+        items.onSet = { component, entity ->
+            if (itemStorage.get(component.uuid) != entity) {
+                itemStorage.remove(component.uuid)
+                itemStorage.add(component.uuid, entity)
+            }
+        }
+        items.onRemoved = { component, entity ->
+            if (itemStorage.get(component.uuid) == entity) {
+                itemStorage.remove(component.uuid)
+            }
+        }
+    }
 
     fun loadPersistentState(server: EngineServer) {
         state.copyState(server.loadWorldComponents(this))
@@ -101,7 +128,7 @@ class World(
         val builtinLuaTypes = CoreScriptComponents.getAll()
         val namespaceLuaTypes = namespacesStorage.components.values.toList()
         val luaTypeEntries = (namespaceLuaTypes + builtinLuaTypes).map { it to it.meta }.toList()
-        componentManager.registerComponentArrays(kotlinTypeEntries + luaTypeEntries)
+        componentWorld.registerComponentArrays(kotlinTypeEntries + luaTypeEntries)
     }
 
     inline fun <reified T : Component> emitEvent(
@@ -115,6 +142,6 @@ class World(
     }
 
     fun clearEvents() {
-        componentManager.iterate<Event> { entity, _ -> entity.destroy() }
+        componentWorld.iterate<Event> { entity, _ -> entity.destroy() }
     }
 }

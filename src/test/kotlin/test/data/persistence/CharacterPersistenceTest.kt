@@ -193,7 +193,7 @@ class CharacterPersistenceTest : EngineTest() {
         context.rollback(IllegalStateException("character loading cancelled"))
         server.update()
 
-        assertFalse(world.componentManager.exists(placeholder), "Rollback must destroy the invalid-item placeholder")
+        assertFalse(world.componentWorld.exists(placeholder), "Rollback must destroy the invalid-item placeholder")
     }
 
     @Test

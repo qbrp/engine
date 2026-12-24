@@ -1,7 +1,6 @@
 package org.lain.engine.test.data.persistence
 
 import java.nio.file.Path
-import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -270,8 +269,8 @@ class TransactionContextTest : EngineTest() {
         assertSame(expectedFailure, actualFailure)
         assertSame(TransactionState.COMMIT_FAILED, transaction.state)
         server.update()
-        assertFalse(world.componentManager.exists(loadedEntity))
-        assertFalse(world.componentManager.exists(preparedEntity))
+        assertFalse(world.componentWorld.exists(loadedEntity))
+        assertFalse(world.componentWorld.exists(preparedEntity))
         assertNull(world.persistentIdToEntity[loadedId])
         assertTrue(rollbackHookRan)
 

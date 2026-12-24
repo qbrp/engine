@@ -12,7 +12,7 @@ inline fun <reified T : Component> World.projectLuaComponent(
     sourceType: ScriptComponentType,
     crossinline projection: (LuaValue, T?) -> T,
 ) {
-    val targetComponents = componentManager.getComponentArray<T>()
+    val targetComponents = componentWorld.getComponentArray<T>()
     iterate(sourceType) { entity, source ->
         val current = targetComponents.componentOf(entity)
         val projected = projection(source.castedLuaValue, current)

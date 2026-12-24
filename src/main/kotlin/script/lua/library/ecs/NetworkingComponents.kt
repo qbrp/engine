@@ -100,8 +100,8 @@ fun EntityRpcQueue.coerceToLua(): LuaUserdata = LuaUserdata(LuaEntityRpcQueue(th
 context(lua: LuaScriptEngine)
 fun World.tickNetworkingLibrary() {
     val receiverComponents =
-        componentManager.getComponentArray(CoreScriptComponents.ENTITY_RPC_RECEIVER)
-    val dynamicVoxelInterestComponents = componentManager.getComponentArray<DynamicVoxelInterest>()
+        componentWorld.getComponentArray(CoreScriptComponents.ENTITY_RPC_RECEIVER)
+    val dynamicVoxelInterestComponents = componentWorld.getComponentArray<DynamicVoxelInterest>()
 
     iterate(CoreScriptComponents.ENTITY_RPC_RECEIVER) { entity, _ ->
         if (entity.getComponent<EntityRpcReceiver>() == null) {

@@ -21,12 +21,11 @@ import org.luaj.vm2.LuaValue.NIL
 
 // World
 
+class LuaWorld(val world: World)
+
 context(lua: LuaScriptEngine)
 fun WorldMetaTable() = luaUserdataTable<World> {
-    componentManagerMethods(
-        componentManager = World::componentManager,
-        gameplayWorld = { it },
-    )
+    componentManagerMethods()
 
     functionSelf2("invoke_command") { world, command ->
         val commandL = command.tojstring()
@@ -123,7 +122,7 @@ fun WorldMetaTable() = luaUserdataTable<World> {
             "is_client" -> self.isClient.luaBool()
             "players" -> self.players.toLuaList { it.coerceToLua() }
             "entity" -> with(self) { self.state.luaEntity() }
-            "scene" -> lua.sceneFor(self)
+            "scene" -> self.renderScene?.luaScene() ?: NIL
             else -> NIL
         }
     }
@@ -131,7 +130,7 @@ fun WorldMetaTable() = luaUserdataTable<World> {
 
 context(lua: LuaScriptEngine)
 fun World.luaWorld(): LuaValue {
-    return lua.worldsList[id.value.luaStr()]
+    return lua.worldValue(this)
 }
 
 fun LuaValue.asEngineWorld() = this.checkuserdata() as World

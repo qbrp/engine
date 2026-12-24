@@ -23,6 +23,9 @@ data class PersistentIdComponent(val id: PersistentId) : Component {
 context(read: ReadComponentAccess)
 fun EntityId.persistentId() = requireComponent<PersistentIdComponent>().id
 
+/**
+ * Уникальный в пределах мира идентификатор сущности, используемый для её индексации с диска и при передачи по сети.
+ *  */
 @Serializable(with = PersistentIdSerializer::class)
 @JvmInline
 value class PersistentId(val value: String) {

@@ -1,23 +1,28 @@
 package org.lain.engine.util.ecs
 
 import org.lain.cyberia.ecs.*
-import org.lain.engine.item.EngineItem
-import org.lain.engine.item.Item
 import org.lain.engine.listKotlinComponentTypeEntries
 import org.lain.engine.server.replication.networkState
 import org.lain.engine.data.PersistentId
 import org.lain.engine.data.PersistentIdComponent
-import org.lain.engine.util.Storage
+import org.lain.engine.world.World
 import org.slf4j.LoggerFactory
 import java.util.*
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 
+/**
+ * @see org.lain.engine.render.scene.RenderSceneAccess
+ * @see org.lain.engine.world.World
+ * **/
+interface ComponentWorldAccess : MutableComponentAccess, IterationComponentAccess {
+    val componentWorld: ComponentWorld
+}
+
+fun ComponentWorldAccess.gameplayWorldOrNull(): World? = this as? World
+
 class ComponentWorld(
     val thread: Thread,
-    val persistentIdToEntity: ConcurrentHashMap<PersistentId, EntityId>,
-    val itemStorage: Storage<PersistentId, EngineItem>,
     registerEngineKotlinComponents: Boolean = true,
     var networkedComponentChangeListener: ((EntityId, ComponentType<out Component>) -> Unit)? = null
 ) : MutableComponentAccess, IterationComponentAccess {
@@ -101,36 +106,11 @@ class ComponentWorld(
                 } else {
                     ComponentArray(idx, meta, type as IndexedComponentType<Component>)
                 }
-                arr.onSet = null
-                arr.onRemoved = null
-
                 arrays += arr
-                arr.setupCallbacks()
 
                 if (meta.savable) savableArrays.add(arr)
                 if (meta.networking) networkingArrays.add(arr)
             }
-    }
-
-    private fun ComponentArray<*>.setupCallbacks() {
-        if (type == PERSISTENT_ID_TYPE) {
-            onSet = { component, entity ->
-                persistentIdToEntity[(component as PersistentIdComponent).id] = entity
-            }
-            onRemoved =
-                { component, entity -> persistentIdToEntity.remove((component as PersistentIdComponent).id) }
-        } else if (type == componentTypeOf(Item::class)) {
-            onSet = { component, entity ->
-                val persistentId = (component as Item).uuid
-                if (itemStorage.get(persistentId) != entity) {
-                    itemStorage.remove(persistentId)
-                    itemStorage.add(persistentId, entity)
-                }
-            }
-            onRemoved = { component, entity ->
-                itemStorage.remove((component as Item).uuid)
-            }
-        }
     }
 
     suspend fun <R> withoutThreadRestriction(statement: suspend ComponentWorld.() -> R): R {

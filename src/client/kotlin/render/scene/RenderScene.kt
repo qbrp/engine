@@ -15,7 +15,6 @@ import org.lain.engine.client.render.item.AdditionalTransformationsBank
 import org.lain.engine.client.render.item.EngineItemDisplayContext
 import org.lain.engine.client.render.item.TransformationRenderInstance
 import org.lain.engine.client.render.item.minecraft
-import org.lain.engine.item.ItemStorage
 import org.lain.engine.listKotlinComponentTypeEntries
 import org.lain.engine.util.ecs.ComponentMeta
 import org.lain.engine.mc.ecs.ITEM_STACK_MATERIAL
@@ -24,16 +23,14 @@ import org.lain.engine.script.CompiledContentsAccess
 import org.lain.engine.script.ThreadSafeCompiledContents
 import org.lain.engine.util.ecs.ComponentWorld
 import org.lain.cyberia.ecs.EntityId
-import java.util.concurrent.ConcurrentHashMap
+import org.lain.engine.render.scene.RenderSceneAccess
 
 class RenderScene(
     val namespacedStorage: CompiledContentsAccess,
-    val componentWorld: ComponentWorld = ComponentWorld(
-        Thread.currentThread(),
-        ConcurrentHashMap(),
-        ItemStorage()
+    override val componentWorld: ComponentWorld = ComponentWorld(
+        Thread.currentThread()
     ),
-) : MutableComponentAccess by componentWorld, IterationComponentAccess by componentWorld {
+) : RenderSceneAccess, MutableComponentAccess by componentWorld, IterationComponentAccess by componentWorld {
 
     fun registerScriptComponentTypes() {
         // Компоненты скриптов сцены локальны и не входят в геймплейные сохранения и репликацию.

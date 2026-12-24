@@ -408,7 +408,7 @@ class TransactionContext internal constructor(
             server.execute {
                 snapshot.forEach { entity ->
                     try {
-                        if (world.componentManager.exists(entity)) {
+                        if (world.componentWorld.exists(entity)) {
                             with(world) { entity.destroy() }
                         }
                     } catch (destroyFailure: Throwable) {

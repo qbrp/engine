@@ -105,6 +105,23 @@ class ComponentWorldTest : EngineTest() {
     }
 
     @Test
+    fun componentCallbacksSurviveArrayRegistration() {
+        val array = componentWorld.getComponentArray(positionType)
+        val notifications = mutableListOf<String>()
+        array.onSet = { component, _ -> notifications += "set:${component.x}" }
+        array.onRemoved = { component, _ -> notifications += "remove:${component.x}" }
+        val entity = componentWorld.addEntity()
+        componentWorld.setComponentWithType(entity, TestPosition(1), positionType)
+
+        componentWorld.registerComponentArrays(testEntries + listKotlinComponentTypeEntries())
+        componentWorld.setComponentWithType(entity, TestPosition(2), positionType)
+        componentWorld.destroy(entity)
+
+        assertSame(array, componentWorld.getComponentArray(positionType))
+        assertEquals(listOf("set:1", "remove:1", "set:2", "remove:2"), notifications)
+    }
+
+    @Test
     fun componentWorldAddsReadsRemovesAndDestroysComponents() {
         val entity = componentWorld.addEntity()
 

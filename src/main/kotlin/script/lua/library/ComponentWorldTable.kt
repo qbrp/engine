@@ -9,35 +9,32 @@ import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.castedLuaValue
 import org.lain.engine.script.lua.UserdataLuaTableBuilder
 import org.lain.engine.script.lua.toList
-import org.lain.engine.util.ecs.ComponentWorld
-import org.lain.engine.world.World
+import org.lain.engine.util.ecs.ComponentWorldAccess
+import org.lain.engine.util.ecs.gameplayWorldOrNull
 import org.luaj.vm2.LuaValue
 import org.luaj.vm2.LuaValue.NIL
 
 context(lua: LuaScriptEngine)
-internal fun <T> UserdataLuaTableBuilder<T>.componentManagerMethods(
-    componentManager: (T) -> ComponentWorld,
-    gameplayWorld: (T) -> World? = { null },
-) {
+internal fun <T : ComponentWorldAccess> UserdataLuaTableBuilder<T>.componentManagerMethods() {
     function1("add_entity") { self ->
         val instance = self.cast()
-        val storage = componentManager(instance)
+        val storage = instance.componentWorld
         val entity = storage.addEntity()
-            .cacheLuaEntity(storage, gameplayWorld(instance), self).coercedTable
+            .cacheLuaEntity(instance, self).coercedTable
         debugScript("entity", "($entity) added")
         entity
     }
 
     function3("iterate") { self, types, func ->
         val instance = self.cast()
-        val storage = componentManager(instance)
-        val world = gameplayWorld(instance)
+        val storage = instance.componentWorld
+        val world = instance.gameplayWorldOrNull()
         val tick = lua.ticks
         val accesses = types.checktable().toList { it.fetchComponentAccess() }
         val entityArray = storage.getComponentArray(LuaEntityComponent.TYPE)
 
         fun getOrCreateEntityComponent(entityId: EntityId): LuaEntityComponent {
-            return entityArray.componentOf(entityId) ?: entityId.cacheLuaEntity(storage, world, self)
+            return entityArray.componentOf(entityId) ?: entityId.cacheLuaEntity(instance, self)
         }
 
         fun Component.luaPresentation(entity: EntityId, access: LuaComponentAccess): LuaValue = with(storage) {

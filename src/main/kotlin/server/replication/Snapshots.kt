@@ -51,7 +51,7 @@ fun EntityId.fullReplicationUpdate(): EntityStateUpdate.Full {
             else -> null
         },
         captureSnapshotsCatching(
-            world.componentManager.getNetworkedComponents(this),
+            world.componentWorld.getNetworkedComponents(this),
             this
         )
     )

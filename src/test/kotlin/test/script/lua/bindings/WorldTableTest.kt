@@ -1,0 +1,47 @@
+package org.lain.engine.test.script.lua.bindings
+
+import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.lain.engine.script.lua.library.luaWorld
+import org.lain.engine.test.support.DummyWorld
+import org.lain.engine.test.support.LuaScriptEngineTestBase
+
+class WorldTableTest : LuaScriptEngineTestBase() {
+    @Test
+    fun wrappersAreCachedByWorldInstanceAndReusedDuringRegistration() = with(createLuaEngine("lua/scene_components.lua")) {
+        val first = DummyWorld()
+        val second = DummyWorld()
+        val firstL = first.luaWorld()
+        val secondL = second.luaWorld()
+        assertSame(firstL, first.luaWorld())
+        assertNotSame(firstL, secondL)
+        assertTrue(worldsL.get(first.id.value).isnil())
+
+        loadWorld(first)
+        assertSame(firstL, worldsL.get(first.id.value))
+        loadWorld(first)
+        assertSame(firstL, first.luaWorld())
+        assertSame(firstL, worldsL.get(first.id.value))
+    }
+
+    @Test
+    fun removingOldWorldPreservesReplacementWithTheSameId() = with(createLuaEngine("lua/scene_components.lua")) {
+        val first = DummyWorld()
+        val second = DummyWorld()
+        loadWorld(first)
+        val firstL = first.luaWorld()
+        loadWorld(second)
+        val secondL = second.luaWorld()
+
+        removeWorld(first)
+        assertSame(secondL, worldsL.get(second.id.value))
+        assertSame(secondL, second.luaWorld())
+        assertNotSame(firstL, first.luaWorld())
+
+        removeWorld(second)
+        assertTrue(worldsL.get(second.id.value).isnil())
+        assertNotSame(secondL, second.luaWorld())
+    }
+}

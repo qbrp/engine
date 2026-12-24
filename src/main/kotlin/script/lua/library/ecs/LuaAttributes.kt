@@ -24,7 +24,7 @@ import org.luaj.vm2.LuaValue
 context(lua: LuaScriptEngine)
 fun World.pushAttributesLua() {
     val type = CoreScriptComponents.PLAYER_ATTRIBUTES
-    val components = componentManager.getComponentArray(type)
+    val components = componentWorld.getComponentArray(type)
     iterate<Attributes> { entity, component ->
         val table = components.getOrSet(entity) {
             LuaScriptComponent(LuaTable(), type, lua)

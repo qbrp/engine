@@ -38,7 +38,7 @@ inline fun <reified T : Component> EnginePlayer.get(): T? = with(world) {
 }
 
 fun <T : Component> EnginePlayer.getComponent(type: ComponentType<T>): T? = with(world) {
-    componentManager.getComponent(entity, type)
+    componentWorld.getComponent(entity, type)
 }
 
 inline fun <reified T : Component> EnginePlayer.require(): T = with(world) {
@@ -75,7 +75,7 @@ inline fun <reified T : Component, R> EnginePlayer.let(noinline todo: T.() -> R)
 }
 
 fun EnginePlayer.getComponents(): List<Component> = with(world) {
-    componentManager.getComponents(entity)
+    componentWorld.getComponents(entity)
 }
 
 inline fun <reified T : Component> EnginePlayer.markUpdated() = with(world) { entity.markUpdated<T>() }

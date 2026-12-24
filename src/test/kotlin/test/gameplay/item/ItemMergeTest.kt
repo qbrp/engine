@@ -210,7 +210,7 @@ class ItemMergeTest : LuaScriptEngineTestBase() {
         val matchingBackward = merge(second, first)
 
         nested.set("bullets", LuaValue.valueOf(9))
-        componentManager.markDirty(second, type)
+        componentWorld.markDirty(second, type)
         val changedForward = merge(first, second)
         val changedBackward = merge(second, first)
 
