@@ -76,7 +76,7 @@ class LuaAppliedLookBindingTest : LuaScriptEngineTestBase() {
         val first = read(entity)
 
         with(world) { entity.setComponent(SelectedLook(replacement)) }
-        world.simulation.ticks++
+        lua.tickEndTick()
         val current = read(entity)
 
         assertNotSame(first, current)

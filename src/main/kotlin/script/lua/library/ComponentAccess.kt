@@ -92,7 +92,6 @@ context(read: ReadComponentAccess, lua: LuaScriptEngine)
 fun EntityId.getComponentLua(
     world: World?,
     write: WriteComponentAccess,
-    tick: Long,
     componentAccess: LuaComponentAccess,
 ): LuaValue? {
     return when (componentAccess) {
@@ -100,11 +99,11 @@ fun EntityId.getComponentLua(
             val binding = componentAccess.asGeneric()
             val cachedType = componentAccess.cachedComponentType
             cachedType?.let { getComponent(it) }
-                ?.takeIf { it.tick == tick }?.component
+                ?.takeIf { it.tick == lua.ticks }?.component
                 ?: binding.toLua(world, this, getComponent(binding.componentType) ?: return null)
                     .also { value ->
                         cachedType?.let { type ->
-                            write.setComponentWithType(this, LuaCachedComponentBinding(tick, value), type)
+                            write.setComponentWithType(this, LuaCachedComponentBinding(lua.ticks, value), type)
                         }
                     }
         }
@@ -114,14 +113,14 @@ fun EntityId.getComponentLua(
 }
 
 context(write: WriteComponentAccess, lua: LuaScriptEngine)
-fun EntityId.removeComponentLua(world: World?, tick: Long, componentAccess: LuaComponentAccess): LuaValue? {
+fun EntityId.removeComponentLua(world: World?, componentAccess: LuaComponentAccess): LuaValue? {
     return when (componentAccess) {
         is LuaComponentAccess.Native -> {
             val binding = componentAccess.asGeneric()
             val component = removeComponent(binding.componentType)
             val cached = binding.cacheComponentType?.let { removeComponent(it) }
             component?.let {
-                cached?.takeIf { it.tick == tick }?.component
+                cached?.takeIf { it.tick == lua.ticks }?.component
                     ?: binding.toLua(world, this, it)
             }
         }

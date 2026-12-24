@@ -4,7 +4,6 @@ import org.lain.cyberia.ecs.Component
 import org.lain.cyberia.ecs.EntityId
 import org.lain.cyberia.ecs.getComponent
 import org.lain.cyberia.ecs.setComponent
-import org.lain.engine.EngineSimulation
 import org.lain.engine.script.ScriptComponent
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.castedLuaValue
@@ -18,14 +17,13 @@ import org.luaj.vm2.LuaValue.NIL
 context(lua: LuaScriptEngine)
 internal fun <T> UserdataLuaTableBuilder<T>.componentManagerMethods(
     componentManager: (T) -> ComponentWorld,
-    simulation: (T) -> EngineSimulation,
     gameplayWorld: (T) -> World? = { null },
 ) {
     function1("add_entity") { self ->
         val instance = self.cast()
         val storage = componentManager(instance)
         val entity = storage.addEntity()
-            .cacheLuaEntity(storage, simulation(instance), gameplayWorld(instance), self).coercedTable
+            .cacheLuaEntity(storage, gameplayWorld(instance), self).coercedTable
         debugScript("entity", "($entity) added")
         entity
     }
@@ -33,14 +31,13 @@ internal fun <T> UserdataLuaTableBuilder<T>.componentManagerMethods(
     function3("iterate") { self, types, func ->
         val instance = self.cast()
         val storage = componentManager(instance)
-        val sim = simulation(instance)
         val world = gameplayWorld(instance)
-        val tick = sim.ticks
+        val tick = lua.ticks
         val accesses = types.checktable().toList { it.fetchComponentAccess() }
         val entityArray = storage.getComponentArray(LuaEntityComponent.TYPE)
 
         fun getOrCreateEntityComponent(entityId: EntityId): LuaEntityComponent {
-            return entityArray.componentOf(entityId) ?: entityId.cacheLuaEntity(storage, sim, world, self)
+            return entityArray.componentOf(entityId) ?: entityId.cacheLuaEntity(storage, world, self)
         }
 
         fun Component.luaPresentation(entity: EntityId, access: LuaComponentAccess): LuaValue = with(storage) {

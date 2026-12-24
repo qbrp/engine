@@ -30,6 +30,14 @@ open class LuaScriptEngine(
         require(entrypoint.exists()) { "Входной скрипт сервера по директроии $entrypoint не найден" }
     }
 
+    //TODO: сделать счётчик не ручным, а привязать его условно к классу TickCounter
+    var ticks = 0L
+        private set
+
+    override fun tickEndTick() {
+        ticks++
+    }
+
     private var initialized = false
     private var reloadFunction: LuaFunction? = null
     var runtimeDependencies: RuntimeDependencies? = null

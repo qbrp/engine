@@ -22,7 +22,6 @@ data class ChatPipeline(
     val name: String,
     val color: Color,
     val indicatorRange: Int?,
-    val default: Boolean,
     val hotkey: ChatPipelineHotkey? = null
 )
 

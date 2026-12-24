@@ -93,7 +93,6 @@ fun compiledNamespacesList(namespaceL: LuaTable): Pair<NamespaceId, NamespaceDra
                             name = pipeline["name"].checkjstring(),
                             color = pipeline["color"].asColor(),
                             indicatorRange = pipeline["indicator_range"].nullable()?.checkint(),
-                            default = pipeline["default"].nullable()?.toboolean() ?: false,
                             hotkey = pipeline["hotkey"].nullable()?.checktable()?.let { hotkeyL ->
                                 ChatPipelineHotkey(
                                     hotkeyL["key"].checkint(),

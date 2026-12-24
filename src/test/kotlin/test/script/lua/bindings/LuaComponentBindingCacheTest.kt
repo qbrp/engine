@@ -86,7 +86,11 @@ class LuaComponentBindingCacheTest : LuaScriptEngineTestBase() {
         val entity = addEntity(10f)
         val first = iterate().single().components.single()
         with(world) { entity.getComponent<Mass>()!!.mass = 20f }
-        world.simulation.ticks++
+        world.simulation.ticks += 100
+        assertSame(first, iterate().single().components.single())
+        assertEquals(0L, lua.ticks)
+        lua.tickEndTick()
+        assertEquals(1L, lua.ticks)
 
         val second = iterate().single().components.single()
         val repeated = iterate().single().components.single()
@@ -204,7 +208,7 @@ class LuaComponentBindingCacheTest : LuaScriptEngineTestBase() {
 
         for (arity in 1..5) {
             for (position in 0 until arity) {
-                world.simulation.ticks++
+                lua.tickEndTick()
                 val query = otherBindings.take(arity - 1).toMutableList<LuaComponentBinding<*>>()
                 query.add(position, binding)
                 val previousConversions = binding.conversions

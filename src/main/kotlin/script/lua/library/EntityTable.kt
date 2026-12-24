@@ -7,7 +7,6 @@ import org.lain.cyberia.ecs.componentTypeOf
 import org.lain.cyberia.ecs.exists
 import org.lain.cyberia.ecs.getComponent
 import org.lain.cyberia.ecs.setComponent
-import org.lain.engine.EngineSimulation
 import org.lain.engine.script.lua.LuaScriptComponent
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.asUserdataOrThrow
@@ -26,9 +25,8 @@ data class LuaEntity(
     val readAccess: ReadComponentAccess?,
     val world: World?,
     val id: EntityId,
-    val worldL: LuaValue,
+    val componentManagerL: LuaValue,
     val idL: LuaUserdata,
-    val simulation: EngineSimulation = requireNotNull(world).simulation,
 ) {
     override fun toString(): String {
         return id.toString()
@@ -55,7 +53,7 @@ fun EntityMetaTable() = luaUserdataTable<LuaEntity> {
         val world = entity.readAccess ?: error("entity hasn't read component access")
         with(world) {
             entityId.getComponentLua(
-                entity.world, entity.writeAccess, entity.simulation.ticks, typeHolder.fetchComponentAccess()
+                entity.world, entity.writeAccess, typeHolder.fetchComponentAccess()
             ) ?: NIL
         }
     }
@@ -64,7 +62,7 @@ fun EntityMetaTable() = luaUserdataTable<LuaEntity> {
         val world = entity.readAccess ?: error("entity hasn't read component access")
         val access = typeHolder.fetchComponentAccess()
         with(world) {
-            entityId.getComponentLua(entity.world, entity.writeAccess, entity.simulation.ticks, access)
+            entityId.getComponentLua(entity.world, entity.writeAccess, access)
                 ?: error("Entity ${entity.id} does not contain component ${access.componentType.id}")
         }
     }
@@ -91,7 +89,7 @@ fun EntityMetaTable() = luaUserdataTable<LuaEntity> {
         val type = typeL.fetchComponentAccess()
         debugScript("entity", "($entity) ${type.id} removed")
         with(world) {
-            entityId.removeComponentLua(entity.world, entity.simulation.ticks, type) ?: NIL
+            entityId.removeComponentLua(entity.world, type) ?: NIL
         }
     }
     functionSelf2("mark_updated") { entity, typeL ->
@@ -121,7 +119,7 @@ fun EntityMetaTable() = luaUserdataTable<LuaEntity> {
     }
     indexSelf { self, key ->
         when (key.tojstring()) {
-            "world" -> self.worldL
+            "world" -> self.componentManagerL
             "id" -> self.idL
             "readable" -> (self.readAccess != null).luaBool()
             else -> NIL
@@ -136,16 +134,15 @@ fun EntityId.luaEntity(): LuaValue {
 
 context(lua: LuaScriptEngine, world: World)
 fun EntityId.cacheLuaEntity(): LuaEntityComponent =
-    cacheLuaEntity(world.componentManager, world.simulation, world, world.luaWorld())
+    cacheLuaEntity(world.componentManager, world, world.luaWorld())
 
 context(lua: LuaScriptEngine)
 internal fun EntityId.cacheLuaEntity(
     storage: ComponentWorld,
-    simulation: EngineSimulation,
     world: World?,
     managerL: LuaValue,
 ): LuaEntityComponent {
-    val entity = LuaEntity(storage, storage, world, this, managerL, luaEntityRef(), simulation)
+    val entity = LuaEntity(storage, storage, world, this, managerL, luaEntityRef())
     val entityTable = LuaUserdata(entity)
     entityTable.setmetatable(lua.entityMetaTable)
     return LuaEntityComponent(entity, entityTable)

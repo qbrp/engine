@@ -28,7 +28,7 @@ class SceneTableTest : LuaScriptEngineTestBase() {
         val scene = TestComponentWorld(registerEngineKotlinComponents = true)
         // Выравниваем ID следующих сущностей: World уже создал свою state-сущность.
         scene.addEntity()
-        val sceneL = scene.luaScene(world.simulation)
+        val sceneL = scene.luaScene()
         val worldL = world.luaWorld()
         for (meta in listOf(worldMetaTable, sceneMetaTable)) {
             assertTrue(meta.rawget("add_entity").isfunction())

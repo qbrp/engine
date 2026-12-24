@@ -25,7 +25,6 @@ context(lua: LuaScriptEngine)
 fun WorldMetaTable() = luaUserdataTable<World> {
     componentManagerMethods(
         componentManager = World::componentManager,
-        simulation = World::simulation,
         gameplayWorld = { it },
     )
 

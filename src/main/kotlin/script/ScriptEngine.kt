@@ -19,6 +19,7 @@ interface ScriptEngine {
     fun tickPull(world: World)
     fun tickPhase(phase: SystemPhase, world: World)
     fun tickVerbLookup(world: World)
+    fun tickEndTick()
 
     fun setupPlayer(player: EnginePlayer)
 
@@ -38,6 +39,7 @@ interface ScriptEngine {
         context(context: CompilationContext)
         override fun compileBuildDraft(): BuildDraft { throw NotImplementedError() }
 
+        override fun tickEndTick() {}
         override fun tickPush(world: World) {}
         override fun tickPull(world: World) {}
         override fun tickPhase(phase: SystemPhase, world: World) {}

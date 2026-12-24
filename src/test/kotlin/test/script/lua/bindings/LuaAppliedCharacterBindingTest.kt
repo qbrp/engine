@@ -217,7 +217,7 @@ class LuaAppliedCharacterBindingTest : LuaScriptEngineTestBase() {
         val first = read(entity)
 
         with(world) { entity.setComponent(appliedCharacter(secondProfile)) }
-        world.simulation.ticks++
+        lua.tickEndTick()
         val second = read(entity)
 
         assertNotSame(first, second)

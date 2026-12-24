@@ -87,7 +87,7 @@ fun commonPlayerInstance(
             setComponent(settings.movementStatus)
             setComponent(settings.mode)
             setComponent(Attributes())
-            setComponent(DebugName("player-${settings.displayName.username}"))
+            setComponent(DebugName("Player ${settings.displayName.username}"))
             setComponent(ChatPipelineAvailability(mutableMapOf()))
             if (settings.replayViewer) {
                 setComponent(ReplayViewer)
