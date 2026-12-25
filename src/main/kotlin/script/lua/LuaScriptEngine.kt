@@ -49,10 +49,10 @@ open class LuaScriptEngine(
     val globals get() = dependencies.globals
     val scriptsPath get() = dependencies.scriptsPath
 
-    internal val mutableMapUserdataType = LuaMutableMapUserdataType()
-    internal val listUserdataType = LuaListUserdataType()
-    internal val mutableListUserdataType = LuaMutableListUserdataType()
-    internal val queueUserdataType = LuaQueueUserdataType()
+    internal val mutableMapUserdataType: LuaType<LuaMutableMapAccess, LuaUserdata> = LuaMutableMapUserdataType()
+    internal val listUserdataType: LuaType<LuaListAccess, LuaUserdata> = LuaListUserdataType()
+    internal val mutableListUserdataType: LuaType<LuaMutableListAccess, LuaUserdata> = LuaMutableListUserdataType()
+    internal val queueUserdataType: LuaType<LuaQueueAccess, LuaUserdata> = LuaQueueUserdataType()
     val logger = LoggerTable()
 
     val idLibrary = IdLibrary(this)

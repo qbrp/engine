@@ -45,9 +45,9 @@ class LuaBuildCompilationTest : LuaScriptEngineTestBase() {
         assertEquals(listOf("First", "Second"), build.inventoryTab.entries.single().tooltipLines)
         assertEquals(
             listOf(
-                ChatPipeline(ChatPipelineId("lua_test/speech"), "Speech", Color(12, 34, 56), 32, default = true),
-                ChatPipeline(ChatPipelineId("lua_test/quiet"), "Quiet", Color(90, 80, 70, 128), null, default = false),
-                ChatPipeline(ChatPipelineId("lua_test/emote"), "Emote", Color(255, 170, 0), null, default = false),
+                ChatPipeline(ChatPipelineId("lua_test/speech"), "Speech", Color(12, 34, 56), 32),
+                ChatPipeline(ChatPipelineId("lua_test/quiet"), "Quiet", Color(90, 80, 70, 128), null),
+                ChatPipeline(ChatPipelineId("lua_test/emote"), "Emote", Color(255, 170, 0), null),
             ).associateBy { it.id },
             namespace[ContentType.CHAT_PIPELINES],
         )
@@ -76,8 +76,9 @@ class LuaBuildCompilationTest : LuaScriptEngineTestBase() {
         val lua = createLuaEngine("lua/build_chat_pipelines_composer.lua")
         val build = lua.compileContents().successOrThrow()
 
-        val speech = ChatPipeline(ChatPipelineId("chat_test/speech"), "Speech", Color(12, 34, 56), null, default = true)
-        val whisper = ChatPipeline(ChatPipelineId("other_test/whisper"), "Whisper", Color(90, 80, 70, 128), null, default = false)
+        val speech = ChatPipeline(ChatPipelineId("chat_test/speech"), "Speech", Color(12, 34, 56), null)
+        val whisper =
+            ChatPipeline(ChatPipelineId("other_test/whisper"), "Whisper", Color(90, 80, 70, 128), null)
         val first = build.namespaces.namespaces.getValue(NamespaceId("chat_test"))
         val second = build.namespaces.namespaces.getValue(NamespaceId("other_test"))
         assertEquals(mapOf(speech.id to speech), first[ContentType.CHAT_PIPELINES])

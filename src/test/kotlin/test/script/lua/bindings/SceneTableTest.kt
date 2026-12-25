@@ -22,6 +22,9 @@ import org.lain.engine.script.lua.loadScript
 import org.lain.engine.test.support.DummyWorld
 import org.lain.engine.test.support.LuaScriptEngineTestBase
 import org.lain.engine.test.support.TestComponentWorld
+import org.lain.engine.test.support.TestEngineSimulation
+import org.lain.engine.world.World
+import org.lain.engine.world.WorldId
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
 
@@ -74,27 +77,35 @@ class SceneTableTest : LuaScriptEngineTestBase() {
 
     @Test
     fun worldSceneBindingIsIndependentOfLuaCache() = with(createLuaEngine("lua/scene_components.lua")) {
-        val world = DummyWorld()
-        loadWorld(world)
-        val worldL = world.toLuaUserdata()
         val first = scene()
         val second = scene()
-        assertTrue(worldL.get("scene").isnil())
+        val simulation = TestEngineSimulation()
+        val firstWorld = World(WorldId("first"), simulation, renderScene = first)
+        val secondWorld = World(WorldId("second"), simulation, renderScene = second)
+        loadWorld(firstWorld)
+        loadWorld(secondWorld)
+        val firstWorldL = firstWorld.toLuaUserdata()
+        val secondWorldL = secondWorld.toLuaUserdata()
+        val firstL = first.toLuaUserdata()
+        val secondL = second.toLuaUserdata()
+        val unboundWorldL = DummyWorld().toLuaUserdata()
+        assertTrue(unboundWorldL.get("scene").isnil())
+        assertSame(firstL, firstWorldL.get("scene"))
+        assertSame(secondL, secondWorldL.get("scene"))
 
-        world.renderScene = first
-        assertSame(first.toLuaUserdata(), worldL.get("scene"))
         removeScene(first)
-        assertSame(first, world.renderScene)
-        assertSame(first.toLuaUserdata(), worldL.get("scene"))
+        assertSame(first, firstWorld.renderScene)
+        assertNotSame(firstL, firstWorldL.get("scene"))
+        assertSame(first.toLuaUserdata(), firstWorldL.get("scene"))
+        assertSame(secondL, secondWorldL.get("scene"))
 
-        world.renderScene = second
-        assertSame(second.toLuaUserdata(), worldL.get("scene"))
         clearScenes()
-        assertSame(second, world.renderScene)
-        assertSame(second.toLuaUserdata(), worldL.get("scene"))
-
-        world.renderScene = null
-        assertTrue(worldL.get("scene").isnil())
+        assertSame(first, firstWorld.renderScene)
+        assertSame(second, secondWorld.renderScene)
+        assertSame(first.toLuaUserdata(), firstWorldL.get("scene"))
+        assertNotSame(secondL, secondWorldL.get("scene"))
+        assertSame(second.toLuaUserdata(), secondWorldL.get("scene"))
+        assertTrue(unboundWorldL.get("scene").isnil())
     }
 
     @Test

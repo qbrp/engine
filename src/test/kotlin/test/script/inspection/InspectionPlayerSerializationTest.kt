@@ -33,7 +33,7 @@ class InspectionPlayerSerializationTest : EngineTest() {
     @Test
     fun jvmAndScriptPlayerInspectionsUseTheSameTaggedEntityId() {
         val player = createPlayer()
-        val context = PropertyTreeBuilder(player.world.componentManager)
+        val context = PropertyTreeBuilder(player.world.componentWorld)
         val node = with(context) { player.jvmProperty(typeOf<EnginePlayer>(), PropertyLocation().field("jvm")) }
         val scriptNode = with(context) { ScriptJvmBinding(player).inspectScriptValue(PropertyLocation().field("script")) }
         val expected = PropertyValue.Tagged(player.entity.encodeToTaggedVariant())
@@ -47,7 +47,7 @@ class InspectionPlayerSerializationTest : EngineTest() {
     @Test
     fun playerInspectionSurvivesTheDebugPacketRoundTrip() {
         val player = createPlayer()
-        val context = PropertyTreeBuilder(player.world.componentManager)
+        val context = PropertyTreeBuilder(player.world.componentWorld)
         val node = with(context) { player.jvmProperty(typeOf<EnginePlayer>(), PropertyLocation()) }
         val tree = context.build().tree
         val snapshot = EntityInspectionSnapshotDto(

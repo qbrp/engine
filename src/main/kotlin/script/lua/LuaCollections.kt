@@ -3,105 +3,148 @@ package org.lain.engine.script.lua
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
+import org.lain.engine.util.ObservableMap
+import org.lain.engine.util.ObservableIndexedMap
 import java.util.Queue
 
-class LuaMutableMap<K : Any, V : Any>(
-    private val values: MutableMap<K, V>,
+abstract class SharedLuaMap<K : Any, V : Any>(
+    private val values: Map<K, V>,
     private val keyToLua: (K) -> LuaValue,
     private val keyFromLua: (LuaValue) -> K,
     private val valueToLua: (V) -> LuaValue,
-    private val valueFromLua: (LuaValue) -> V,
+    private val valueFromLua: (K, LuaValue) -> V,
     private val onChanged: () -> Unit,
-) {
-    val size: Int
+) : LuaMutableMapAccess {
+    protected abstract fun putValue(key: K, value: V): V?
+    protected abstract fun removeValue(key: K): V?
+    protected abstract fun clearValues()
+
+    override val size: Int
         get() = values.size
 
-    fun get(key: LuaValue): LuaValue =
+    override fun get(key: LuaValue): LuaValue =
         values[keyFromLua(key)]?.let(valueToLua) ?: LuaValue.NIL
 
-    fun containsKey(key: LuaValue): Boolean = values.containsKey(keyFromLua(key))
+    override fun containsKey(key: LuaValue): Boolean = values.containsKey(keyFromLua(key))
 
-    fun set(key: LuaValue, value: LuaValue) {
+    override fun set(key: LuaValue, value: LuaValue) {
         val decodedKey = keyFromLua(key)
         if (value.isnil()) {
-            if (values.remove(decodedKey) != null) {
+            if (removeValue(decodedKey) != null) {
                 onChanged()
             }
         } else {
-            values[decodedKey] = valueFromLua(value)
+            putValue(decodedKey, valueFromLua(decodedKey, value))
             onChanged()
         }
     }
 
-    fun remove(key: LuaValue): LuaValue {
-        val removed = values.remove(keyFromLua(key)) ?: return LuaValue.NIL
+    override fun remove(key: LuaValue): LuaValue {
+        val removed = removeValue(keyFromLua(key)) ?: return LuaValue.NIL
         onChanged()
         return valueToLua(removed)
     }
 
-    fun clear() {
+    override fun clear() {
         if (values.isEmpty()) return
-        values.clear()
+        clearValues()
         onChanged()
     }
 
-    fun toTable(): LuaTable = LuaTable().also { table ->
+    override fun toTable(): LuaTable = LuaTable().also { table ->
         values.forEach { (key, value) ->
             table[keyToLua(key)] = valueToLua(value)
         }
     }
 
-    context(lua: LuaScriptEngine)
-    fun toLuaValue(): LuaUserdata = lua.mutableMapUserdataType.newInstance(this)
 }
 
-class LuaList<T>(
+class SharedLuaMutableMap<K : Any, V : Any>(
+    private val values: MutableMap<K, V>,
+    keyToLua: (K) -> LuaValue,
+    keyFromLua: (LuaValue) -> K,
+    valueToLua: (V) -> LuaValue,
+    valueFromLua: (LuaValue) -> V,
+    onChanged: () -> Unit = {},
+) : SharedLuaMap<K, V>(
+    values, keyToLua, keyFromLua, valueToLua, { _, value -> valueFromLua(value) }, onChanged,
+) {
+    override fun putValue(key: K, value: V) = values.put(key, value)
+    override fun removeValue(key: K) = values.remove(key)
+    override fun clearValues() = values.clear()
+}
+
+class SharedLuaObservableMap<K : Any, V : Any>(
+    private val values: ObservableMap<K, V>,
+    keyToLua: (K) -> LuaValue,
+    keyFromLua: (LuaValue) -> K,
+    valueToLua: (V) -> LuaValue,
+    valueFromLua: (K, LuaValue) -> V,
+    onChanged: () -> Unit = {},
+) : SharedLuaMap<K, V>(values, keyToLua, keyFromLua, valueToLua, valueFromLua, onChanged) {
+    override fun putValue(key: K, value: V) = values.put(key, value)
+    override fun removeValue(key: K) = values.remove(key)
+    override fun clearValues() = values.clear()
+}
+
+class SharedLustList<T>(
     private val values: List<T>,
     private val valueToLua: (T) -> LuaValue,
-) {
-    val size: Int
+) : LuaListAccess {
+    override val size: Int
         get() = values.size
 
-    fun get(index: LuaValue): LuaValue {
-        val kotlinIndex = index.luaListIndexOrNull() ?: return LuaValue.NIL
+    override fun get(key: LuaValue): LuaValue {
+        val kotlinIndex = key.luaListIndexOrNull() ?: return LuaValue.NIL
         return values.getOrNull(kotlinIndex)?.let(valueToLua) ?: LuaValue.NIL
     }
 
-    fun toTable(): LuaTable = values.toLuaTable(valueToLua)
+    override fun toTable(): LuaTable = values.toLuaTable(valueToLua)
 
-    context(lua: LuaScriptEngine)
-    fun toLuaValue(): LuaUserdata = lua.listUserdataType.newInstance(this)
 }
 
-class LuaMutableList<T>(
-    private val values: MutableList<T>,
+class SharedLuaMutableList<T> internal constructor(
+    private val sizeProvider: () -> Int,
+    private val getValue: (Int) -> T,
+    private val setValue: (Int, T) -> Unit,
+    private val addValue: (T) -> Unit,
+    private val removeValue: (Int) -> T,
+    private val clearValues: () -> Unit,
     private val valueToLua: (T) -> LuaValue,
     private val valueFromLua: (LuaValue) -> T,
     private val onChanged: () -> Unit,
-) {
-    val size: Int
-        get() = values.size
+) : LuaMutableListAccess {
+    constructor(
+        values: MutableList<T>,
+        valueToLua: (T) -> LuaValue,
+        valueFromLua: (LuaValue) -> T,
+        onChanged: () -> Unit,
+    ) : this({ values.size }, values::get, { index, value -> values[index] = value },
+        { values.add(it) }, values::removeAt, values::clear, valueToLua, valueFromLua, onChanged)
 
-    fun get(index: LuaValue): LuaValue {
-        val kotlinIndex = index.luaListIndexOrNull() ?: return LuaValue.NIL
-        return values.getOrNull(kotlinIndex)?.let(valueToLua) ?: LuaValue.NIL
+    override val size: Int
+        get() = sizeProvider()
+
+    override fun get(key: LuaValue): LuaValue {
+        val kotlinIndex = key.luaListIndexOrNull() ?: return LuaValue.NIL
+        return if (kotlinIndex < size) valueToLua(getValue(kotlinIndex)) else LuaValue.NIL
     }
 
-    fun set(index: LuaValue, value: LuaValue) {
+    override fun set(index: LuaValue, value: LuaValue) {
         val kotlinIndex = index.requireLuaListIndex()
         when {
-            value.isnil() && kotlinIndex in values.indices -> {
-                values.removeAt(kotlinIndex)
+            value.isnil() && kotlinIndex in 0 until size -> {
+                removeValue(kotlinIndex)
                 onChanged()
             }
 
-            kotlinIndex in values.indices -> {
-                values[kotlinIndex] = valueFromLua(value)
+            kotlinIndex in 0 until size -> {
+                setValue(kotlinIndex, valueFromLua(value))
                 onChanged()
             }
 
-            kotlinIndex == values.size && !value.isnil() -> {
-                values.add(valueFromLua(value))
+            kotlinIndex == size && !value.isnil() -> {
+                addValue(valueFromLua(value))
                 onChanged()
             }
 
@@ -109,148 +152,76 @@ class LuaMutableList<T>(
         }
     }
 
-    fun add(value: LuaValue) {
-        values.add(valueFromLua(value))
+    override fun add(value: LuaValue) {
+        addValue(valueFromLua(value))
         onChanged()
     }
 
-    fun removeAt(index: LuaValue): LuaValue {
+    override fun removeAt(index: LuaValue): LuaValue {
         val kotlinIndex = index.requireLuaListIndex()
-        require(kotlinIndex in values.indices) {
+        require(kotlinIndex in 0 until size) {
             "List index ${kotlinIndex + 1} is outside list bounds"
         }
-        val removed = values.removeAt(kotlinIndex)
+        val removed = removeValue(kotlinIndex)
         onChanged()
         return valueToLua(removed)
     }
 
-    fun clear() {
-        if (values.isEmpty()) return
-        values.clear()
+    override fun clear() {
+        if (size == 0) return
+        clearValues()
         onChanged()
     }
 
-    fun toTable(): LuaTable = values.toLuaTable(valueToLua)
+    override fun toTable(): LuaTable = List(size, getValue).toLuaTable(valueToLua)
 
-    context(lua: LuaScriptEngine)
-    fun toLuaValue(): LuaUserdata = lua.mutableListUserdataType.newInstance(this)
 }
 
-class LuaQueue<T : Any>(
+class SharedLuaQueue<T : Any>(
     private val values: Queue<T>,
     private val valueToLua: (T) -> LuaValue,
     private val valueFromLua: (LuaValue) -> T,
     private val onChanged: () -> Unit,
-) {
-    val size: Int
+) : LuaQueueAccess {
+    override val size: Int
         get() = values.size
 
-    fun get(index: LuaValue): LuaValue {
-        val kotlinIndex = index.luaListIndexOrNull() ?: return LuaValue.NIL
+    override fun get(key: LuaValue): LuaValue {
+        val kotlinIndex = key.luaListIndexOrNull() ?: return LuaValue.NIL
         return values.elementAtOrNull(kotlinIndex)?.let(valueToLua) ?: LuaValue.NIL
     }
 
-    fun peek(): LuaValue = values.peek()?.let(valueToLua) ?: LuaValue.NIL
+    override fun peek(): LuaValue = values.peek()?.let(valueToLua) ?: LuaValue.NIL
 
-    fun poll(): LuaValue {
+    override fun poll(): LuaValue {
         val value = values.poll() ?: return LuaValue.NIL
         onChanged()
         return valueToLua(value)
     }
 
-    fun add(value: LuaValue) {
+    override fun add(value: LuaValue) {
         values.add(valueFromLua(value))
         onChanged()
     }
 
-    fun clear() {
+    override fun clear() {
         if (values.isEmpty()) return
         values.clear()
         onChanged()
     }
 
-    fun toTable(): LuaTable = values.toLuaTable(valueToLua)
+    override fun toTable(): LuaTable = values.toLuaTable(valueToLua)
 
-    context(lua: LuaScriptEngine)
-    fun toLuaValue(): LuaUserdata = lua.queueUserdataType.newInstance(this)
 }
 
 context(lua: LuaScriptEngine)
-internal fun LuaMutableMapUserdataType() = LuaUserdataType<LuaMutableMap<*, *>> {
-    indexSelf { self, key ->
-        when (key.tojstring()) {
-            "size" -> luaValue(self.size)
-            "is_empty" -> luaValue(self.size == 0)
-            else -> self.get(key)
-        }
-    }
-    newIndexSelf(LuaMutableMap<*, *>::set)
-    functionSelf2("get", LuaMutableMap<*, *>::get)
-    functionSelf2("contains_key") { self, key -> luaValue(self.containsKey(key)) }
-    functionSelf2("remove", LuaMutableMap<*, *>::remove)
-    functionSelf("clear") { self -> self.clear(); LuaValue.NIL }
-    functionSelf("to_table", LuaMutableMap<*, *>::toTable)
-    lengthSelf(LuaMutableMap<*, *>::size)
-}
-
-context(lua: LuaScriptEngine)
-internal fun LuaListUserdataType() = LuaUserdataType<LuaList<*>> {
-    indexSelf { self, key ->
-        when (key.tojstring()) {
-            "size" -> luaValue(self.size)
-            "is_empty" -> luaValue(self.size == 0)
-            else -> self.get(key)
-        }
-    }
-    functionSelf2("get", LuaList<*>::get)
-    functionSelf("to_table", LuaList<*>::toTable)
-    lengthSelf(LuaList<*>::size)
-}
-
-context(lua: LuaScriptEngine)
-internal fun LuaMutableListUserdataType() = LuaUserdataType<LuaMutableList<*>> {
-    indexSelf { self, key ->
-        when (key.tojstring()) {
-            "size" -> luaValue(self.size)
-            "is_empty" -> luaValue(self.size == 0)
-            else -> self.get(key)
-        }
-    }
-    newIndexSelf(LuaMutableList<*>::set)
-    functionSelf2("get", LuaMutableList<*>::get)
-    functionSelf3("set") { self, index, value -> self.set(index, value); LuaValue.NIL }
-    functionSelf2("add") { self, value -> self.add(value); LuaValue.NIL }
-    functionSelf2("remove_at", LuaMutableList<*>::removeAt)
-    functionSelf("clear") { self -> self.clear(); LuaValue.NIL }
-    functionSelf("to_table", LuaMutableList<*>::toTable)
-    lengthSelf(LuaMutableList<*>::size)
-}
-
-context(lua: LuaScriptEngine)
-internal fun LuaQueueUserdataType() = LuaUserdataType<LuaQueue<*>> {
-    indexSelf { self, key ->
-        when (key.tojstring()) {
-            "size" -> luaValue(self.size)
-            "is_empty" -> luaValue(self.size == 0)
-            else -> self.get(key)
-        }
-    }
-    functionSelf("peek", LuaQueue<*>::peek)
-    functionSelf("poll", LuaQueue<*>::poll)
-    functionSelf2("add") { self, value -> self.add(value); LuaValue.NIL }
-    functionSelf("clear") { self -> self.clear(); LuaValue.NIL }
-    functionSelf("to_table", LuaQueue<*>::toTable)
-    lengthSelf(LuaQueue<*>::size)
-}
-
-context(lua: LuaScriptEngine)
-fun <K : Any, V : Any> MutableMap<K, V>.asLuaMutableMap(
+fun <K : Any, V : Any> MutableMap<K, V>.toSharedLuaMutableMap(
     keyToLua: (K) -> LuaValue,
     keyFromLua: (LuaValue) -> K,
     valueToLua: (V) -> LuaValue,
     valueFromLua: (LuaValue) -> V,
     onChanged: () -> Unit = {},
-): LuaUserdata = LuaMutableMap(
+): LuaUserdata = SharedLuaMutableMap(
     this,
     keyToLua,
     keyFromLua,
@@ -260,16 +231,27 @@ fun <K : Any, V : Any> MutableMap<K, V>.asLuaMutableMap(
 ).toLuaValue()
 
 context(lua: LuaScriptEngine)
-fun <T> List<T>.asLuaList(
-    valueToLua: (T) -> LuaValue,
-): LuaUserdata = LuaList(this, valueToLua).toLuaValue()
+fun <K : Any, V : Any> ObservableMap<K, V>.toSharedLuaObservableMap(
+    keyToLua: (K) -> LuaValue,
+    keyFromLua: (LuaValue) -> K,
+    valueToLua: (V) -> LuaValue,
+    valueFromLua: (K, LuaValue) -> V,
+    onChanged: () -> Unit = {},
+): LuaUserdata = SharedLuaObservableMap(
+    this, keyToLua, keyFromLua, valueToLua, valueFromLua, onChanged,
+).toLuaValue()
 
 context(lua: LuaScriptEngine)
-fun <T> MutableList<T>.asLuaMutableList(
+fun <T> List<T>.toSharedLustList(
+    valueToLua: (T) -> LuaValue,
+): LuaUserdata = SharedLustList(this, valueToLua).toLuaValue()
+
+context(lua: LuaScriptEngine)
+fun <T> MutableList<T>.toSharedLuaMutableList(
     valueToLua: (T) -> LuaValue,
     valueFromLua: (LuaValue) -> T,
     onChanged: () -> Unit = {},
-): LuaUserdata = LuaMutableList(
+): LuaUserdata = SharedLuaMutableList(
     this,
     valueToLua,
     valueFromLua,
@@ -277,11 +259,41 @@ fun <T> MutableList<T>.asLuaMutableList(
 ).toLuaValue()
 
 context(lua: LuaScriptEngine)
-fun <T : Any> Queue<T>.asLuaQueue(
+fun <K, T> ObservableIndexedMap<K, T>.toSharedLuaMutableList(
+    keyOf: (T) -> K,
     valueToLua: (T) -> LuaValue,
     valueFromLua: (LuaValue) -> T,
     onChanged: () -> Unit = {},
-): LuaUserdata = LuaQueue(
+): LuaUserdata = SharedLuaMutableList(
+    sizeProvider = { size },
+    getValue = this::valueAt,
+    setValue = { index, value ->
+        val previousKey = keyAt(index)
+        val key = keyOf(value)
+        require(key == previousKey || !containsKey(key)) { "Duplicate list key $key" }
+        if (key == previousKey) put(key, value) else {
+            removeAt(index)
+            insert(index, key, value)
+        }
+    },
+    addValue = { value ->
+        val key = keyOf(value)
+        require(!containsKey(key)) { "Duplicate list key $key" }
+        insert(size, key, value)
+    },
+    removeValue = this::removeAt,
+    clearValues = this::clear,
+    valueToLua = valueToLua,
+    valueFromLua = valueFromLua,
+    onChanged = onChanged,
+).toLuaValue()
+
+context(lua: LuaScriptEngine)
+fun <T : Any> Queue<T>.toSharedLuaQueue(
+    valueToLua: (T) -> LuaValue,
+    valueFromLua: (LuaValue) -> T,
+    onChanged: () -> Unit = {},
+): LuaUserdata = SharedLuaQueue(
     this,
     valueToLua,
     valueFromLua,

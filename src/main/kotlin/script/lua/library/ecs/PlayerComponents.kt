@@ -98,7 +98,7 @@ fun ChatPipelineAvailabilityBinding() = ComponentBinding(
     toLuaValue = { _, _, component ->
         luaTable {
             "enabled"(
-                component.pipelines.asLuaMutableMap(
+                component.pipelines.toSharedLuaMutableMap(
                     keyToLua = { it.engineId.toLuaUserdata() },
                     keyFromLua = { ChatPipelineId(it.checkEngineId()) },
                     valueToLua = { state -> state.luaBool() },

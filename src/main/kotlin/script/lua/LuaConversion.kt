@@ -106,6 +106,7 @@ context(lua: LuaScriptEngine)
 fun Any?.toLuaValue(): LuaValue = when (this) {
     null -> LuaValue.NIL
     is LuaValue -> this
+    is LuaCollectionAccess -> toLuaValue()
 
     is String -> LuaValue.valueOf(this)
     is Int -> LuaValue.valueOf(this)

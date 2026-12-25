@@ -72,10 +72,12 @@ class SignalImpl<T>(private val lock: Any = Any()) : Signal<T> {
 }
 
 class AtomicObservableValue<T>(
-    private var value: T,
+    value: T,
     private val changed: SignalImpl<T> = SignalImpl()
 ) : Signal<T> {
     private val lock = Any()
+    var value = value
+        private set
 
     override fun subscribe(listener: (T) -> Unit): Subscription =
         synchronized(lock) { changed.subscribe(listener) }

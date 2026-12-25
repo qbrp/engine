@@ -14,8 +14,8 @@ import org.lain.engine.script.lua.library.toLuaEntity
 import org.lain.engine.script.lua.library.resolveIdReference
 import org.lain.engine.script.lua.luaTable
 import org.lain.engine.script.lua.luaValue
-import org.lain.engine.script.lua.asLuaList
-import org.lain.engine.script.lua.asLuaMutableMap
+import org.lain.engine.script.lua.toSharedLustList
+import org.lain.engine.script.lua.toSharedLuaMutableMap
 import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
 import org.luaj.vm2.LuaValue.NIL
@@ -36,7 +36,7 @@ fun PlayerInventoryMetaTable() = luaTable {
                 "main_hand_item" -> inventory.mainHandItem?.toLuaEntity() ?: NIL
                 "off_hand_item" -> inventory.offHandItem?.toLuaEntity() ?: NIL
                 "selected_slot" -> luaValue(inventory.selectedSlot)
-                "items" -> inventory.items.toList().asLuaList { it.toLuaEntity() }
+                "items" -> inventory.items.toList().toSharedLustList { it.toLuaEntity() }
                 else -> NIL
             }
         }
@@ -58,7 +58,7 @@ fun EquipmentBinding(cache: Boolean = false) = ComponentBinding(
     toLuaValue = { world, _, component ->
         luaTable {
             "slots"(
-                component.slots.asLuaMutableMap(
+                component.slots.toSharedLuaMutableMap(
                     keyToLua = { it.engineId.toLuaUserdata() },
                     keyFromLua = { it.resolveIdReference().toEquipmentSlotId() },
                     valueToLua = { value ->
