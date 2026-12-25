@@ -145,7 +145,10 @@ class EngineMinecraftClient : ClientModInitializer, ClientPlatform.TickExtension
 
         ClientTickEvents.START_CLIENT_TICK.register { keybindManager.tick(engine) }
 
-        ClientTickEvents.END_CLIENT_TICK.register { _ -> tickClient() }
+        ClientTickEvents.END_CLIENT_TICK.register { _ ->
+            keybindManager.tickUseInput(engine)
+            tickClient()
+        }
 
         ClientChunkEvents.CHUNK_UNLOAD.register { _, chunk ->
             decalSystem.unloadTextures(chunk.pos.engineChunkPos())
@@ -221,6 +224,7 @@ class EngineMinecraftClient : ClientModInitializer, ClientPlatform.TickExtension
     }
 
     fun onDisconnect() {
+        keybindManager.resetUseInput()
         IntegratedEngineMinecraftServer.serverStartFail = null
         engine.stopJoinFlow()
         val gameSession = engine.gameSession ?: return

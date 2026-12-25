@@ -1,16 +1,17 @@
 package org.lain.engine.client.mixin;
 
 import com.daqem.yamlconfig.client.gui.screen.ConfigScreen;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionResult;
 import org.jetbrains.annotations.Nullable;
 import org.lain.engine.client.mc.ClientMixin;
-import org.lain.engine.client.mixin.hud.ChatScreenMixin;
 import org.lain.engine.client.mixin.screen.TitleScreenAccessor;
 import org.lain.engine.client.render.ui.EngineTitleMenu;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,6 +25,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
     @Shadow @Nullable public LocalPlayer player;
+
+    @Shadow @Nullable public MultiPlayerGameMode gameMode;
 
     @Shadow protected abstract boolean startAttack();
 
@@ -40,16 +43,6 @@ public abstract class MinecraftMixin {
     @Shadow
     @org.jspecify.annotations.Nullable
     public ClientLevel level;
-
-    @ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
-    private @Nullable Screen engine$replaceChatScreen(@Nullable Screen screen) {
-        if (screen instanceof ChatScreen chatScreen) {
-            String initial = ((ChatScreenMixin) chatScreen).engine$getInitial();
-            Screen replacement = ClientMixin.INSTANCE.createChatInputScreen(initial);
-            if (replacement != null) return replacement;
-        }
-        return screen;
-    }
 
     @Inject(
             method = "setScreen",
@@ -93,23 +86,38 @@ public abstract class MinecraftMixin {
         }
     }
 
+    @Inject(method = "startUseItem", at = @At("HEAD"))
+    private void engine$beginUseItem(CallbackInfo ci) {
+        ClientMixin.INSTANCE.getKeybindManager().resetUseInput();
+    }
+
+    @ModifyExpressionValue(
+            method = "startUseItem",
+            at = {
+                    @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;interactAt(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/EntityHitResult;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"),
+                    @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;interact(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"),
+                    @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;useItemOn(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"),
+                    @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;useItem(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;")
+            },
+            require = 4
+    )
+    private InteractionResult engine$trackUseItemResult(InteractionResult result) {
+        return ClientMixin.INSTANCE.getKeybindManager().onUseItemResult(result);
+    }
+
+    @Inject(method = "startUseItem", at = @At("TAIL"))
+    private void engine$useItemPassed(CallbackInfo ci) {
+        // Последний выход достигается после обеих рук; успехи и запреты выходят раньше.
+        if (gameMode != null && !gameMode.isDestroying() && player != null && !player.isHandsBusy()) {
+            ClientMixin.INSTANCE.getKeybindManager().onUseItemPassed();
+        }
+    }
+
     @Inject(
             method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V",
             at = @At("HEAD")
     )
     public void engine$disconnect(Screen screen, boolean transferring, CallbackInfo ci) {
         ClientMixin.INSTANCE.onDisconnect();
-    }
-
-    @Inject(
-            method = "runTick",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lcom/mojang/blaze3d/platform/Window;updateDisplay()V",
-                    shift = At.Shift.AFTER
-            )
-    )
-    private void engine$playPendingVoiceBlipSounds(boolean renderLevel, CallbackInfo ci) {
-        ClientMixin.INSTANCE.playPendingVoiceBlipSounds();
     }
 }

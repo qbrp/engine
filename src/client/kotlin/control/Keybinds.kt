@@ -43,16 +43,7 @@ val TOGGLE_CHAT_SPY = KeybindSettings(
     id = KeybindId("toggle-spy"),
     key = GLFW.GLFW_KEY_N,
     onPress = { client ->
-        client.gameSession?.chat?.toggleSpy()
-    }
-)
-
-val TOGGLE_CHAT_ALLHEAR = KeybindSettings(
-    name = "Переключить полную громкость",
-    id = KeybindId("toggle-all-hear"),
-    key = GLFW.GLFW_KEY_J,
-    onPress = { client ->
-        client.gameSession?.chat?.toggleAllhear()
+        client.gameSession?.baseChatField?.toggleSpy()
     }
 )
 
@@ -61,7 +52,7 @@ val TOGGLE_CHAT_TYPING_INDICATOR = KeybindSettings(
     id = KeybindId("toggle-typing-indicator"),
     key = GLFW.GLFW_KEY_K,
     onPress = { client ->
-        client.gameSession?.chat?.toggleTypingIndicator()
+        client.gameSession?.baseChatField?.typingTracker?.let { it.enabled = !it.enabled }
     }
 )
 
@@ -82,15 +73,6 @@ val ATTACK = KeybindSettings(
     isMouse = true,
     onPress = { client -> }
 )
-
-val BASE = KeybindSettings(
-    name = "Взаимодействие",
-    id = KeybindId("base_interaction"),
-    key = GLFW.GLFW_MOUSE_BUTTON_2,
-    isMouse = true,
-    onPress = { client -> }
-)
-
 
 val TAKE_OFF = KeybindSettings(
     name = "Снять",
