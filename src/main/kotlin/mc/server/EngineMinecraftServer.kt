@@ -166,6 +166,7 @@ abstract class EngineMinecraftServer(val dependencies: Dependencies) : ServerPla
     }
 
     open fun disable() = runBlocking {
+        engine.stop()
         LOGGER.info("Сохранение чанков")
         engine.chunkPersistence.close()
         LOGGER.info("Сохранение миров")
@@ -174,7 +175,6 @@ abstract class EngineMinecraftServer(val dependencies: Dependencies) : ServerPla
             database.saveWorldSnapshot(world.createSaveSnapshot(listOf(componentType<Item>())))
         }
         engine.playerPersistence.close()
-        engine.stop()
         MinecraftAccessRegistry.invalidate()
         disconnectDatabase(database)
         Injector.server = null

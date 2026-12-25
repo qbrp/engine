@@ -14,7 +14,7 @@ import org.lain.engine.client.transport.sendC2S
 import org.lain.engine.client.util.withClientContext
 import org.lain.engine.mc.commands.friendlyError
 import org.lain.engine.mc.server.ClientHelloPacket
-import org.lain.engine.mc.server.SERVERBOUND_CLIENT_HELLO_ENDPOINT
+import org.lain.engine.mc.server.CLIENT_HELLO_REQUEST
 import org.lain.engine.player.PlayerLoadSettings
 import org.lain.engine.player.account.AccountResponse
 import org.lain.engine.player.character.BackendCharacterData
@@ -31,14 +31,12 @@ import org.lain.engine.server.EngineServer
 import org.lain.engine.server.ServerId
 import org.lain.engine.server.account.HttpStatusException
 import org.lain.engine.server.account.SessionTicket
-import org.lain.engine.transport.packet.CLIENTBOUND_JOIN_GAME_ENDPOINT
-import org.lain.engine.transport.packet.CLIENTBOUND_SERVER_HELLO_ENDPOINT
 import org.lain.engine.transport.packet.ConfirmationPacket
 import org.lain.engine.transport.packet.DeveloperModeStatus
 import org.lain.engine.transport.packet.JoinGamePacket
 import org.lain.engine.transport.packet.LoginRequestPacket
 import org.lain.engine.transport.packet.SERVERBOUND_JOIN_CONFIRMATION_ENDPOINT
-import org.lain.engine.transport.packet.SERVERBOUND_LOGIN_REQUEST_PACKET
+import org.lain.engine.transport.packet.LOGIN_REQUEST
 import org.lain.engine.util.Injector
 import org.lain.engine.util.file.FileSystem
 import kotlin.time.Duration.Companion.seconds
@@ -55,7 +53,7 @@ class GameSessionJoinFlow(
     private val accountManager = client.accountManager
     private val platform = client.platform
     private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val requests = ClientRequestHandler(transport)
+    private val requests = ClientRequests(transport)
     private val sessionPackets = SessionPacketReceiver(transport)
 
     private var characterSelection: CharacterSelection? = null
@@ -88,8 +86,7 @@ class GameSessionJoinFlow(
     }
 
     private suspend fun setupNetwork() = withClientContext {
-        requests.register(CLIENTBOUND_SERVER_HELLO_ENDPOINT)
-        requests.register(CLIENTBOUND_JOIN_GAME_ENDPOINT)
+        requests.start()
         sessionPackets.runEndpoints()
     }
 
@@ -102,12 +99,10 @@ class GameSessionJoinFlow(
 
     private suspend fun handshake(): ServerData = when (joinType) {
         is JoinType.Multiplayer -> {
-            requests.await(CLIENTBOUND_SERVER_HELLO_ENDPOINT) {
-                transport.sendServerboundPacket(
-                    SERVERBOUND_CLIENT_HELLO_ENDPOINT,
-                    ClientHelloPacket(client.platform.modIds, Constants.ENGINE_MOD_VERSION)
-                )
-            }
+            requests.request(
+                CLIENT_HELLO_REQUEST,
+                ClientHelloPacket(client.platform.modIds, Constants.ENGINE_MOD_VERSION),
+            )
                 .let {
                     val server = it.server
                     ServerData(
@@ -153,16 +148,14 @@ class GameSessionJoinFlow(
     ): JoinGamePacket {
         return when (joinType) {
             is JoinType.Multiplayer -> {
-                requests.await(CLIENTBOUND_JOIN_GAME_ENDPOINT) {
-                    transport.sendServerboundPacket(
-                        SERVERBOUND_LOGIN_REQUEST_PACKET,
-                        LoginRequestPacket(
-                            developerModeStatus = DeveloperModeStatus(client.developerMode, client.acousticDebug),
-                            namespaces = namespaceHashMap,
-                            character = selectedCharacter,
-                        )
-                    )
-                }
+                requests.request(
+                    LOGIN_REQUEST,
+                    LoginRequestPacket(
+                        developerModeStatus = DeveloperModeStatus(client.developerMode, client.acousticDebug),
+                        namespaces = namespaceHashMap,
+                        character = selectedCharacter,
+                    ),
+                )
             }
 
             is JoinType.Singleplayer -> {
@@ -173,11 +166,12 @@ class GameSessionJoinFlow(
                         integratedServer,
                     )
                 }
-                requests.await(CLIENTBOUND_JOIN_GAME_ENDPOINT) {
-                    integratedServer.playerLoader.loadPreparing(
+                withContext(integratedServer.dataPrepareDispatcher) {
+                    val player = integratedServer.playerLoader.loadPreparing(
                         settings = settings,
                         account = PlayerLoadSettings.Account(selectedCharacter),
                     )
+                    integratedServer.handler.createJoinGamePacket(player, settings.notifications)
                 }
             }
         }.also { progress.commit() }
@@ -279,6 +273,7 @@ class GameSessionJoinFlow(
                     },
                     transport,
                     sessionPackets,
+                    requests,
                     client,
                     scripts.luaContext,
                     scripts.build,
@@ -324,8 +319,8 @@ class GameSessionJoinFlow(
         } finally {
             withContext(NonCancellable) {
                 loading.cancelAndJoin()
+                if (state != State.DONE) withClientContext { requests.close() }
             }
-            requests.close()
             if (state != State.DONE) {
                 sessionPackets.close()
                 characterSelection?.cancel()
@@ -365,7 +360,6 @@ class GameSessionJoinFlow(
     fun cancel() {
         job.cancel()
         coroutineScope.cancel()
-        requests.close()
         characterSelection?.cancel()
         closeTransport()
     }
@@ -373,6 +367,7 @@ class GameSessionJoinFlow(
     private fun closeTransport() {
         if (transportClosed) return
         transportClosed = true
+        requests.close()
         sessionPackets.close()
         transport.unregisterAll()
         Injector.unregister<ClientTransport>()

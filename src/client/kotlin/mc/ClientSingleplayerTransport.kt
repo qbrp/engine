@@ -64,6 +64,13 @@ class ServerSingleplayerTransport(
     private val client: EngineClient,
     private val server: EngineServer
 ) : ServerTransportContext {
+    private inner class SingleplayerConnection(val player: EnginePlayer) : ServerConnection {
+        override val playerId: PlayerId get() = player.id
+        override val isOpen: Boolean
+            get() = !server.stopped && connection === this && mainPlayer === player
+    }
+
+    private var connection: SingleplayerConnection? = null
     private val mainPlayer
         get() = client.gameSession?.mainPlayer
 
@@ -77,15 +84,18 @@ class ServerSingleplayerTransport(
     ) {
         CommonSingleplayerEndpointRegistry.serverListeners.register(endpoint) { packet, id ->
             if (server.stopped) return@register
+            val player = mainPlayer ?: return@register
             executeOnThread {
-                val plr = mainPlayer ?: return@executeOnThread
-                val context = ServerPacketContext(plr.id)
-                handler.invoke(packet, context)
+                if (server.stopped || mainPlayer !== player) return@executeOnThread
+                val current = connection?.takeIf { it.player === player }
+                    ?: SingleplayerConnection(player).also { connection = it }
+                handler.invoke(packet, ServerPacketContext(current))
             }
         }
     }
 
     override fun unregisterAll() {
+        connection = null
         CommonSingleplayerEndpointRegistry.serverListeners.clear()
     }
 

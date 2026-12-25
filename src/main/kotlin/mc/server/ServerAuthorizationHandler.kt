@@ -1,12 +1,6 @@
 package org.lain.engine.mc.server
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import net.minecraft.server.level.ServerPlayer
 import org.lain.engine.Constants
 import org.lain.engine.mc.commands.FriendlyException
@@ -23,47 +17,55 @@ import org.lain.engine.player.character.CHARACTER_PROVIDING_PERMISSION
 import org.lain.engine.script.NamespaceHashMapValidationResult
 import org.lain.engine.script.validateNamespaceHashMap
 import org.lain.engine.server.Notification
-import org.lain.engine.server.account.DedicatedEngineAccountService
 import org.lain.engine.transport.network.ConnectionAuthorization
 import org.lain.engine.transport.network.ConnectionSession
 import org.lain.engine.transport.network.ServerConnectionManager
-import org.lain.engine.transport.packet.CLIENTBOUND_SERVER_HELLO_ENDPOINT
 import org.lain.engine.transport.packet.GeneralServerData
-import org.lain.engine.transport.packet.SERVERBOUND_LOGIN_REQUEST_PACKET
+import org.lain.engine.transport.packet.LOGIN_REQUEST
+import org.lain.engine.transport.packet.JoinGamePacket
 import org.lain.engine.transport.packet.ServerHelloPacket
 import org.lain.engine.transport.packet.LoginRequestPacket
+import org.lain.engine.transport.request.RequestRejectedException
 
 class ServerAuthorizationHandler(
     private val connectionManager: ServerConnectionManager,
     private val server: DedicatedEngineMinecraftServer,
-    private val accountService: DedicatedEngineAccountService
 ) {
-    private val supervisorJob = SupervisorJob()
-    private val coroutineScope = CoroutineScope(server.engine.dataPrepareDispatcher + supervisorJob)
-
     fun run() {
-        SERVERBOUND_CLIENT_HELLO_ENDPOINT.registerReceiver { ctx ->
-            val packet = this
-            val playerId = ctx.sender
-            val entity = server.minecraftServer.getPlayer(playerId)
-                ?: error("Игрок ${ctx.sender} не находится на сервере или не найден")
-            onAuth(packet, entity, playerId)
+        server.engine.requests.register(CLIENT_HELLO_REQUEST) { context, packet ->
+            val entity = server.minecraftServer.getPlayer(context.sender)
+                ?: error("Игрок не найден")
+            authRequest { onAuth(packet, entity, context.sender) }
         }
-        SERVERBOUND_LOGIN_REQUEST_PACKET.registerReceiver { ctx ->
-            onVerificationResponse(this, ctx.sender)
+        server.engine.requests.register(LOGIN_REQUEST) { context, packet ->
+            val connection = connectionManager.getSession(context.sender)
+            val authorization = connection.authorization
+                ?: error("Авторизация не начата")
+            check(!authorization.started) { "Авторизация уже выполняется" }
+            authorization.started = true
+            try {
+                authRequest { finishAuthorization(connection, authorization.verificationData, authorization.mods, packet) }
+            } finally {
+                if (connection.authorization === authorization) connection.authorization = null
+            }
         }
     }
 
     fun onDisconnect(connection: ConnectionSession) {
-        connection.cancelAuthorization()
+        connection.authorization = null
+    }
+
+    private suspend fun <T> authRequest(block: suspend () -> T): T = try {
+        block()
+    } catch (e: FriendlyException) {
+        throw RequestRejectedException("AUTHORIZATION_FAILED", e.message.orEmpty())
     }
 
     fun stop() {
-        connectionManager.iterateSessions().forEach { it.cancelAuthorization() }
-        supervisorJob.cancel()
+        connectionManager.iterateSessions().forEach { onDisconnect(it) }
     }
 
-    private fun onAuth(packet: ClientHelloPacket, entity: ServerPlayer, id: PlayerId) {
+    private fun onAuth(packet: ClientHelloPacket, entity: ServerPlayer, id: PlayerId): ServerHelloPacket {
         val connection = connectionManager.getSession(id)
         if (connection.authorization != null) {
             friendlyError("Авторизация игрока уже выполняется")
@@ -100,50 +102,8 @@ class ServerAuthorizationHandler(
             entity.hasPermission(CHARACTER_PROVIDING_PERMISSION),
             engine.namespacedStorage.get().namespaceHashMap,
         )
-        val verificationResponse = CompletableDeferred<LoginRequestPacket>()
-        val job = coroutineScope.launch(start = CoroutineStart.LAZY) {
-            runAuthorization(connection, verificationData, mods.toSet(), verificationResponse)
-        }
-        val authorization = ConnectionAuthorization(verificationResponse, job)
-        connection.authorization = authorization
-        job.invokeOnCompletion {
-            if (connection.authorization === authorization) {
-                connection.authorization = null
-            }
-        }
-        job.start()
-    }
-
-    private fun onVerificationResponse(packet: LoginRequestPacket, playerId: PlayerId) {
-        val connection = connectionManager.getSession(playerId)
-        if (connection.authorization?.complete(packet) != true) {
-            friendlyError("Ответ верификации получен до начала авторизации или повторно")
-        }
-    }
-
-    private suspend fun runAuthorization(
-        connection: ConnectionSession,
-        verificationData: GeneralServerData,
-        mods: Set<String>,
-        verificationResponse: Deferred<LoginRequestPacket>,
-    ) {
-        try {
-            CLIENTBOUND_SERVER_HELLO_ENDPOINT.sendS2C(
-                ServerHelloPacket(verificationData),
-                connection.playerId,
-            )
-            finishAuthorization(connection, verificationData, mods, verificationResponse.await())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            val currentSession = connectionManager.getSessionOrNull(connection.playerId)
-            if (currentSession === connection) {
-                connectionManager.disconnect(connection, e)
-                if (e !is FriendlyException) {
-                    e.printStackTrace()
-                }
-            }
-        }
+        connection.authorization = ConnectionAuthorization(verificationData, mods.toSet())
+        return ServerHelloPacket(verificationData)
     }
 
     private suspend fun finishAuthorization(
@@ -151,7 +111,7 @@ class ServerAuthorizationHandler(
         verificationData: GeneralServerData,
         mods: Set<String>,
         response: LoginRequestPacket,
-    ) {
+    ): JoinGamePacket {
         val engine = server.engine
         requireCurrentSession(connection)
         val entity = server.minecraftServer.getPlayer(connection.playerId)
@@ -182,24 +142,21 @@ class ServerAuthorizationHandler(
             verificationData.canProvideCharacters
         )
 
-        engine.playerLoader.loadPreparing(
+        val player = engine.playerLoader.loadPreparing(
             settings = settings,
             account = PlayerLoadSettings.Account(response.character),
             beforeCommit = { requireCurrentSession(connection) },
-            onCreated = { connection.player = it }
+            onCreated = { connection.player = it },
         )
+        requireCurrentSession(connection)
+        return engine.handler.createJoinGamePacket(player, notifications)
     }
 
     private fun requireCurrentSession(connection: ConnectionSession) {
         val currentSession = connectionManager.getSessionOrNull(connection.playerId)
-        if (currentSession !== connection) {
+        if (!connection.isOpen || currentSession !== connection) {
             throw CancellationException("Сессия игрока изменилась во время авторизации")
         }
-    }
-
-    private fun ConnectionSession.cancelAuthorization() {
-        authorization?.cancel()
-        authorization = null
     }
 
     internal fun notifyOperators(id: String, username: Username) {

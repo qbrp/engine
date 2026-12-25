@@ -106,6 +106,7 @@ class ServerHandler(
     }
 
     fun closeConnection(playerId: PlayerId) {
+        engineServer.requests.disconnect(playerId)
         connections.remove(playerId)
     }
 
@@ -451,10 +452,7 @@ class ServerHandler(
         it.require<PlayerReplicationState>().sentChunks -= chunkPos
     }
 
-    fun onPlayerInstantiation(
-        player: EnginePlayer,
-        notifications: List<Notification> = listOf(),
-    ) =
+    fun onPlayerInstantiation(player: EnginePlayer) =
         with(player.world) {
             val packet = OnlinePlayerAdd(GeneralPlayerData.of(player))
 
@@ -464,15 +462,14 @@ class ServerHandler(
             }
 
             player.entity.assertExists()
-
-            val joinGamePacket = JoinGamePacket(
-                ServerPlayerData.of(player),
-                ClientboundWorldData.of(this),
-                ClientboundSetupData.create(engineServer, player),
-                notifications,
-            )
-            CLIENTBOUND_JOIN_GAME_ENDPOINT.sendS2C(joinGamePacket, player.id)
         }
+
+    fun createJoinGamePacket(player: EnginePlayer, notifications: List<Notification>) = JoinGamePacket(
+        ServerPlayerData.of(player),
+        ClientboundWorldData.of(player.world),
+        ClientboundSetupData.create(engineServer, player),
+        notifications,
+    )
 
     fun onPlayerInstantiationConfirm(playerId: PlayerId) = updatePlayer(playerId) {
         connections[playerId]!!.onAuthorized(this@ServerHandler, this)

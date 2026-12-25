@@ -28,7 +28,6 @@ class DedicatedEngineMinecraftServer(
     val serverAuthorizationHandler = ServerAuthorizationHandler(
         connectionManager,
         this,
-        accountService
     )
 
     override val backend: EngineBackend

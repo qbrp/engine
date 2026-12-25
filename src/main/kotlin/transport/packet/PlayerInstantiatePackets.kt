@@ -1,6 +1,5 @@
 package org.lain.engine.transport.packet
 
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import org.lain.engine.data.PersistentId
 import org.lain.engine.data.persistentId
@@ -15,6 +14,7 @@ import org.lain.engine.server.replication.collectReplicationEntities
 import org.lain.engine.server.replication.fullReplicationUpdate
 import org.lain.engine.transport.Endpoint
 import org.lain.engine.transport.Packet
+import org.lain.engine.transport.request.RequestType
 import org.lain.engine.world.World
 import org.lain.engine.world.WorldId
 
@@ -114,9 +114,6 @@ data class JoinGamePacket(
     override val requireAuthorized: Boolean = false
 }
 
-@OptIn(ExperimentalSerializationApi::class)
-val CLIENTBOUND_JOIN_GAME_ENDPOINT = Endpoint<JoinGamePacket>()
-
 @Serializable
 object ConfirmationPacket : Packet
 
@@ -163,7 +160,12 @@ data class LoginRequestPacket(
     override val requireAuthorized: Boolean = false
 }
 
-val SERVERBOUND_LOGIN_REQUEST_PACKET = Endpoint<LoginRequestPacket>()
+val LOGIN_REQUEST = RequestType(
+    "engine:login_v1",
+    LoginRequestPacket.serializer(),
+    JoinGamePacket.serializer(),
+    requireAuthorized = false,
+)
 
 @Serializable
 data class GeneralServerData(
@@ -177,5 +179,3 @@ data class GeneralServerData(
 data class ServerHelloPacket(val server: GeneralServerData) : Packet {
     override val requireAuthorized: Boolean = false
 }
-
-val CLIENTBOUND_SERVER_HELLO_ENDPOINT = Endpoint<ServerHelloPacket>()

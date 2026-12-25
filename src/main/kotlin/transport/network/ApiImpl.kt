@@ -50,6 +50,7 @@ class ServerNetworkTransport(
     }
 
     override fun unregisterAll() {
+        connectionManager.iterateSessions().forEach { it.isOpen = false }
         endpoints.forEach { (_, endpoint) ->
             unregisterServerReceiverInternal(endpoint)
         }
@@ -65,7 +66,7 @@ class ServerNetworkTransport(
                 val connection = connectionManager.getSessionOrNull(minecraftConnection)
                     ?: return@execute
                 try {
-                    packet.handler(ServerPacketContext(connection.playerId))
+                    if (connection.isOpen) packet.handler(ServerPacketContext(connection))
                 } catch (e: Exception) {
                     // немедленно кикаем игрока
                     connectionManager.disconnect(connection, e)

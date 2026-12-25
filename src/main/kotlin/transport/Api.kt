@@ -133,7 +133,15 @@ interface Packet {
 
 interface PacketContext
 
-data class ServerPacketContext(val sender: PlayerId) : PacketContext
+/** Один объект на весь срок подключения, включая пакеты до авторизации. */
+interface ServerConnection {
+    val playerId: PlayerId
+    val isOpen: Boolean
+}
+
+data class ServerPacketContext(val connection: ServerConnection) : PacketContext {
+    val sender: PlayerId get() = connection.playerId
+}
 
 //// Registration
 

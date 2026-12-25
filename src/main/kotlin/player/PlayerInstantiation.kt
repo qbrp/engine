@@ -248,7 +248,7 @@ class PlayerLoader(
                     }
                 }
                 transaction.commit()
-                server.instantiatePlayer(player, settings.notifications)
+                server.instantiatePlayer(player)
 
                 onCreated(prepared.player)
 

@@ -1,6 +1,11 @@
 package org.lain.engine.server
 
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import org.lain.engine.transport.request.CLIENTBOUND_REQUEST_RESPONSE_ENDPOINT
+import org.lain.engine.transport.request.SERVERBOUND_REQUEST_ENDPOINT
+import org.lain.engine.transport.request.SERVERBOUND_CANCEL_REQUEST_ENDPOINT
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.lain.engine.EngineSimulation
 import org.lain.engine.chat.acoustic.AcousticSimulator
@@ -47,6 +52,12 @@ class EngineServer(
     val handler = ServerHandler(this)
     val dataPrepareDispatcher = this.asCoroutineDispatcher()
 
+    val requests = ServerRequests(
+        dataPrepareDispatcher,
+        playerStorage,
+        { context, packet -> CLIENTBOUND_REQUEST_RESPONSE_ENDPOINT.sendS2C(packet, context.sender) },
+    )
+
     @Volatile
     var globals: ServerGlobals = ServerGlobals(id, savePath = savePath)
         private set
@@ -73,11 +84,20 @@ class EngineServer(
 
     fun run() {
         handler.run()
+        SERVERBOUND_REQUEST_ENDPOINT.registerReceiver { context ->
+            if (!stopped) execute { requests.onRequest(context, this) }
+        }
+        SERVERBOUND_CANCEL_REQUEST_ENDPOINT.registerReceiver { context ->
+            if (!stopped) execute { requests.onCancel(context, this) }
+        }
     }
 
     fun stop() {
+        assert(isOnThread())
+        if (stopped) return
         stopped = true
         handler.invalidate()
+        requests.close()
     }
 
     fun recompileBuild(player: EnginePlayer?) {
@@ -156,10 +176,7 @@ class EngineServer(
         simulation.useAdventureMode = globals.useAdventureMode
     }
 
-    fun instantiatePlayer(
-        player: EnginePlayer,
-        notifications: List<Notification> = listOf(),
-    ) =
+    fun instantiatePlayer(player: EnginePlayer) =
         with(player.world) {
             simulation.instantiatePlayer(player)
 
@@ -167,7 +184,7 @@ class EngineServer(
                 player.stopSpectating()
             }
 
-            handler.onPlayerInstantiation(player, notifications)
+            handler.onPlayerInstantiation(player)
         }
 
     override fun execute(r: Runnable) {
