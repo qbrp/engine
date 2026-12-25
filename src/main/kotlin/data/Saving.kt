@@ -166,8 +166,6 @@ suspend fun Database.saveWorldSnapshot(snapshot: WorldSaveSnapshot) {
 //TODO: сделать разделение для разных миров
 context(world: World)
 fun tickSaveSystem(server: EngineMinecraftServer) {
-    val snapshot = world.createSaveSnapshot()
-
     var destroyed = 0
     world.iterate<SaveTag> { entity, _ -> entity.removeComponent<SaveTag>() }
 
@@ -176,9 +174,10 @@ fun tickSaveSystem(server: EngineMinecraftServer) {
         unloading += entity to handle
     }
 
-    StorageCoroutineScope.launch {
-        server.database.saveWorldSnapshot(snapshot)
-        if (!snapshot.isEmpty()) {
+    if (unloading.isNotEmpty()) {
+        val snapshot = world.createSaveSnapshot()
+        StorageCoroutineScope.launch {
+            server.database.saveWorldSnapshot(snapshot)
             server.engine.execute {
                 unloading.forEach { (entity, handle) ->
                     entity.destroy()
