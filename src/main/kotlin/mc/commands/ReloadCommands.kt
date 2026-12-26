@@ -62,9 +62,13 @@ fun ServerCommandDispatcher.registerEngineReloadCommands(dedicated: Boolean) {
                         ctx.sendFeedback("Контент скомпилирован", true)
                     }
             )
-            .thenScript { ctx ->
-                ctx.sendFeedback("Используйте /re compile для применения изменений", false)
-            }
+            .then(
+                literal("script")
+                    .thenScript { ctx ->
+                        ctx.sendFeedback("Используйте /re compile для применения изменений", false)
+                    }
+            )
+
     )
 }
 
