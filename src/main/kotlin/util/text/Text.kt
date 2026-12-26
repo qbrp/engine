@@ -68,11 +68,43 @@ fun TextNode.visitTextStyled(
     }
 }
 
-fun TextNode.asString(): String {
+fun TextNode.string(): String {
     val builder = StringBuilder()
     visitText {
         builder.append(it)
         true
     }
     return builder.toString()
+}
+
+
+fun TextNode.spanned(): EditableSpannedText {
+    val builder = EditableSpannedText()
+    val spans = mutableListOf<Triple<TextSpan, Int, Int>>()
+    var i = 0
+    visitTextStyled { text, style ->
+        val len = text.length
+        builder.append(text)
+
+        fun setSpan(span: TextSpan) {
+            spans += Triple(span, i, i + len)
+        }
+
+        if (style.color != null) {
+            setSpan(TextSpan.Colored(style.color))
+        }
+        if (style.italic == true) setSpan(TextSpan.Italic())
+        if (style.bold == true) setSpan(TextSpan.Bold())
+        if (style.obfuscated == true) setSpan(TextSpan.Obfuscated())
+        if (style.strikethrough == true) setSpan(TextSpan.Strikethrough())
+        if (style.underlined == true) setSpan(TextSpan.Underlined())
+        style.clickEvent?.let { setSpan(TextSpan.Clickable(it)) }
+        style.hoverEvent?.let { setSpan(TextSpan.Hoverable(it)) }
+        style.insertion?.let { setSpan(TextSpan.Insertion(it)) }
+
+        i += len
+        true
+    }
+    spans.forEach { (span, start, end) -> builder.setSpan(span, start, end) }
+    return builder
 }

@@ -1,17 +1,19 @@
 package org.lain.engine.mc
 
 import net.kyori.adventure.platform.fabric.impl.NonWrappingComponentSerializer
-import net.kyori.adventure.text.TextComponent
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentContents
+import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
 import net.minecraft.network.chat.TextColor
 import net.minecraft.network.chat.contents.PlainTextContents
 import net.minecraft.util.FormattedCharSequence
 import org.lain.engine.mixin.StyleAccessor
+import org.lain.engine.util.Color
 import org.lain.engine.util.text.*
 import org.lain.engine.util.text.TextNode
+import java.util.Optional
 import net.minecraft.network.chat.ClickEvent as MinecraftClickEvent
 import net.minecraft.network.chat.HoverEvent as MinecraftHoverEvent
 
@@ -77,3 +79,50 @@ class TextNodeWrapper(val node: TextNode) : Text {
 }
 
 fun TextNode.minecraft() = TextNodeWrapper(this)
+
+fun Component.toTextNode(): TextNode {
+    if (this is TextNodeWrapper) return node
+
+    // Обход раскрывает переводы и вычисляет наследуемые стили до преобразования в плоские фрагменты.
+    val children = buildList<TextNode> {
+        visit(FormattedText.StyledContentConsumer<Unit> { style, text ->
+            if (text.isNotEmpty()) {
+                val node = Literal(text)
+                val textStyle = style.toTextStyle()
+                add(if (textStyle == TextStyle.EMPTY) node else Fragment(textStyle, children = listOf(node)))
+            }
+            Optional.empty()
+        }, Style.EMPTY)
+    }
+    return when (children.size) {
+        0 -> Literal("")
+        1 -> children.single()
+        else -> Fragment(children = children)
+    }
+}
+
+private fun Style.toTextStyle(): TextStyle {
+    if (isEmpty) return TextStyle.EMPTY
+
+    return TextStyle(
+        color = color?.let { Color(it.value, false) },
+        bold = isBold,
+        italic = isItalic,
+        underlined = isUnderlined,
+        strikethrough = isStrikethrough,
+        obfuscated = isObfuscated,
+        clickEvent = clickEvent?.let { event ->
+            when (event.action) {
+                MinecraftClickEvent.Action.OPEN_URL -> ClickEvent.OpenUrl(event.value)
+                MinecraftClickEvent.Action.RUN_COMMAND -> ClickEvent.RunCommand(event.value)
+                MinecraftClickEvent.Action.SUGGEST_COMMAND -> ClickEvent.SuggestCommand(event.value)
+                MinecraftClickEvent.Action.COPY_TO_CLIPBOARD -> ClickEvent.Copy(event.value)
+                else -> null
+            }
+        },
+        hoverEvent = hoverEvent?.getValue(MinecraftHoverEvent.Action.SHOW_TEXT)?.let {
+            HoverEvent.ShowText(it.string)
+        },
+        insertion = insertion,
+    )
+}

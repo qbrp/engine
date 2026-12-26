@@ -10,7 +10,8 @@ import org.lain.engine.util.text.Dynamic
 import org.lain.engine.util.text.Fragment
 import org.lain.engine.util.text.Literal
 import org.lain.engine.util.text.TextNode
-import org.lain.engine.util.text.asString
+import org.lain.engine.util.text.spanned
+import org.lain.engine.util.text.string
 import org.lain.engine.util.text.split
 import org.lain.engine.util.text.walk
 import org.lain.engine.util.text.withStyle
@@ -34,7 +35,10 @@ fun TextNodeUserdataType() = LuaUserdataType<TextNode> {
         self.split(delimiter.checkjstring()).toLuaTable { it.toLuaUserdata() }
     }
     functionSelf("string") { self ->
-        self.asString().luaStr()
+        self.string().luaStr()
+    }
+    functionSelf("spanned") { self ->
+        self.spanned().toLuaUserdata()
     }
     functionSelf2("with_style") { self, styleL ->
         self.withStyle(styleL.toTextStyle()).toLuaUserdata()
