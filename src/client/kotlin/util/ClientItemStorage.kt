@@ -7,5 +7,5 @@ import org.lain.engine.data.PersistentId
 import org.lain.engine.util.Storage
 
 fun EngineItemReferenceComponent.getClientItem(gameSession: GameSession): EngineItem? {
-    return gameSession.itemStorage.get(uuid)
+    return gameSession.world.itemStorage.get(uuid)
 }

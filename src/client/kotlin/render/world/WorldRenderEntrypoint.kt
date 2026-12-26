@@ -134,7 +134,6 @@ fun registerWorldRenderEvents(
                     }
                     renderBlockHints(
                         camera,
-                        gameSession.hintState,
                         gameSession.inspection,
                         gameSession.inspectionMode,
                         300,

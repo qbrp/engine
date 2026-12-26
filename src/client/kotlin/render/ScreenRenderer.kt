@@ -36,12 +36,14 @@ class ScreenRenderer(private val client: EngineClient) {
     val movementStatus = MovementStatusRenderState()
     var chatOpen = false
     var blockHintInspectionRenderState: BlockHintInspectionRenderState? = null
-    var zoom: Float = 1f
-        private set
+
     var projectionMatrix: Matrix4f = Matrix4f()
         internal set
     var viewMatrix: Matrix4f = Matrix4f()
         internal set
+
+    var zoom: Float = 1f
+        private set
     private var photoModeCaption = PhotoModeCaption(Component.empty(), 0f)
 
     fun emitPhotoModeOnCaption(value: Boolean) {

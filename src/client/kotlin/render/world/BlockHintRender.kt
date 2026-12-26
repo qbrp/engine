@@ -21,7 +21,6 @@ data class BlockHintInspectionRenderState(var opacity: Float = 0f)
 context(ctx: ImmediateWorldRenderContext)
 fun renderBlockHints(
     camera: Camera,
-    hintState: ClientHintState,
     inspectionMode: InspectionMode,
     inspection: Boolean,
     inspectionTextWidth: Int,
