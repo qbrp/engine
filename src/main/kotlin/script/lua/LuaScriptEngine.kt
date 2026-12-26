@@ -18,6 +18,8 @@ import org.lain.engine.script.lua.library.text.LiteralUserdataType
 import org.lain.engine.script.lua.library.text.TextLibrary
 import org.lain.engine.script.lua.library.text.TextNodeUserdataType
 import org.lain.engine.script.lua.library.text.TextStyleUserdataType
+import org.lain.engine.script.lua.library.text.SpannedTextUserdataType
+import org.lain.engine.script.lua.library.text.SpannableTextUserdataType
 import org.lain.engine.util.file.FileSystem
 import org.lain.engine.world.World
 import org.luaj.vm2.*
@@ -97,6 +99,8 @@ open class LuaScriptEngine(
     val fragmentUserdataType = FragmentUserdataType()
     val dynamicUserdataType = DynamicUserdataType()
     val textStyleUserdataType = TextStyleUserdataType()
+    val spannedTextUserdataType = SpannedTextUserdataType()
+    val spannableTextUserdataType = SpannableTextUserdataType()
     val clickEventUserdataType = ClickEventUserdataType()
     val hoverEventUserdataType = HoverEventUserdataType()
 

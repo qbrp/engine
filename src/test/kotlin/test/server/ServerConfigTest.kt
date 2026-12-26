@@ -17,8 +17,8 @@ class ServerConfigTest {
     fun defaultConfigPreservesAcousticSimulationSettings() {
         val config = loadConfig("/defaults/server-config.yml")
 
-        assertEquals(24, config.chatLegacy.acoustic.simulation.range)
-        assertEquals(0.7f, config.chatLegacy.acoustic.passability.tags.getValue("minecraft:doors"))
+        assertEquals(24, config.acoustic.simulation.range)
+        assertEquals(0.7f, config.acoustic.passability.tags.getValue("minecraft:doors"))
         assertFalse(config.player.damage)
     }
 
@@ -27,8 +27,8 @@ class ServerConfigTest {
         val config = loadConfig("/config/legacy-service-chat.yml")
 
         assertEquals(ServerId("legacy"), config.server)
-        assertEquals(16, config.chatLegacy.acoustic.simulation.range)
-        assertEquals(0.02f, config.chatLegacy.acoustic.passability.solid)
+        assertEquals(16, config.acoustic.simulation.range)
+        assertEquals(0.02f, config.acoustic.passability.solid)
         assertEquals(120, config.itemAutosavePeriod)
         assertFalse(config.player.damage)
     }

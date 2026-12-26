@@ -100,7 +100,6 @@ class SharedLustList<T>(
     }
 
     override fun toTable(): LuaTable = values.toLuaTable(valueToLua)
-
 }
 
 class SharedLuaMutableList<T> internal constructor(

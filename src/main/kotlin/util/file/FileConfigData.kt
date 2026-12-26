@@ -9,8 +9,8 @@ data class ServerConfig(
     val server: ServerId,
     @SerialName("require_identical_namespaces") val requireIdenticalNamespaces: Boolean = true,
     @SerialName("write_compilation_manifest") val writeCompilationManifest: Boolean = true,
-    @SerialName("chat") val chatLegacy: LegacyChatConfig,
-    val acoustic: RealisticAcousticConfig = chatLegacy.acoustic,
+    @SerialName("chat") val chatLegacy: LegacyChatConfig? = null,
+    val acoustic: RealisticAcousticConfig = chatLegacy?.acoustic!!,
     val player: PlayerConfig,
     @SerialName("item_autosave_period") val itemAutosavePeriod: Int, // в секундах
 )

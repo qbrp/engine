@@ -17,6 +17,8 @@ import org.luaj.vm2.LuaNumber
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
 import org.lain.engine.util.Color
+import org.lain.engine.util.text.SpannedText
+import org.lain.engine.util.text.TextSpan
 import java.time.Instant
 
 // Типы данных
@@ -124,6 +126,8 @@ fun Any?.toLuaValue(): LuaValue = when (this) {
     is TextStyle -> toLuaUserdata()
     is ClickEvent -> toLuaUserdata()
     is HoverEvent -> toLuaUserdata()
+    is SpannedText -> toLuaUserdata()
+    is TextSpan -> toLuaUserdata()
 
     else -> LuaValue.userdataOf(this)
 }

@@ -7,7 +7,8 @@ sealed interface ListChange<out T> {
     data object Clear : ListChange<Nothing>
 }
 
-class ObservableList<T>(items: Iterable<T> = emptyList()): Collection<T>, Signal<ListChange<T>> {
+//TODO: спросить у нейронки всё ли нормально с локами
+class ObservableList<T>(items: Iterable<T> = emptyList()): MutableList<T>, Signal<ListChange<T>> {
     constructor(vararg items: T): this(items.toList())
 
     private val lock = Any()
@@ -17,17 +18,21 @@ class ObservableList<T>(items: Iterable<T> = emptyList()): Collection<T>, Signal
     override val size: Int get() = synchronized(lock) { items.size }
     override fun isEmpty(): Boolean = size == 0
 
-    operator fun get(index: Int): T = synchronized(lock) { items[index] }
+    override operator fun get(index: Int): T = synchronized(lock) { items[index] }
     override fun contains(element: T): Boolean = synchronized(lock) { items.contains(element) }
-    override fun iterator(): Iterator<T> = synchronized(lock) { toList().iterator() }
+
+    override fun iterator(): MutableIterator<T> = synchronized(lock) { items.iterator() }
+    override fun listIterator(): MutableListIterator<T> = synchronized(lock) { items.listIterator() }
+    override fun listIterator(index: Int): MutableListIterator<T> = synchronized(lock) { items.listIterator(index) }
 
     override fun containsAll(elements: Collection<T>): Boolean {
         val copy = elements.toList()
         return synchronized(lock) { items.containsAll(copy) }
     }
-    fun indexOf(element: T): Int = synchronized(lock) { items.indexOf(element) }
-    fun lastIndexOf(element: T): Int = synchronized(lock) { items.lastIndexOf(element) }
-    fun subList(fromIndex: Int, toIndex: Int): List<T> = toList().subList(fromIndex, toIndex)
+
+    override fun indexOf(element: T): Int = synchronized(lock) { items.indexOf(element) }
+    override fun lastIndexOf(element: T): Int = synchronized(lock) { items.lastIndexOf(element) }
+    override fun subList(fromIndex: Int, toIndex: Int): MutableList<T> = synchronized(lock) { items.subList(fromIndex, toIndex) }
 
     fun toList(): List<T> = synchronized(lock) { items.toList() }
 
@@ -45,16 +50,16 @@ class ObservableList<T>(items: Iterable<T> = emptyList()): Collection<T>, Signal
         remove(item)
     }
 
-    fun add(item: T): Boolean = synchronized(lock) {
+    override fun add(element: T): Boolean = synchronized(lock) {
         val index = items.size
-        items.add(item)
-        changed.notifyObservers(ListChange.Insert(index, item))
+        items.add(element)
+        changed.notifyObservers(ListChange.Insert(index, element))
         true
     }
 
-    fun add(index: Int, item: T) = synchronized(lock) {
-        items.add(index, item)
-        changed.notifyObservers(ListChange.Insert(index, item))
+    override fun add(index: Int, element: T) = synchronized(lock) {
+        items.add(index, element)
+        changed.notifyObservers(ListChange.Insert(index, element))
     }
 
     fun addAll(elements: Iterable<T>): Boolean {
@@ -67,28 +72,44 @@ class ObservableList<T>(items: Iterable<T> = emptyList()): Collection<T>, Signal
         return synchronized(lock) { insertAll(index, copy) }
     }
 
-    operator fun set(index: Int, item: T): T = synchronized(lock) {
-        val old = items.set(index, item)
-        changed.notifyObservers(ListChange.Replace(index, old, item))
+    override operator fun set(index: Int, element: T): T = synchronized(lock) {
+        val old = items.set(index, element)
+        changed.notifyObservers(ListChange.Replace(index, old, element))
         old
     }
 
-    fun removeAt(index: Int): T = synchronized(lock) {
+    override fun removeAt(index: Int): T = synchronized(lock) {
         val old = items.removeAt(index)
         changed.notifyObservers(ListChange.Remove(index, old))
         old
     }
 
-    fun remove(item: T): Boolean = synchronized(lock) {
-        val index = items.indexOf(item)
+    override fun remove(element: T): Boolean = synchronized(lock) {
+        val index = items.indexOf(element)
         if (index < 0) return@synchronized false
         removeAt(index)
         true
     }
 
+    override fun addAll(elements: Collection<T>): Boolean {
+        TODO("Not yet implemented")
+    }
+
+    override fun addAll(index: Int, elements: Collection<T>): Boolean {
+        TODO("Not yet implemented")
+    }
+
+    override fun removeAll(elements: Collection<T>): Boolean {
+        TODO("Not yet implemented")
+    }
+
+    override fun retainAll(elements: Collection<T>): Boolean {
+        TODO("Not yet implemented")
+    }
+
     fun removeFirst() = synchronized(lock) { items.removeFirst() }
 
-    fun clear() = synchronized(lock) {
+    override fun clear() = synchronized(lock) {
         if (items.isNotEmpty()) {
             items.clear()
             changed.notifyObservers(ListChange.Clear)

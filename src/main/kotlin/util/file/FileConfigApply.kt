@@ -29,9 +29,8 @@ fun loadOrCreateServerConfig(file: File = FileSystem.serverConfig): ServerConfig
 
 fun EngineMinecraftServer.applyConfig(config: ServerConfig) {
     val engine = this.engine
-    val chat = config.chatLegacy
 
-    val blockAcousticConfig = chat.acoustic.passability
+    val blockAcousticConfig = config.acoustic.passability
     val blocks = blockAcousticConfig.blocks.map { (id, value) -> parseId(id) to value }.toMap()
     val tags = blockAcousticConfig.tags.map { (id, value) -> blockTag(id) to value }.toMap()
 
@@ -55,7 +54,7 @@ fun EngineMinecraftServer.applyConfig(config: ServerConfig) {
             tags
         )
     )
-    val simulationConfig = chat.acoustic.simulation
+    val simulationConfig = config.acoustic.simulation
     acousticSimulator.range.set(simulationConfig.range)
     acousticSimulator.performanceDebug.set(simulationConfig.performanceDebug)
     acousticSimulator.rebuildDebug = simulationConfig.rebuildDebug

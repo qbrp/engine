@@ -9,12 +9,12 @@ import org.lain.engine.util.text.parseTextNode
 
 context(lua: LuaScriptEngine)
 fun TextLibrary() = luaTable {
-    "text_node"(lua.textNodeUserdataType.metaTable)
+    spanFactories()
     "click_event"(ClickEventLibrary())
     "hover_event"(HoverEventLibrary())
 
     function1("literal") { text ->
-        Literal(text.checkjstring()).toLuaUserdata()
+        Literal(text.nullable()?.checkjstring() ?: "").toLuaUserdata()
     }
 
     function1("mini_message") { text ->

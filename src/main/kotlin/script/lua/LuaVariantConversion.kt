@@ -5,6 +5,8 @@ import org.lain.engine.util.math.EVec3
 import org.lain.engine.util.math.ImmutableEVec3
 import org.lain.engine.util.math.ImmutableVec2
 import org.lain.engine.util.math.Vec2
+import org.lain.engine.util.text.EditableSpannedText
+import org.lain.engine.util.text.SpannableText
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaUserdata
 import org.luaj.vm2.LuaValue
@@ -64,6 +66,7 @@ fun LuaValue.toVariant(): Variant = when(type()) {
     LuaValue.TUSERDATA -> when (val userdata = checkuserdata()) {
         is Vec2 -> ImmutableVec2(userdata).encodeToTaggedVariant()
         is EVec3 -> ImmutableEVec3(userdata).encodeToTaggedVariant()
+        is EditableSpannedText -> userdata.immutable().encodeToTaggedVariant()
         else -> userdata.encodeToVariant(userdata::class as KClass<Any>)
     }
     else -> error("Unsupported Lua type: ${typename()}")
