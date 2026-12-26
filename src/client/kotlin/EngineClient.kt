@@ -86,7 +86,6 @@ class EngineClient(
 
     fun onOptionsUpdate() {
         lookTextureManager.onOptions(options)
-        gameSession?.chat?.updateOptions()
     }
 
     var joinFlow: GameSessionJoinFlow? = null
@@ -169,7 +168,7 @@ class EngineClient(
         val gameSession = gameSession ?: error("Game session is not active")
         val serverId = gameSession.server
         imGuiManager.closeAll()
-        runBlocking { gameSession.serverPlayState.save(serverId, gameSession.chat) }
+        runBlocking { gameSession.serverPlayState.save(serverId, gameSession.baseChatField.history.entries) }
         gameSession.destroy()
         lookTextureManager.cancelDownloadTasks()
         this.gameSession = null

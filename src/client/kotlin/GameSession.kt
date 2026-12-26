@@ -5,7 +5,8 @@ import org.lain.engine.EngineSimulation
 import org.lain.engine.client.account.CharacterChange
 import org.lain.engine.client.account.CharacterSelection
 import org.lain.engine.client.chat.ChatBubbleList
-import org.lain.engine.client.chat.ClientChat
+import org.lain.engine.client.chat.ChatField
+import org.lain.engine.client.chat.TypingPlayers
 import org.lain.engine.client.control.*
 import org.lain.engine.client.handler.*
 import org.lain.engine.client.handler.ClientHandler.Companion.LOGGER
@@ -15,28 +16,22 @@ import org.lain.engine.client.render.player.clearPlayerRenderState
 import org.lain.engine.client.render.player.extractPlayerRenderState
 import org.lain.engine.client.render.player.snapshotCharacterRenderState
 import org.lain.engine.client.render.scene.RenderScene
+import org.lain.engine.client.render.ui.modern.ModernUiAccess
 import org.lain.engine.client.render.ui.TransformationEdit
+import org.lain.engine.client.render.ui.hud.GameSessionHud
 import org.lain.engine.client.render.ui.hud.SpatialCaptions
 import org.lain.engine.client.render.world.extractEntityGizmos
-import org.lain.engine.client.script.ClientLuaScriptEngine
-import org.lain.engine.client.script.ClientCallbacks
-import org.lain.engine.client.script.ClientScriptContext
-import org.lain.engine.client.script.EntityInspection
-import org.lain.engine.client.script.tickEntityRpcQueueSystem
+import org.lain.engine.client.script.*
 import org.lain.engine.client.transport.ClientTransport
-import org.lain.engine.client.util.ClientHintState
-import org.lain.engine.client.util.handleHintEvents
 import org.lain.engine.client.util.processWorldSounds
 import org.lain.engine.data.PersistentId
-import org.lain.engine.item.ItemStorage
 import org.lain.engine.player.*
 import org.lain.engine.player.character.AppliedCharacter
 import org.lain.engine.player.character.CharacterApplyEvent
 import org.lain.engine.player.character.SelectedLook
-import org.lain.engine.player.exists
 import org.lain.engine.player.interaction.PlayerInput
-import org.lain.engine.script.InventoryTab
 import org.lain.engine.script.CompiledNamespaces
+import org.lain.engine.script.InventoryTab
 import org.lain.engine.script.ThreadSafeCompiledContents
 import org.lain.engine.script.compilation.Build
 import org.lain.engine.script.compilation.BuildCompilationSettings
@@ -46,6 +41,7 @@ import org.lain.engine.server.ServerId
 import org.lain.engine.transport.packet.*
 import org.lain.engine.util.EngineLogger
 import org.lain.engine.util.Log
+import org.lain.engine.util.ObservableList
 import org.lain.engine.util.WARNING_COLOR
 import org.lain.engine.world.*
 
@@ -58,20 +54,21 @@ class GameSession(
     var character: LocalCharacter?,
     transport: ClientTransport,
     private val sessionPackets: SessionPacketReceiver,
+    val requests: ClientRequests,
     val client: EngineClient,
     val luaContext: ClientLuaScriptEngine,
     build: Build,
     val buildCompilationSettings: BuildCompilationSettings,
     val joinType: GameSessionJoinFlow.JoinType,
     var serverPlayState: ServerPlayState,
-    val hintState: ClientHintState = ClientHintState(),
 ) : EngineSimulation.SimulationTickExtension, EngineSimulation.Settings {
     private val systems: ClientPlatform.TickExtension = client.platform.tickExtension
+
     val namespacedStorage = ThreadSafeCompiledContents(CompiledNamespaces())
     val playerStorage = PlayerStorage()
+
     val handler = ClientHandler(this, transport)
     var inventoryTab: InventoryTab = build.inventoryTab
-    val spatialCaptions = SpatialCaptions(client.renderer, client.options)
 
     val simulation = EngineSimulation(
         isClient = true,
@@ -85,7 +82,6 @@ class GameSession(
     )
     val renderScene = RenderScene(namespacedStorage)
     val world = World(world.id, simulation, renderScene = renderScene)
-    val itemStorage: ItemStorage = this.world.itemStorage
 
     var synchronizationRadius: Int = setup.settings.synchronizationRadius
     var playerDesynchronizationThreshold: Int = setup.settings.playerDesynchronizationThreshold
@@ -104,7 +100,10 @@ class GameSession(
     var acousticDebugVolumes = listOf<Pair<VoxelPos, Float>>()
     val movementManager = MovementManager(this)
     val chatBubbleList = ChatBubbleList(client.options)
-    val chat = ClientChat(this, build.namespaces.chatPipelines)
+
+    val baseChatField = ChatField(this, build.namespaces.chatPipelines, serverPlayState.chatHistory)
+    val chatFields = ObservableList(baseChatField)
+    val typingPlayers = TypingPlayers(this, baseChatField)
 
     val skinSystem = SkinSystem(client.lookTextureManager)
     val mainPlayer = mainClientPlayerInstance(
@@ -114,9 +113,6 @@ class GameSession(
         DeveloperModeStatus(client.developerMode, client.acousticDebug),
     )
     val onlinePlayers = OnlinePlayers()
-
-    val ticks
-        get() = simulation.ticks
 
     val endTickTaskExecutor = TaskExecutor()
     val dataPrepareTaskExecutor = TaskExecutor()
@@ -135,6 +131,12 @@ class GameSession(
     var transformationEdit: TransformationEdit? = null
     var photoMode: PhotoMode? = null
     val guide = Guide(this)
+
+    val hud = GameSessionHud(ModernUiAccess.hudLayer(), this)
+    val spatialCaptions = SpatialCaptions(client.renderer, client.options)
+
+    val ticks
+        get() = simulation.ticks
 
     init {
         loadBuild(build)
@@ -238,7 +240,6 @@ class GameSession(
         chatBubbleList.tick(mainPlayer)
 
         updateVoxelEvents(null)
-        handleHintEvents()
         client.platform.getHitResultVoxelPos()?.let {
             updateInspectionMode(inspection, inspectionMode, it)
         }
@@ -249,7 +250,7 @@ class GameSession(
     }
 
     fun tick() {
-        chat.tick()
+        chatFields.forEach { it.tick() }
 
         movementManager.stamina = mainPlayer.stamina
         if (mainPlayer.has<SpawnMark>()) {
@@ -277,7 +278,7 @@ class GameSession(
 
     fun removeRemotePlayer(player: EnginePlayer) {
         if (!player.exists()) return
-        chat.typingPlayers.stop(player.id)
+        typingPlayers.stop(player.id)
         with(world) { player.entity.clearPlayerRenderState(this@GameSession.renderScene) }
         simulation.preparePlayerDestroy(player)
         simulation.destroyPlayer(player)
@@ -320,6 +321,7 @@ class GameSession(
     }
 
     fun destroy() {
+        requests.close()
         sessionPackets.close()
         characterChange?.cancel()
         characterChange = null
@@ -331,6 +333,7 @@ class GameSession(
         handler.close()
         client.lookTextureManager.close()
         guide.save()
+        hud.close()
     }
 
     fun getPlayer(id: PlayerId) = playerStorage.get(id)

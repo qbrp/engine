@@ -10,7 +10,7 @@ fun GameSessionTable(gameSession: GameSession) = luaTable {
     "main_player"(gameSession.mainPlayer.toLuaUserdata())
     "audio"(lua.audioLibrary.library)
     "texture"(lua.textureLibrary)
-    "chat"(ChatTable(gameSession.chat))
+    "chat"(ChatTable(gameSession))
 
     function3("voice_blip") { syllablesL, propertiesL, startL ->
         luaVoiceBlip(lua.client.audioManager, startL.checkint(), syllablesL.checktable(), propertiesL).toLuaUserdata()

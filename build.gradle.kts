@@ -110,6 +110,7 @@ dependencies {
     implementation(libs.modern.ui.core)
     modImplementation(libs.modern.ui.fabric)
     modImplementation(libs.modern.ui.markflow)
+    modRuntimeOnly(libs.forge.config.api.port)
 
     shaded(libs.cyberia.ecs.api)
     shaded(libs.protobuf)
@@ -125,6 +126,7 @@ dependencies {
     compileOnly(libs.credential.secure.storage)
     modImplementation("org.lain.cyberia:fabric:1.19")
     testImplementation(libs.fabric.loader.junit)
+    testImplementation(libs.junit.platform.launcher)
     testImplementation(libs.jimfs)
 }
 

@@ -35,8 +35,7 @@ data class TypingPlayer(
     }
 }
 
-class TypingPlayers(private val gameSession: GameSession) {
-    private val chatManager get() = gameSession.chat
+class TypingPlayers(private val gameSession: GameSession, private val chatField: ChatField) {
     private val onlinePlayers get() = gameSession.onlinePlayers
     private val typing = mutableMapOf<PlayerId, TypingPlayer>()
 
@@ -46,7 +45,7 @@ class TypingPlayers(private val gameSession: GameSession) {
         typing.remove(player)
         if (player == gameSession.mainPlayer.id && !gameSession.client.developerMode) return
 
-        val pipeline = chatManager.pipelines[pipelineId] ?: return
+        val pipeline = chatField.pipelines[pipelineId] ?: return
         val enginePlayer = gameSession.playerStorage.get(player)
         val result = gameSession.simulation.callbacks.of(ClientCallbacks.TYPING_INDICATOR_ENTRY_RESOLVE)
             ?.execute(ClientScriptContext.TypingIndicatorEntryResolving(pipeline, player, enginePlayer))

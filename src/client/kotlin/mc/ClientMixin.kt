@@ -6,6 +6,7 @@ import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.resources.PlayerSkin
 import net.minecraft.client.resources.model.BakedModel
 import net.minecraft.client.resources.sounds.SoundInstance
+import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.item.ItemDisplayContext
@@ -13,13 +14,13 @@ import net.minecraft.world.item.ItemStack
 import org.joml.Matrix4f
 import org.lain.cyberia.ecs.getComponent
 import org.lain.cyberia.ecs.requireComponent
+import org.lain.engine.client.chat.SystemMessage
 import org.lain.engine.client.render.item.TransformationRenderInstance
 import org.lain.engine.client.render.item.resolveTooltip
 import org.lain.engine.client.render.player.CharacterSkin
 import org.lain.engine.client.render.player.getRenderNode
 import org.lain.engine.client.render.ui.DiscordAuthorizationScreen
 import org.lain.engine.client.render.ui.EngineTitleMenu
-import org.lain.engine.client.render.ui.chat.legacy.ChatInputScreen
 import org.lain.engine.client.resources.MeshModel
 import org.lain.engine.client.util.getClientItem
 import org.lain.engine.data.PersistentIdComponent
@@ -32,12 +33,14 @@ import org.lain.engine.mc.ecs.ENGINE_ITEM_MODEL_COMPONENT
 import org.lain.engine.mc.ecs.engine
 import org.lain.engine.mc.engineId
 import org.lain.engine.mc.replacePlayerMinecraftState
+import org.lain.engine.mc.toTextNode
 import org.lain.engine.player.EnginePlayer
 import org.lain.engine.player.Hearing
 import org.lain.engine.player.PlayerId
 import org.lain.engine.player.interaction.processLeftClickInteraction
 import org.lain.engine.player.require
 import org.lain.engine.util.injectValue
+import org.lain.engine.util.text.spanned
 import java.util.*
 
 object ClientMixin {
@@ -67,10 +70,6 @@ object ClientMixin {
     }
 
     fun getEngineClient() = client
-
-    fun playPendingVoiceBlipSounds() {
-        //client.gameSession?.chatLegacy?.voiceBlipManager?.playPendingSounds()
-    }
 
     fun onDisconnect() {
         minecraftClient.onDisconnect()
@@ -167,16 +166,13 @@ object ClientMixin {
         )
     }
 
+    fun storeVanillaMessage(component: Component) {
+        client.gameSession?.baseChatField?.addMessage(SystemMessage(component.toTextNode().spanned()))
+    }
+
     fun clearMessages() {
-        client.gameSession?.chat?.clearMessages()
+        client.gameSession?.chatFields?.forEach { it.clearMessages() }
     }
-
-    fun openChatInputScreen(initial: String) {
-        createChatInputScreen(initial)?.let { MinecraftClient.setScreen(it) }
-    }
-
-    fun createChatInputScreen(initial: String): ChatInputScreen? =
-        client.gameSession?.chat?.let { ChatInputScreen(it, initial) }
 
     fun getTooltip(engineItem: EngineItem, advanced: Boolean): List<String> {
         with(client.gameSession?.world ?: return emptyList()) {

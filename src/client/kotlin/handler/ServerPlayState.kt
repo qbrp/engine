@@ -1,14 +1,11 @@
 package org.lain.engine.client.handler
 
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
-import org.lain.engine.client.chat.ChatHistory
 import org.lain.engine.client.chat.ChatHistoryEntry
-import org.lain.engine.client.chat.ClientChat
 import org.lain.engine.client.render.player.CharacterSceneSnapshot
 import org.lain.engine.data.polymorphicComponentSerializer
 import org.lain.engine.player.character.CharacterSource
@@ -44,12 +41,12 @@ data class ServerPlayState(
         )
     }
 
-    suspend fun save(server: ServerId, chat: ClientChat) = withContext(Dispatchers.IO) {
+    suspend fun save(server: ServerId, chatHistory: Collection<ChatHistoryEntry>) = withContext(Dispatchers.IO) {
         val file = resolveFile(server)
         if (!file.exists()) {
             file.createNewFile()
         }
-        file.writeText(JSON.encodeToString<ServerPlayState>(copy(chatHistory = chat.history.entries)))
+        file.writeText(JSON.encodeToString<ServerPlayState>(copy(chatHistory = chatHistory.toList())))
     }
 
     companion object {

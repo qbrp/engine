@@ -27,6 +27,8 @@ import org.lain.engine.script.execute
 import org.lain.engine.transport.packet.*
 import org.lain.engine.util.property.PropertyEdit
 import org.lain.engine.util.property.PropertyPathDto
+import org.lain.engine.util.text.ImmutableSpannedText
+import org.lain.engine.util.text.SpannedText
 import org.lain.engine.util.text.TextNode
 import org.lain.engine.world.*
 import org.slf4j.Logger
@@ -152,7 +154,7 @@ class ClientHandler(
         SERVERBOUND_ARM_STATUS_ENDPOINT.sendC2S(ArmStatusPacket(extend))
     }
 
-    fun onChatInput(content: TextNode, pipelineId: ChatPipelineId) {
+    fun onChatInput(content: ImmutableSpannedText, pipelineId: ChatPipelineId) {
         SERVERBOUND_CHAT_INPUT_ENDPOINT.sendC2S(
             ChatInputPacket(content, pipelineId)
         )
@@ -200,7 +202,7 @@ class ClientHandler(
 
     fun applyOnlinePlayerRemove(gameSession: GameSession, playerId: PlayerId) {
         gameSession.onlinePlayers.remove(playerId)
-        gameSession.chat.typingPlayers.stop(playerId)
+        gameSession.typingPlayers.stop(playerId)
     }
 
     fun applyServerSettingsUpdate(settings: ClientboundServerSettings) {
@@ -208,15 +210,15 @@ class ClientHandler(
     }
 
     fun applyChatTypingStart(player: PlayerId, channel: ChatPipelineId) {
-        gameSession.chat.typingPlayers.start(player, channel)
+        gameSession.typingPlayers.start(player, channel)
     }
 
     fun applyChatTypingStop(player: PlayerId) {
-        gameSession.chat.typingPlayers.stop(player)
+        gameSession.typingPlayers.stop(player)
     }
 
     fun applyDeleteChatMessage(id: MessageId, player: PlayerId) {
-        gameSession.chat.deleteMessage(id, player)
+        gameSession.chatFields.forEach { it.onMessageDeleted(id, player) }
     }
 
     fun applyNotification(type: Notification, once: Boolean) {

@@ -3,14 +3,16 @@ package org.lain.engine.client.script
 import org.lain.engine.chat.ChatChannelId
 import org.lain.engine.chat.ChatPipeline
 import org.lain.engine.chat.MessageId
-import org.lain.engine.client.chat.ChatBar
+import org.lain.engine.client.GameSession
+import org.lain.engine.client.chat.ChatField
 import org.lain.engine.client.chat.ChatChannel
-import org.lain.engine.client.chat.ClientChat
-import org.lain.engine.client.chat.ClientMessage
+import org.lain.engine.client.chat.ChatMessage
 import org.lain.engine.client.chat.EngineMessageText
+import org.lain.engine.client.chat.SYSTEM_CHANNEL_ID
 import org.lain.engine.client.chat.TypewriterEffect
 import org.lain.engine.player.PlayerId
 import org.lain.engine.script.lua.LuaUserdataType
+import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.NIL
 import org.lain.engine.script.lua.checkUserdata
 import org.lain.engine.script.lua.library.checkColor
@@ -21,11 +23,17 @@ import org.lain.engine.script.lua.luaNum
 import org.lain.engine.script.lua.luaStr
 import org.lain.engine.script.lua.luaTable
 import org.lain.engine.script.lua.nullable
-import org.lain.engine.script.lua.asLuaList
-import org.lain.engine.script.lua.asLuaMutableList
-import org.lain.engine.script.lua.asLuaMutableMap
+import org.lain.engine.script.lua.oneArgFunction
+import org.lain.engine.script.lua.zeroArgFunction
+import org.lain.engine.script.lua.toSharedLuaMutableList
+import org.lain.engine.script.lua.toSharedLuaObservableMap
+import org.lain.engine.script.lua.toList
+import org.lain.engine.script.lua.toLuaTable
+import org.lain.engine.script.lua.toLuaValue
+import org.lain.engine.script.lua.toSharedLustList
 import org.lain.engine.util.ecs.ComponentState
 import org.lain.engine.util.text.Literal
+import org.lain.engine.util.text.SpannedText
 import org.lain.engine.util.text.TextNode
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
@@ -37,54 +45,70 @@ import org.luaj.vm2.LuaValue
 private fun LuaValue.toMessageId() = MessageId(this.checkjstring())
 
 context(lua: ClientLuaScriptEngine)
-fun ChatTable(chat: ClientChat) = luaTable {
-    "tab"(
-        chat.tabRoll.asLuaMutableList(
-            valueToLua = { it.toLuaUserdata() },
-            valueFromLua = { it.checkUserdata<ChatPipeline>() }
-        )
-    )
-    "bar"(ChatBarTable(chat.bar))
-    "messages"(
-            chat.messages.asLuaList(valueToLua = { it.toLuaUserdata(chat) })
-    )
+fun ChatTable(gameSession: GameSession) = luaTable {
+    "base"(gameSession.baseChatField.toLuaUserdata())
+    "fields"(gameSession.chatFields.toSharedLuaMutableList(
+        valueToLua = { it.toLuaUserdata() },
+        valueFromLua = { it.checkUserdata<ChatField>() },
+    ))
+    function0("field") {
+        ChatField(gameSession, gameSession.baseChatField.pipelines.toMap()).toLuaUserdata()
+    }
+    function1("channel") { nameL ->
+        val name = nameL.checkjstring()
+        ChatChannel(ChatChannelId(name), name).toLuaUserdata()
+    }
+}
 
-    function1("get_message") { messageIdL ->
-        chat.getMessage(messageIdL.toMessageId())?.toLuaUserdata(chat) ?: NIL
+context(lua: ClientLuaScriptEngine)
+fun ChatField.toLuaUserdata() = lua.chatFieldUserdataType.newInstance(this)
+
+context(lua: ClientLuaScriptEngine)
+fun ChatFieldUserdataType() = LuaUserdataType<ChatField> {
+    indexSelf { field, key ->
+        when (key.tojstring()) {
+            "channels" -> field.channels.toSharedLuaObservableMap(
+                keyToLua = { it.value.luaStr() },
+                keyFromLua = { ChatChannelId(it.checkjstring()) },
+                valueToLua = { it.toLuaUserdata() },
+                valueFromLua = { id, value -> value.checkUserdata<ChatChannel>() }
+            )
+            "messages" -> field.messages.toSharedLuaMutableList(
+                keyOf = { it.id },
+                valueToLua = { it.toLuaUserdata() },
+                valueFromLua = { value ->
+                    value.toChatMessage().also {
+                        require(it.channel in field.channels) { "Unknown chat channel ${it.channel}" }
+                    }
+                },
+            )
+            "tab" -> field.tabRoll.toSharedLuaMutableList(
+                valueToLua = { it.toLuaUserdata() },
+                valueFromLua = { it.checkUserdata() },
+            )
+            else -> NIL
+        }
     }
-    function1("remove_message") { messageIdL ->
-        chat.deleteMessage(messageIdL.toMessageId())?.toLuaUserdata(chat) ?: NIL
+    functionSelf2("get_message") { self, idL ->
+        self.getMessage(idL.toMessageId())?.toLuaUserdata() ?: NIL
     }
-    function1("add_message") { messageL ->
-        chat.addMessage(messageL.checktable().toClientMessage(chat))
-        NIL
+    functionSelf2("remove_message") { self, idL ->
+        self.deleteMessage(idL.toMessageId())?.toLuaUserdata() ?: NIL
     }
-    function0("rebuild") {
-        chat.hud.invalidateMessages()
+    functionSelf2("add_message") { self, messageL ->
+        self.addMessage(messageL.checktable().toClientMessage()); NIL
+    }
+    functionSelf("rebuild_layout") { self ->
+        self.rebuildLayout()
         NIL
     }
 }
 
 context(lua: ClientLuaScriptEngine)
-fun ChatBarTable(bar: ChatBar) = luaTable {
-    "channels"(
-        bar.sections.asLuaMutableMap(
-            keyToLua = { it.value.luaStr() },
-            keyFromLua = { ChatChannelId(it.tojstring()) },
-            valueToLua = { it.channel.toLuaUserdata() },
-            valueFromLua = {
-                val table = it.checktable()
-                ChatChannel(
-                    ChatChannel(
-                        table["name"].tojstring()
-                    )
-                )
-            }
-        )
-    )
-}
+private fun LuaValue.toChatMessage(): ChatMessage =
+    if (istable()) checktable().toClientMessage() else checkUserdata<LuaClientMessage>().ref
 
-context(lua: ClientLuaScriptEngine)
+context(lua: LuaScriptEngine)
 fun ChatChannelUserdataType() = LuaUserdataType<ChatChannel> {
     indexSelf { self, key ->
         when (key.tojstring()) {
@@ -98,13 +122,13 @@ context(lua: ClientLuaScriptEngine)
 fun ChatChannel.toLuaUserdata() = lua.chatChannelUserdataType.newInstance(this)
 
 context(lua: ClientLuaScriptEngine)
-fun LuaTable.toClientMessage(chat: ClientChat): ClientMessage {
+fun LuaTable.toClientMessage(): ChatMessage {
     val textL = get("text")
     val stateL = get("state")
     val typewriterEffectL = get("typewriter_effect")
-    val message = ClientMessage(
-        text = EngineMessageText(textL.checkUserdata<TextNode>()),
-        channel = ChatChannelId(get("channel").checkjstring()),
+    val message = ChatMessage(
+        text = textL.checkUserdata<SpannedText>(),
+        channel = get("channel").nullable()?.checkjstring()?.let { ChatChannelId(it) } ?: SYSTEM_CHANNEL_ID,
         player = get("player").nullable()?.checkjstring()?.let { PlayerId.fromString(it) },
         spy = get("spied").nullable()?.checkboolean() ?: false,
         head = get("head").nullable()?.checkUserdata<LookTextureReference>(),
@@ -122,7 +146,6 @@ fun LuaTable.toClientMessage(chat: ClientChat): ClientMessage {
         text = textL,
         ref = message,
         typewriterEffect = typewriterEffectL,
-        chat = chat,
     )
     lua.coercedMessages[message.id] = lua.chatMessageUserdataType.newInstance(coerced)
     return message
@@ -142,9 +165,8 @@ class LuaClientMessage(
     val player: LuaValue,
     val state: LuaValue,
     text: LuaValue,
-    val ref: ClientMessage,
+    val ref: ChatMessage,
     typewriterEffect: LuaValue,
-    val chat: ClientChat,
 ) {
     var typewriterEffect: LuaValue = typewriterEffect
         set(value) {
@@ -153,25 +175,22 @@ class LuaClientMessage(
         }
     var text: LuaValue = text
         set(value) {
-            ref.text = EngineMessageText(value.checkUserdata<TextNode>())
-            chat.hud.getMessage(ref.id)?.rebuild()
+            ref.text = value.checkUserdata<SpannedText>()
             field = value
         }
 }
 
 context(lua: ClientLuaScriptEngine)
-fun ClientMessage.toLuaUserdata(chat: ClientChat) = lua.coercedMessages.getOrPut(id) {
-    val node = (text as? EngineMessageText)?.node ?: Literal(text.contentString())
+fun ChatMessage.toLuaUserdata() = lua.coercedMessages.getOrPut(id) {
     lua.chatMessageUserdataType.newInstance(
         LuaClientMessage(
             id = id.value.luaStr(),
             channel = channel.value.luaStr(),
             player = player?.toString()?.luaStr() ?: NIL,
             state = componentState.toLuaUserdata(),
-            text = node.toLuaUserdata(),
+            text = text.toLuaUserdata(),
             ref = this,
             typewriterEffect = NIL,
-            chat = chat,
         )
     )
 }
@@ -196,9 +215,9 @@ fun ChatMessageUserdataType() = LuaUserdataType<LuaClientMessage> {
     newIndexSelf { self, key, value ->
         when (key.tojstring()) {
             "text" -> self.text = value
-            "head" -> self.ref.head = value.checkUserdata<LookTextureReference>()
-            "color" -> self.ref.background = value.checkColor()
-            "repeat" -> self.ref.repeat.luaNum()
+            "head" -> self.ref.head = value.nullable()?.checkUserdata<LookTextureReference>()
+            "background" -> self.ref.background = value.nullable()?.checkColor()
+            "repeat" -> self.ref.repeat = value.checkint()
             "typewriter_effect" -> self.typewriterEffect = value
         }
     }

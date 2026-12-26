@@ -5,6 +5,7 @@ import com.daqem.yamlconfig.client.gui.screen.ConfigScreen
 import com.mojang.blaze3d.platform.InputConstants
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper
 import net.minecraft.client.KeyMapping
+import net.minecraft.world.InteractionResult
 import org.lain.cyberia.ecs.requireComponent
 import org.lain.engine.client.EngineClient
 import org.lain.engine.client.control.*
@@ -29,8 +30,51 @@ class KeybindManager(
     private val keybinds = mutableMapOf<KeybindId, EngineKeybind>()
 
     val attack = registerKeybinding(ATTACK, gameplayCategory)
-    val base = registerKeybinding(BASE, gameplayCategory)
     val takeOff = registerKeybinding(TAKE_OFF, gameplayCategory)
+
+    private var baseAllowed = false
+    private var basePressed = false
+    private var useFailed = false
+
+    fun resetUseInput() {
+        baseAllowed = false
+        basePressed = false
+        useFailed = false
+    }
+
+    fun onUseItemResult(result: InteractionResult): InteractionResult {
+        if (result == InteractionResult.FAIL) useFailed = true
+        return result
+    }
+
+    fun onUseItemPassed() {
+        if (useFailed) return
+        baseAllowed = true
+        basePressed = true
+    }
+
+    fun tickUseInput(engineClient: EngineClient) {
+        val minecraft = MinecraftClient
+        val session = engineClient.gameSession
+        if (session == null || minecraft.screen != null || minecraft.overlay != null ||
+            !minecraft.isWindowActive || minecraft.isPaused || !minecraft.mouseHandler.isMouseGrabbed ||
+            minecraft.player?.isUsingItem != false || minecraft.player?.isHandsBusy != false ||
+            minecraft.gameMode?.isDestroying != false
+        ) {
+            resetUseInput()
+            return
+        }
+
+        // Между ванильными попытками с задержкой сохраняем удержание, но только после пропущенного действия.
+        val held = minecraft.options.keyUse.isDown
+        if (basePressed || baseAllowed && held) {
+            with(session.world) {
+                session.mainPlayer.entity.requireComponent<PlayerInput>().actions.add(InputAction.Base)
+            }
+        }
+        basePressed = false
+        if (!held) resetUseInput()
+    }
 
     init {
         registerKeybinding(DEVELOPER_MODE, utilCategory)
@@ -39,7 +83,6 @@ class KeybindManager(
         registerKeybinding(ALLOW_SPEED_INTENTION_CHANGE)
         registerKeybinding(TOGGLE_CHAT_SPY)
         registerKeybinding(EXTEND_HAND, gameplayCategory)
-        registerKeybinding(TOGGLE_CHAT_ALLHEAR)
         registerKeybinding(TOGGLE_CHAT_TYPING_INDICATOR)
         registerKeybinding(TOGGLE_INSPECTION)
         registerKeybinding(CONCENTRATION)
@@ -106,7 +149,6 @@ class KeybindManager(
 
         engineClient.gameSession?.apply {
             val input = with(world) { mainPlayer.entity.requireComponent<PlayerInput>().actions }
-            if (base.isPressed) input.add(InputAction.Base)
             if (attack.isPressed) input.add(InputAction.Attack)
             if (takeOff.isPressed) input.add(InputAction.TakeOff)
         }

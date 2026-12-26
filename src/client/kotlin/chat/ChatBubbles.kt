@@ -6,6 +6,7 @@ import org.lain.engine.client.render.world.LabelRenderState
 import org.lain.engine.client.util.EngineOptions
 import org.lain.engine.player.*
 import org.lain.engine.util.math.MutableEVec3
+import org.lain.engine.util.text.SpannedText
 import org.lain.engine.world.Location
 import org.lain.engine.world.location
 import org.lain.engine.world.pos
@@ -32,34 +33,34 @@ data class ChatBubble(
 class ChatBubbleList(private val options: EngineOptions) {
     val bubbles: List<ChatBubble>
         field = mutableListOf<ChatBubble>()
-
-    fun setChatBubble(player: EnginePlayer, text: MessageText) {
-        val font = MinecraftClient.font
-        val lines = text.lines(options.chatBubbleLineWidth)
-        val height = lines.count() * font.lineHeight
-
-        // Все прошлые чат-баблы сдвигаем вверх
-        bubbles
-            .filter { it.player.id == player.id }
-            .forEach { it.offsetY += (height + 2) * options.chatBubbleScale}
-
-        bubbles.add(
-            ChatBubble(
-                lines
-                    .map { LabelRenderState.Line(it, font.width(it)) }
-                    .reversed()
-                    .toMutableList(),
-                height.toFloat(),
-                player,
-                0f,
-                MutableEVec3(player.eyePos),
-                MutableEVec3(player.eyePos),
-                0f,
-                options.chatBubbleLifeTime,
-                0f
-            )
-        )
-    }
+//
+//    fun setChatBubble(player: EnginePlayer, text: SpannedText) {
+//        val font = MinecraftClient.font
+//        val lines = text.lines(options.chatBubbleLineWidth)
+//        val height = lines.count() * font.lineHeight
+//
+//        // Все прошлые чат-баблы сдвигаем вверх
+//        bubbles
+//            .filter { it.player.id == player.id }
+//            .forEach { it.offsetY += (height + 2) * options.chatBubbleScale}
+//
+//        bubbles.add(
+//            ChatBubble(
+//                lines
+//                    .map { LabelRenderState.Line(it, font.width(it)) }
+//                    .reversed()
+//                    .toMutableList(),
+//                height.toFloat(),
+//                player,
+//                0f,
+//                MutableEVec3(player.eyePos),
+//                MutableEVec3(player.eyePos),
+//                0f,
+//                options.chatBubbleLifeTime,
+//                0f
+//            )
+//        )
+//    }
 
     fun tick(mainPlayer: EnginePlayer) {
         bubbles.removeIf { it.remove }

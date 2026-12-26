@@ -2,10 +2,11 @@ package org.lain.engine.client.chat
 
 import kotlinx.serialization.Serializable
 import org.lain.engine.chat.ChatPipelineId
+import org.lain.engine.util.ObservableList
 
 class ChatHistory(
-    val chat: ClientChat,
-    val entries: MutableList<ChatHistoryEntry> = mutableListOf(),
+    val chat: ChatField,
+    val entries: ObservableList<ChatHistoryEntry> = ObservableList(),
     var buffer: String = "",
 ) {
     private val maxSize = 600
@@ -19,7 +20,7 @@ class ChatHistory(
     fun append() {
         if (buffer.isEmpty() || buffer == entries.lastOrNull()?.text) return
         val isCommand = buffer.startsWith("/")
-        entries += ChatHistoryEntry(chat.pipeline.id.takeIf { !isCommand }, buffer)
+        entries.add(ChatHistoryEntry(chat.pipeline.id.takeIf { !isCommand }, buffer))
         if (entries.size > maxSize) entries.removeFirst()
         resetPosition()
     }
@@ -31,7 +32,7 @@ class ChatHistory(
         return if (newPosition == entries.size) {
             ChatHistoryEntry(chat.pipeline.id, buffer)
         } else {
-            entries[position]
+            entries.get(position)
         }
     }
 }

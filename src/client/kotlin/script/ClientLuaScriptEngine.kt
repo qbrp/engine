@@ -5,6 +5,7 @@ import org.lain.engine.client.EngineClient
 import org.lain.engine.client.GameSession
 import org.lain.engine.client.transport.sendC2S
 import org.lain.engine.script.DynamicPacket
+import org.lain.engine.script.ScriptContext
 import org.lain.engine.script.ScriptSource
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.LuaType
@@ -12,7 +13,9 @@ import org.lain.engine.script.lua.NIL
 import org.lain.engine.script.lua.library.EndpointUserdataType
 import org.lain.engine.script.lua.library.toLuaUserdata
 import org.lain.engine.script.lua.library.toLuaEntity
+import org.lain.engine.script.lua.library.toLuaValue
 import org.lain.engine.script.lua.luaTable
+import org.lain.engine.script.lua.toLuaValue
 import org.lain.engine.script.lua.toVariant
 import org.lain.engine.transport.Endpoint
 import org.lain.engine.world.World
@@ -46,11 +49,18 @@ class ClientLuaScriptEngine(
                 "player"(context.player?.toLuaUserdata() ?: NIL)
             }
         }
+        scriptSerialization.registerArguments<ScriptContext.ClientEndpointHandler> { context ->
+            luaTable {
+                "game_session"(gameSessionTable)
+                "message"(context.message.toLuaValue())
+            }
+        }
     }
 
     val audioLibrary = AudioLibrary(client.audioManager, this)
     val textureLibrary = TextureLibrary()
     val lookTextureReferenceType = LookTextureReferenceType()
+    val chatFieldUserdataType = ChatFieldUserdataType()
     val chatChannelUserdataType = ChatChannelUserdataType()
     val chatMessageUserdataType = ChatMessageUserdataType()
     val voiceBlipUserdataType = VoiceBlipUserdataType()

@@ -24,6 +24,7 @@ import org.lain.engine.test.support.setupTestEngineServer
 import org.lain.engine.transport.Endpoint
 import org.lain.engine.transport.Packet
 import org.lain.engine.transport.ServerPacketContext
+import org.lain.engine.transport.ServerConnection
 import org.lain.engine.transport.ServerPacketHandler
 import org.lain.engine.transport.ServerTransportContext
 import org.lain.engine.transport.packet.CLIENTBOUND_DELETE_CHAT_MESSAGE_ENDPOINT
@@ -107,7 +108,11 @@ class ChatMessageDeletionTest : EngineTest() {
         }
 
         fun receive(packet: DeleteChatMessagePacket, sender: PlayerId) {
-            requireNotNull(handler).invoke(packet, ServerPacketContext(sender))
+            val connection = object : ServerConnection {
+                override val playerId = sender
+                override val isOpen = true
+            }
+            requireNotNull(handler).invoke(packet, ServerPacketContext(connection))
         }
     }
 }
