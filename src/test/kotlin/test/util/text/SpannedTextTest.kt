@@ -29,7 +29,7 @@ class SpannedTextTest {
         assertEquals(6, snapshot.length)
         assertEquals('b', snapshot[1])
         assertEquals("bcd", snapshot.subSequence(1, 4).toString())
-        assertEquals(3, snapshot.getSpans().size)
+        assertEquals(3, snapshot.spans.size)
         assertEquals(1, snapshot.getSpanStart(span))
         assertEquals(3, snapshot.getSpanEnd(span))
         assertEquals(3, snapshot.getSpanStart(equalSpan))
@@ -47,7 +47,7 @@ class SpannedTextTest {
         buffer.append("def")
         assertEquals("abc", snapshot.toString())
         assertEquals(3, snapshot.length)
-        assertTrue(snapshot.getSpans().isEmpty())
+        assertTrue(snapshot.spans.isEmpty())
     }
 
     @Test

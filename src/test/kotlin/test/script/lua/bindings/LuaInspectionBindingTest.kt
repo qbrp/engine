@@ -19,7 +19,7 @@ import org.lain.engine.script.lua.LuaScriptComponent
 import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.LuaTableBinding
 import org.lain.engine.script.lua.LuaValueBinding
-import org.lain.engine.script.lua.library.LuaEntity
+import org.lain.engine.script.lua.library.toLuaEntity
 import org.lain.engine.script.lua.toVariant
 import org.lain.engine.script.lua.toLuaValue
 import org.lain.engine.test.support.DummyWorld
@@ -168,8 +168,8 @@ class LuaInspectionBindingTest : LuaScriptEngineTestBase() {
     fun luaEntityUserdataExposesTheEntityId() {
         val world = DummyWorld()
         val id = world.addEntity()
-        val entity = LuaEntity(world, world, world, id, LuaValue.NIL, LuaUserdata(id))
-        val binding = assertInstanceOf(LuaJvmBinding::class.java, inspect(LuaUserdata(entity)))
+        val entityL = with(lua) { with(world) { id.toLuaEntity() } }
+        val binding = assertInstanceOf(LuaJvmBinding::class.java, inspect(entityL))
 
         assertEquals(id, binding.value)
     }

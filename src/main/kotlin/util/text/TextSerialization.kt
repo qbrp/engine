@@ -79,5 +79,5 @@ private fun AdventureHoverEvent<*>.toHoverEvent(): HoverEvent {
     require(action() == AdventureHoverEvent.Action.SHOW_TEXT) {
         "Действие наведения ${action()} не поддерживается TextNode"
     }
-    return HoverEvent.ShowText((value() as Component).toTextNode().asString())
+    return HoverEvent.ShowText((value() as Component).toTextNode().string())
 }

@@ -31,8 +31,7 @@ import org.lain.engine.util.ecs.assertExists
 import org.lain.engine.util.math.filterNearestPlayers
 import org.lain.engine.util.property.PropertyEdit
 import org.lain.engine.util.property.PropertyPathDto
-import org.lain.engine.util.text.TextNode
-import org.lain.engine.util.text.asString
+import org.lain.engine.util.text.SpannedText
 import org.lain.engine.world.*
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.let
@@ -303,9 +302,9 @@ class ServerHandler(
         intentSpeed(value.coerceIn(0f, 1f))
     }
 
-    internal fun onChatInput(player: PlayerId, text: TextNode, pipelineId: ChatPipelineId) =
+    internal fun onChatInput(player: PlayerId, text: SpannedText, pipelineId: ChatPipelineId) =
         updatePlayer(player) {
-            val content = text.asString().trim()
+            val content = text.trim()
             if (content.isEmpty()) return@updatePlayer
             world.emitEvent(
                 ChatInputEvent(

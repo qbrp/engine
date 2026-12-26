@@ -19,7 +19,7 @@ import org.lain.engine.util.text.HoverEvent
 import org.lain.engine.util.text.Literal
 import org.lain.engine.util.text.TextNode
 import org.lain.engine.util.text.TextStyle
-import org.lain.engine.util.text.asString
+import org.lain.engine.util.text.string
 import org.luaj.vm2.LuaTable
 
 class LuaTextLibraryTest : LuaScriptEngineTestBase() {
@@ -44,7 +44,7 @@ class LuaTextLibraryTest : LuaScriptEngineTestBase() {
         val result = functions.get("mini_message").call()
         val node = result.checkuserdata(TextNode::class.java) as TextNode
 
-        assertEquals("Привет мир", node.asString())
+        assertEquals("Привет мир", node.string())
     }
 
     @Test

@@ -1,12 +1,12 @@
 package org.lain.engine.util.text
 
-fun interface CharSink {
+fun interface StyledCharSink {
     /** @return Продолжить обход символов последовательности символов */
     fun accept(i: Int, style: TextStyle, codePoint: Int): Boolean
 }
 
-fun interface CharSequence {
+fun interface StyledCharSequence {
     /** @return Был ли обход символов прерван */
-    fun visit(sink: CharSink): Boolean
+    fun visit(sink: StyledCharSink): Boolean
 }
 

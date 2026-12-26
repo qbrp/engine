@@ -8,13 +8,14 @@ import org.lain.engine.script.ExecutionResult
 import org.lain.engine.script.ScriptContext
 import org.lain.engine.server.EngineServer
 import org.lain.engine.server.Notification
+import org.lain.engine.util.text.SpannedText
 import org.lain.engine.util.text.TextNode
 import org.lain.engine.world.World
 
 data class ChatInputEvent(
     val player: EnginePlayer,
     val pipeline: ChatPipeline,
-    val text: TextNode
+    val text: SpannedText
 ) : Component
 
 fun World.tickChatInputSystem(server: EngineServer) {

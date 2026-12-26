@@ -21,10 +21,12 @@ sealed interface TextSpan {
 
 @Serializable(with = SpannedTextSerializer::class)
 interface SpannedText : CharSequence {
-    fun getSpans(): Collection<TextSpan>
+    val spans: Collection<TextSpan>
     fun <T : TextSpan> getSpans(start: Int, end: Int, type: KClass<T>): List<T>
     fun getSpanStart(span: TextSpan): Int
     fun getSpanEnd(span: TextSpan): Int
+    fun immutable(): SpannedText
+    fun mutable(): SpannableText
 }
 
 interface SpannableText : SpannedText {
@@ -39,16 +41,33 @@ interface EditableText : SpannableText, Appendable {
 }
 
 sealed class AbstractSpannedText(
-    private val text: CharSequence,
-) : SpannedText, CharSequence by text {
-    protected val spans = IdentityHashMap<TextSpan, SpanRange>()
+    text: CharSequence,
+) : SpannedText {
+    protected val _spans = IdentityHashMap<TextSpan, SpanRange>()
+
+    override val length: Int
+        get() = text.length
+
+    override val spans: Collection<TextSpan>
+        get() = _spans.keys
+
+    init {
+        if (text is SpannedText) {
+            text.spans.forEach { span ->
+                _spans[span] = SpanRange(span, text.getSpanStart(span), text.getSpanEnd(span))
+            }
+        }
+    }
+
+    open val text: CharSequence = text
+
+    override fun get(index: Int): Char = text[index]
+    override fun subSequence(startIndex: Int, endIndex: Int): CharSequence = text.subSequence(startIndex, endIndex)
 
     override fun toString(): String = text.toString()
 
-    override fun getSpans(): Collection<TextSpan> = spans.keys
-
     private fun getSpans(start: Int, end: Int) =
-        spans.values.filter { range -> range.start < end && range.end > start }
+        _spans.values.filter { range -> range.start < end && range.end > start }
 
     override fun <T : TextSpan> getSpans(
         start: Int,
@@ -61,14 +80,16 @@ sealed class AbstractSpannedText(
     }
 
     override fun getSpanStart(span: TextSpan): Int {
-        return spans[span]?.start ?: error("Span $span is not associated with $this")
+        return _spans[span]?.start ?: error("Span $span is not associated with $this")
     }
 
     override fun getSpanEnd(span: TextSpan): Int {
-        return spans[span]?.end ?: error("Span $span is not associated with $this")
+        return _spans[span]?.end ?: error("Span $span is not associated with $this")
     }
 
-    fun immutable(): ImmutableSpannedText = ImmutableSpannedText(this)
+    override fun immutable() = ImmutableSpannedText(this)
+
+    override fun mutable() = EditableSpannedText(this)
 
     protected data class SpanRange(
         val span: TextSpan,
@@ -77,18 +98,10 @@ sealed class AbstractSpannedText(
     )
 }
 
-class ImmutableSpannedText(text: CharSequence) : AbstractSpannedText(text.toString()) {
-    init {
-        if (text is SpannedText) {
-            text.getSpans().forEach { span ->
-                spans[span] = SpanRange(span, text.getSpanStart(span), text.getSpanEnd(span))
-            }
-        }
-    }
-}
+class ImmutableSpannedText(text: CharSequence) : AbstractSpannedText(text.toString())
 
-class EditableSpannedText(var text: StringBuilder = StringBuilder()) : AbstractSpannedText(text), EditableText {
-    constructor(text: String) : this(StringBuilder(text))
+class EditableSpannedText(text: CharSequence = "") : AbstractSpannedText(text), EditableText {
+    override val text: StringBuilder = StringBuilder(text)
 
     private fun assertRange(start: Int, end: Int) {
         require(start >= 0 && start <= end && end <= text.length) {
@@ -98,11 +111,11 @@ class EditableSpannedText(var text: StringBuilder = StringBuilder()) : AbstractS
 
     override fun setSpan(span: TextSpan, start: Int, end: Int) {
         assertRange(start, end)
-        spans[span] = SpanRange(span, start, end)
+        _spans[span] = SpanRange(span, start, end)
     }
 
     override fun removeSpan(span: TextSpan) {
-        spans.remove(span)
+        _spans.remove(span)
     }
 
     override fun insert(index: Int, text: CharSequence) {
@@ -110,7 +123,7 @@ class EditableSpannedText(var text: StringBuilder = StringBuilder()) : AbstractS
         this.text.insert(index, text)
 
         // inclusive границы
-        spans.values.forEach { range ->
+        _spans.values.forEach { range ->
             if (index < range.start) {
                 range.start += textLength
             }
@@ -123,7 +136,7 @@ class EditableSpannedText(var text: StringBuilder = StringBuilder()) : AbstractS
     override fun delete(start: Int, end: Int) {
         this.text.delete(start, end)
 
-        spans.values.forEach { range ->
+        _spans.values.forEach { range ->
             if (start >= range.start && end <= range.end) { // полностью внутри
                 range.end -= end - start
             } else if (start >= range.start && start <= range.end) { // левая часть внутри
@@ -143,7 +156,7 @@ class EditableSpannedText(var text: StringBuilder = StringBuilder()) : AbstractS
         this.text.replace(start, end, text)
         val delta = text.length - (end - start)
 
-        spans.values.forEach { range ->
+        _spans.values.forEach { range ->
             if (start >= range.start && end <= range.end) { // полностью внутри
                 range.end += delta
             } else if (start >= range.start && start <= range.end) { // пересекает конец спана

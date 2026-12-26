@@ -4,7 +4,6 @@ import org.lain.engine.script.lua.LuaScriptEngine
 import org.lain.engine.script.lua.LuaUserdataType
 import org.lain.engine.script.lua.NIL
 import org.lain.engine.script.lua.checkUserdata
-import org.lain.engine.util.text.ImmutableSpannedText
 import org.lain.engine.util.text.SpannableText
 import org.lain.engine.util.text.TextSpan
 
@@ -19,7 +18,7 @@ fun SpannableTextUserdataType() = LuaUserdataType<SpannableText> {
         NIL
     }
     functionSelf("immutable") { self ->
-        ImmutableSpannedText(self).toLuaUserdata()
+        self.immutable().toLuaUserdata()
     }
     indexSelf { _, key -> lua.spannedTextUserdataType.metaTable.rawget(key) }
 }

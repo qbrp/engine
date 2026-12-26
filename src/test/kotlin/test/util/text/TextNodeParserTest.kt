@@ -11,7 +11,7 @@ import org.lain.engine.util.text.HoverEvent
 import org.lain.engine.util.text.Literal
 import org.lain.engine.util.text.TextNode
 import org.lain.engine.util.text.TextStyle
-import org.lain.engine.util.text.asString
+import org.lain.engine.util.text.string
 import org.lain.engine.util.text.parseTextNode
 import org.lain.engine.util.text.visitTextStyled
 
@@ -20,17 +20,17 @@ class TextNodeParserTest {
     fun parsesPlainEmptyEscapedAndUnknownText() {
         assertEquals(Literal(""), "".parseTextNode())
         assertEquals(Literal("Привет, мир 👋"), "Привет, мир 👋".parseTextNode())
-        assertEquals("<red>text", "\\<red>text".parseTextNode().asString())
-        assertEquals("<unknown>text</unknown>", "<unknown>text</unknown>".parseTextNode().asString())
-        assertEquals("before <unfinished", "before <unfinished".parseTextNode().asString())
-        assertEquals("one\ntwo", "one<newline>two".parseTextNode().asString())
+        assertEquals("<red>text", "\\<red>text".parseTextNode().string())
+        assertEquals("<unknown>text</unknown>", "<unknown>text</unknown>".parseTextNode().string())
+        assertEquals("before <unfinished", "before <unfinished".parseTextNode().string())
+        assertEquals("one\ntwo", "one<newline>two".parseTextNode().string())
     }
 
     @Test
     fun preservesNestedColorScopesAndRestoresParentStyle() {
         val node = "<red>outer <blue>inner</blue> outer</red> plain".parseTextNode()
 
-        assertEquals("outer inner outer plain", node.asString())
+        assertEquals("outer inner outer plain", node.string())
         assertEquals(
             listOf(
                 "outer " to TextStyle(color = Color(0xff5555, false)),
@@ -47,7 +47,7 @@ class TextNodeParserTest {
         val input = "<#123abc><b>bold <bold:false><i><u><st><obf>other</obf></st></u></i></bold> bold</b></#123abc>"
         val node = input.parseTextNode()
 
-        assertEquals("bold other bold", node.asString())
+        assertEquals("bold other bold", node.string())
         assertEquals(
             listOf(
                 "bold " to TextStyle(color = Color(0x123abc, false), bold = true),
@@ -108,7 +108,7 @@ class TextNodeParserTest {
     fun supportsGradientsWithoutChangingText() {
         val node = "<gradient:#ff0000:#0000ff>AB</gradient>".parseTextNode()
 
-        assertEquals("AB", node.asString())
+        assertEquals("AB", node.string())
         assertEquals(
             listOf("A" to TextStyle(color = Color(255, 0, 0)), "B" to TextStyle(color = Color(0, 0, 255))),
             node.runs(),
@@ -127,7 +127,7 @@ class TextNodeParserTest {
 
     @Test
     fun unsupportedTagsRemainLiteralAndUnsupportedEventsAreRejected() {
-        assertEquals("<key:key.jump>", "<key:key.jump>".parseTextNode().asString())
+        assertEquals("<key:key.jump>", "<key:key.jump>".parseTextNode().string())
         assertThrows(IllegalArgumentException::class.java) {
             "<click:change_page:'1'>text</click>".parseTextNode()
         }

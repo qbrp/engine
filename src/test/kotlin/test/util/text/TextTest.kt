@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.lain.engine.util.text.Fragment
 import org.lain.engine.util.text.Literal
-import org.lain.engine.util.text.asString
+import org.lain.engine.util.text.string
 
 class TextTest {
     @Test
@@ -22,6 +22,6 @@ class TextTest {
         )
         val text =
             "Небесный параплан, пенопластовая боль. Прощенье на губах, очнись герой. Растаял лёд, в руках занозы, эй чудак, ну вытри слёзы. "
-        assertEquals(text, node.asString())
+        assertEquals(text, node.string())
     }
 }

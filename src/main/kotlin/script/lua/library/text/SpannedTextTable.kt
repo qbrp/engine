@@ -1,12 +1,6 @@
 package org.lain.engine.script.lua.library.text
 
-import org.lain.engine.script.lua.LuaScriptEngine
-import org.lain.engine.script.lua.LuaUserdataType
-import org.lain.engine.script.lua.NIL
-import org.lain.engine.script.lua.checkUserdata
-import org.lain.engine.script.lua.luaNum
-import org.lain.engine.script.lua.nullable
-import org.lain.engine.script.lua.toLuaTable
+import org.lain.engine.script.lua.*
 import org.lain.engine.util.text.SpannableText
 import org.lain.engine.util.text.SpannedText
 import org.lain.engine.util.text.TextSpan
@@ -22,9 +16,9 @@ fun SpannedText.toLuaUserdata(): LuaUserdata = when (this) {
 
 context(lua: LuaScriptEngine)
 fun SpannedTextUserdataType() = LuaUserdataType<SpannedText> {
-    functionSelf2("spans") { self, type ->
+    functionSelf2("_spans") { self, type ->
         val spanType = type.checkSpanType()
-        self.getSpans().filter { spanType.isInstance(it) }.toLuaTable { it.toLuaUserdata() }
+        self.spans.filter { spanType.isInstance(it) }.toLuaTable { it.toLuaUserdata() }
     }
     functionSelf4("spans_at") { self, start, end, type ->
         val startIndex = start.checkint()
@@ -41,7 +35,15 @@ fun SpannedTextUserdataType() = LuaUserdataType<SpannedText> {
     functionSelf2("span_end") { self, span ->
         self.getSpanEnd(span.checkUserdata<TextSpan>()).luaNum()
     }
-    indexSelf { _, _ -> NIL }
+    functionSelf("mutable") { self ->
+        self.mutable().toLuaUserdata()
+    }
+    indexSelf { self, key ->
+        when(key.tojstring()) {
+            "str", "text" -> self.toString().luaStr()
+            else -> NIL
+        }
+    }
 }
 
 private fun LuaValue.checkSpanType() = SpanTypes.get(checkjstring()).type

@@ -8,7 +8,7 @@ import org.lain.engine.util.text.Dynamic
 import org.lain.engine.util.text.Fragment
 import org.lain.engine.util.text.Literal
 import org.lain.engine.util.text.TextStyle
-import org.lain.engine.util.text.asString
+import org.lain.engine.util.text.string
 import org.lain.engine.util.text.split
 
 class TextSplitTest {
@@ -48,7 +48,7 @@ class TextSplitTest {
             listOf(empty, root.copy(children = listOf(Literal("a"))), empty, empty),
             root.split("::"),
         )
-        assertEquals(listOf("", "a", "b", ""), Literal("ab").split("").map { it.asString() })
+        assertEquals(listOf("", "a", "b", ""), Literal("ab").split("").map { it.string() })
         assertEquals(listOf(Literal("")), Literal("").split(","))
         val literal = Literal("unchanged")
         assertSame(literal, literal.split(",").single())
@@ -69,7 +69,7 @@ class TextSplitTest {
         val parts = node.split(",")
 
         assertEquals(1, resolutions)
-        assertEquals(listOf("a", "b", "c"), parts.map { it.asString() })
+        assertEquals(listOf("a", "b", "c"), parts.map { it.string() })
         assertEquals(
             listOf("a", "b", "c").map {
                 Fragment(children = listOf(Fragment(kind = "dynamic", children = listOf(Literal(it)))))

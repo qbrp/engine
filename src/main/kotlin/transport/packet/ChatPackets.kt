@@ -5,11 +5,12 @@ import org.lain.engine.chat.*
 import org.lain.engine.player.PlayerId
 import org.lain.engine.transport.Endpoint
 import org.lain.engine.transport.Packet
+import org.lain.engine.util.text.SpannedText
 import org.lain.engine.util.text.TextNode
 
 @Serializable
 data class ChatInputPacket(
-    val text: TextNode,
+    val text: SpannedText,
     val pipeline: ChatPipelineId
 ) : Packet
 

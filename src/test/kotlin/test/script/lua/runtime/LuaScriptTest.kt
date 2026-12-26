@@ -33,6 +33,7 @@ import org.lain.engine.test.support.DummyWorld
 import org.lain.engine.test.support.LuaScriptEngineTestBase
 import org.lain.engine.util.Color
 import org.lain.engine.util.text.Literal
+import org.lain.engine.util.text.spanned
 import org.luaj.vm2.LuaError
 import org.luaj.vm2.LuaFunction
 import org.luaj.vm2.LuaTable
@@ -262,12 +263,12 @@ class LuaScriptTest : LuaScriptEngineTestBase() {
     fun chatInputCallbackDoesNotRequireAReturnValue() {
         val world = DummyWorld()
         val player = EnginePlayer(randomPlayerId(), world.addEntity(), world)
-        val pipeline = ChatPipeline(ChatPipelineId("test/chat"), "Test", Color.WHITE, null, true)
+        val pipeline = ChatPipeline(ChatPipelineId("test/chat"), "Test", Color.WHITE, null)
         val script = lua.createScript(CallbackType.CHAT_INPUT, function("no_result"))
 
         assertEquals(
             ExecutionResult.Success(Unit),
-            script.execute(ScriptContext.ChatInput(player, Literal("message"), pipeline)),
+            script.execute(ScriptContext.ChatInput(player, Literal("message").spanned(), pipeline)),
         )
     }
 

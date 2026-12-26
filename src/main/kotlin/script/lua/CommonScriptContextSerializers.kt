@@ -10,11 +10,11 @@ import org.lain.engine.script.OperationSelection
 import org.lain.engine.script.OperationTarget
 import org.lain.engine.script.ScriptContext
 import org.lain.engine.script.lua.library.LuaComponentAccess
+import org.lain.engine.script.lua.library.text.toLuaUserdata
 import org.lain.engine.script.lua.library.toLuaUserdata
 import org.lain.engine.script.lua.library.toLuaEntity
 import org.lain.engine.script.lua.library.toLuaValue
 import org.lain.engine.util.math.toMutableVec3
-import org.lain.engine.util.text.asString
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
 
@@ -98,7 +98,7 @@ internal fun LuaScriptSerializerRegistry.registerCommonArguments(lua: LuaScriptE
     registerArguments<ScriptContext.ChatInput> { (player, text, pipeline) ->
         luaTable {
             "player"(player.toLuaUserdata())
-            "text"(text.asString())
+            "text"(text.toLuaUserdata())
             "pipeline"(pipeline.toLuaUserdata())
         }
     }
@@ -108,10 +108,6 @@ internal fun LuaScriptSerializerRegistry.registerCommonArguments(lua: LuaScriptE
             "player"(player.toLuaUserdata())
             "message"(message.toLuaValue())
         }
-    }
-
-    registerArguments<ScriptContext.ClientEndpointHandler> { context ->
-        luaTable { "message"(context.message.toLuaValue()) }
     }
 
     registerArguments<ScriptContext.SystemEntityHandle> { context ->

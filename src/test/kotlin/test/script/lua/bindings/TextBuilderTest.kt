@@ -10,7 +10,7 @@ import org.lain.engine.util.Color
 import org.lain.engine.util.text.Fragment
 import org.lain.engine.util.text.Literal
 import org.lain.engine.util.text.TextStyle
-import org.lain.engine.util.text.asString
+import org.lain.engine.util.text.string
 import org.lain.engine.util.text.visitTextStyled
 
 class TextBuilderTest : LuaScriptEngineTestBase() {
@@ -28,9 +28,9 @@ class TextBuilderTest : LuaScriptEngineTestBase() {
         val result = with(lua) { build.call(content.toLuaUserdata()) }
         val node = assertInstanceOf(Fragment::class.java, result.checkuserdata())
 
-        assertEquals("(( ʟПривет ))", node.asString())
+        assertEquals("(( ʟПривет ))", node.string())
         assertEquals(TextStyle(color = Color(0xc9c9ff, false)), node.style)
-        assertEquals(listOf("(( ", "ʟ", "Привет", " ))"), node.children.map { it.asString() })
+        assertEquals(listOf("(( ", "ʟ", "Привет", " ))"), node.children.map { it.string() })
         val styledContent = assertInstanceOf(Fragment::class.java, node.children[2])
         assertEquals("content", styledContent.kind)
         assertEquals(originalStyle, content.style)

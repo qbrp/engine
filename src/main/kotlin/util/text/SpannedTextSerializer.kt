@@ -19,7 +19,7 @@ object SpannedTextSerializer : KSerializer<SpannedText> {
         val text = buildString(value.length) {
             for (index in 0 until value.length) append(value[index])
         }
-        val ranges = value.getSpans().map { span ->
+        val ranges = value.spans.map { span ->
             Range(span, value.getSpanStart(span), value.getSpanEnd(span))
         }
         ranges.forEach { validateRange(it, text.length) }

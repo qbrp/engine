@@ -37,13 +37,13 @@ class SpannedTextSerializationTest {
         val restored = json.decodeFromString<Message>(json.encodeToString(Message(source))).text
 
         assertEquals(source.subSequence(0, source.length).toString(), restored.subSequence(0, restored.length).toString())
-        assertEquals(spans.map { it::class }.toSet(), restored.getSpans().map { it::class }.toSet())
-        restored.getSpans().forEach {
+        assertEquals(spans.map { it::class }.toSet(), restored.spans.map { it::class }.toSet())
+        restored.spans.forEach {
             assertEquals(1, restored.getSpanStart(it))
             assertEquals(source.length, restored.getSpanEnd(it))
         }
         val originalValues = spans.drop(5).toSet()
-        assertEquals(originalValues, restored.getSpans().filter { it in originalValues }.toSet())
+        assertEquals(originalValues, restored.spans.filter { it in originalValues }.toSet())
     }
 
     @Test
@@ -53,7 +53,7 @@ class SpannedTextSerializationTest {
         source.setSpan(TextSpan.Insertion("same"), 3, 3)
 
         val restored = Json.decodeFromString<SpannedText>(Json.encodeToString<SpannedText>(source))
-        val spans = restored.getSpans().toList()
+        val spans = restored.spans.toList()
 
         assertEquals(2, spans.size)
         assertEquals(spans[0], spans[1])
@@ -69,8 +69,8 @@ class SpannedTextSerializationTest {
         source.setSpan(TextSpan.Bold(), 0, 0)
         val restored = Json.decodeFromString<SpannedText>(Json.encodeToString<SpannedText>(source))
         assertEquals(0, restored.length)
-        assertEquals(0, restored.getSpanStart(restored.getSpans().single()))
-        assertEquals(0, restored.getSpanEnd(restored.getSpans().single()))
+        assertEquals(0, restored.getSpanStart(restored.spans.single()))
+        assertEquals(0, restored.getSpanEnd(restored.spans.single()))
     }
 
     @Test
@@ -78,9 +78,9 @@ class SpannedTextSerializationTest {
         val source = EditableSpannedText("abc")
         source.setSpan(TextSpan.Bold(), 0, 3)
         val encoded = Json.parseToJsonElement(Json.encodeToString<SpannedText>(source)).jsonObject
-        val span = encoded.getValue("spans").jsonArray.single().jsonObject.getValue("span")
+        val span = encoded.getValue("_spans").jsonArray.single().jsonObject.getValue("span")
         for ((start, end) in listOf(-1 to 2, 2 to 1, 0 to 4)) {
-            val invalid = """{"text":"abc","spans":[{"span":$span,"start":$start,"end":$end}]}"""
+            val invalid = """{"text":"abc","_spans":[{"span":$span,"start":$start,"end":$end}]}"""
             assertThrows<SerializationException> { Json.decodeFromString<SpannedText>(invalid) }
         }
     }
